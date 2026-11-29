@@ -490,7 +490,7 @@
           },
           "chargesPerSession": {
             "type": "boolean",
-            "description": "Bill each period for the class bookings the membership covers: the plan price is the fixed monthly fee, and every class booking it covers in the period is added at the price of a seat in that class. Renews monthly, has no session limit and covers classes only (validFor.scopes includes classes; narrow it with classTypes). A booking cancelled by the club or for injury or illness is not billed."
+            "description": "Bill each period for the class bookings the membership covers: the plan price is the price of one session, and every class booking it covers in the period is billed at it. Selling it takes over the class bookings of the member it covers, and their series, from its start. Renews monthly, has no session limit and covers classes only (validFor.scopes includes classes; narrow it with classTypes). A booking cancelled by the club or for injury or illness is not billed."
           },
           "sports": {
             "type": "array",
@@ -725,7 +725,7 @@
           },
           "chargesPerSession": {
             "type": "boolean",
-            "description": "Bill each period for the class bookings the membership covers: the plan price is the fixed monthly fee, and every class booking it covers in the period is added at the price of a seat in that class. Renews monthly, has no session limit and covers classes only (validFor.scopes includes classes; narrow it with classTypes). A booking cancelled by the club or for injury or illness is not billed."
+            "description": "Bill each period for the class bookings the membership covers: the plan price is the price of one session, and every class booking it covers in the period is billed at it. Selling it takes over the class bookings of the member it covers, and their series, from its start. Renews monthly, has no session limit and covers classes only (validFor.scopes includes classes; narrow it with classTypes). A booking cancelled by the club or for injury or illness is not billed."
           },
           "sports": {
             "type": "array",
@@ -1073,7 +1073,7 @@
           "maxCapacity": {
             "type": "integer",
             "nullable": true,
-            "description": "Seats; null when uncapped."
+            "description": "Seats the class takes; null when uncapped. For a class in a room with spots (its type picks spots and its area has spots in service) this is the smaller of the stored capacity and the spots in service, and the number of spots in service when no capacity is set, so it can differ from what `update_class` wrote: `update_class` writes the stored value."
           },
           "maxPartySize": {
             "type": "integer",
@@ -1345,6 +1345,15 @@
           "classId": {
             "type": "integer"
           },
+          "spot": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PlatformBookingSpot"
+              }
+            ],
+            "nullable": true,
+            "description": "Where the attendee sits, when the class uses spots and the booking holds one now; null otherwise, and for a cancelled or no-show seat, which keeps its spot only as history. When the class uses spots the roster is in the order of the room (front row first, left to right), seats without a spot last, alphabetically; otherwise it is alphabetical."
+          },
           "membershipId": {
             "type": "integer",
             "nullable": true,
@@ -1375,6 +1384,117 @@
           },
           "offset": {
             "type": "integer"
+          }
+        }
+      },
+      "PlatformBookingSpot": {
+        "type": "object",
+        "description": "The spot a class booking holds in its class's room: read it as `name` and `label` together (\"Reformer 3\"), or \"Spot 3\" when the club gave the spots no name.",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "The spot's id, as GET /v1/platform/areas returns it and as `spotId` and `spotIds` take it."
+          },
+          "label": {
+            "type": "string",
+            "description": "Short and unique in the room, e.g. \"3\" or \"A1\"."
+          },
+          "name": {
+            "type": "string",
+            "nullable": true,
+            "description": "What the club calls one spot of the room (\"Reformer\"); null when it has not named them."
+          },
+          "row": {
+            "type": "integer",
+            "description": "1 is the front row, where the instructor stands."
+          },
+          "column": {
+            "type": "integer",
+            "description": "1 is the left of the room as seen from the back, facing the front."
+          }
+        }
+      },
+      "PlatformClassSpots": {
+        "type": "object",
+        "description": "A class occurrence's room: its spots and who holds them, and the spots to book for the places asked for.",
+        "properties": {
+          "usesSpots": {
+            "type": "boolean",
+            "description": "False when the class's type does not pick spots, the class has no room, or the room has no spot in service. Then `spots` is empty and `spotName` null."
+          },
+          "spotName": {
+            "type": "string",
+            "nullable": true,
+            "description": "What the club calls one spot of the room (\"Reformer\"), in the requested language; null reads as \"Spot 3\"."
+          },
+          "spots": {
+            "type": "array",
+            "description": "Every spot of the room, out of service ones included, front row first and left to right.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer"
+                },
+                "label": {
+                  "type": "string"
+                },
+                "row": {
+                  "type": "integer"
+                },
+                "column": {
+                  "type": "integer"
+                },
+                "state": {
+                  "type": "string",
+                  "enum": [
+                    "free",
+                    "taken",
+                    "out_of_service"
+                  ],
+                  "description": "The states the member's picker reads, bar `yours`: a spot a `confirmed`, `pending` or `checked_in` booking holds is `taken`; one out of service is never given out."
+                },
+                "holder": {
+                  "type": "object",
+                  "nullable": true,
+                  "description": "The booking that holds the spot, null for a free one. A booking still holding a spot that has since gone out of service shows here until it is moved.",
+                  "properties": {
+                    "bookingId": {
+                      "type": "integer"
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "confirmed",
+                        "pending",
+                        "checked_in"
+                      ]
+                    },
+                    "contactId": {
+                      "type": "integer",
+                      "nullable": true,
+                      "description": "Null for a guest seat, which carries no contact; `bookerName` says who bought it."
+                    },
+                    "contactName": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "bookerName": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "Who bought a guest seat; null for a seat with a contact."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "suggestedSpotIds": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "description": "The spots to book for `count` places: the front-most free run in one row, else the first free ones. Fewer than `count` when the room is full."
           }
         }
       },
@@ -2236,7 +2356,7 @@
       },
       "PlatformWebsite": {
         "type": "object",
-        "description": "A website belonging to the organization. Page content, layout and theme tokens describe the **draft**. `url`, `published`, `activeReleaseVersion` and `lastPublishedAt` describe what the public is currently being served. `name` and `clubId` are live row fields — they take effect without a publish.",
+        "description": "A website belonging to the organization. Page content, layout and theme tokens describe the **draft**. `url`, `published`, `activeReleaseVersion` and `lastPublishedAt` describe what the public is currently being served. `name`, `clubId` and `brandingId` are live row fields — they take effect without a publish.",
         "properties": {
           "id": {
             "type": "integer"
@@ -2264,7 +2384,12 @@
           "clubId": {
             "type": "integer",
             "nullable": true,
-            "description": "Club this website represents: the site shows that club's address, phone and listing details. The header and footer always show the organization's Branding logo. Live, like `name`."
+            "description": "Club this website represents: the site shows that club's address, phone and listing details, and wears that club's brand. Live, like `name`."
+          },
+          "brandingId": {
+            "type": "integer",
+            "nullable": true,
+            "description": "The brand the website wears: its colours, fonts and logos, read with `GET /v1/platform/brand-book?brandingId=`. A website bound to a club wears that club's brand; any other wears the brand it was given, else the organization's default (`null`). Live, like `name`."
           },
           "url": {
             "type": "string",
@@ -2918,6 +3043,15 @@
             "nullable": true,
             "description": "The external program entitled to the booking, when `entranceMethod` is `external_program`."
           },
+          "spot": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PlatformBookingSpot"
+              }
+            ],
+            "nullable": true,
+            "description": "Where the booking sits in a class's room, when the class uses spots and the booking holds one now; null for any other booking, and for a cancelled or no-show one, which keeps its spot only as history. Carried by the answer to booking a class (`POST /v1/platform/classes/{id}/bookings`), to an edit and to every read; absent on the answer to creating a court or lesson booking, which never holds a spot. Change it with `spotId` on PATCH /v1/platform/bookings/{id}; read the whole room with GET /v1/platform/classes/{id}/spots."
+          },
           "customer": {
             "allOf": [
               {
@@ -3133,6 +3267,12 @@
                         "refundPercentage": {
                           "type": "number"
                         },
+                        "fee": {
+                          "type": "number",
+                          "minimum": 0,
+                          "maximum": 100000,
+                          "description": "The late cancellation fee of this band: what cancelling in it costs a booking with no price of its own (covered by a membership or pass, or free), in the organization currency and quoted like a booking price. Priced bookings are settled by refundPercentage alone. Fees may not decrease as hoursInAdvance decreases; below every band the last band's fee applies. Omitted or 0 is none."
+                        },
                         "description": {
                           "type": "string"
                         }
@@ -3337,6 +3477,10 @@
           "contactId": {
             "type": "integer",
             "description": "Reassign the booking to this contact (from GET /v1/platform/contacts). The outstanding charge, if any, moves with it."
+          },
+          "spotId": {
+            "type": "integer",
+            "description": "Move a class booking to this free spot of its class's room (from GET /v1/platform/classes/{id}/spots). No swap and no time limit. A spot someone holds is refused with `SPOT_TAKEN` (409), one that is not a working spot of the room with `SPOT_UNAVAILABLE` (400), a class that does not use spots with `CLASS_DOES_NOT_USE_SPOTS` (400), and a booking that is not a class seat that still holds a place with `BOOKING_NOT_A_CLASS_SEAT` or `BOOKING_NOT_ACTIVE` (400). The spot is checked before anything else of the same call is written, so a refused spot leaves the rest of the call unwritten. In the rare case that a spot is taken, or the booking moves or ends, between that check and the move, the other changes are kept and the call answers `SPOT_TAKEN` or `BOOKING_CHANGED` (409). Not accepted together with `areaId`, `instructorId` or `instructorIds` (`SPOT_WITH_RESOURCE_CHANGE`, 400): a class seat's area and coach are its class's. The customer is not sent an update for the spot."
           },
           "notes": {
             "type": "string",
@@ -7208,8 +7352,14 @@
           },
           "publicUrl": {
             "type": "string",
-            "nullable": true,
-            "description": "Where the form is filled in, on the organization's own website or member portal. It is live: anyone with the link can use it. null when the organization has neither switched on, so nothing can open the form until one is."
+            "description": "The form's permanent address on the public network: there from the moment the form is created, whether or not the organization has a site online, and it never moves. It is live: anyone with the link can use it."
+          },
+          "siteUrls": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The same form on each of the organization's online websites and member portal sites, the default first, on its custom domain when it has one. Empty while none is online."
           },
           "name": {
             "type": "string",
@@ -7302,9 +7452,38 @@
             "type": "boolean",
             "description": "Fill-in forms only: admins and managers get a User Form Submitted alert for every response. Left out on create, it is on for a form that puts people in the pipeline and off otherwise. Refused on a sign-up form (`FORM_NOTIFY_STAFF_FILL_IN_ONLY`), which is announced as a New User Signup instead."
           },
-          "combineSelectionAndDetails": {
+          "sections": {
+            "type": "array",
+            "maxItems": 6,
+            "description": "The form's sections in order, and where each step starts. Each section appears once; the choice comes first when the form sells something (`FORM_SECTION_ORDER`). `giftCard` sells the club's gift cards, on a sign-up form only. A section the form does not have (a video with no videoUrl) is ignored, and one it has but the list leaves out goes to its default place. Left out on create, the form gets the default order, each section on a step of its own.",
+            "items": {
+              "type": "object",
+              "required": [
+                "type",
+                "newStep"
+              ],
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "choice",
+                    "giftCard",
+                    "details",
+                    "questions",
+                    "documents",
+                    "video"
+                  ]
+                },
+                "newStep": {
+                  "type": "boolean",
+                  "description": "Starts a new step. Off on every section puts the whole form on one page."
+                }
+              }
+            }
+          },
+          "showTopBar": {
             "type": "boolean",
-            "description": "Put the \"choose what to buy\" step and the details step on one page. Needs a form that sells something (`FORM_NOTHING_TO_COMBINE`)."
+            "description": "Show Back and Close at the top of the form's page."
           },
           "displayMode": {
             "type": "string",
@@ -7313,6 +7492,16 @@
               "dialog"
             ],
             "description": "How a link to the form opens: as its own page, or as a dialog over the page it was opened from."
+          },
+          "pageLayout": {
+            "type": "string",
+            "enum": [
+              "summary",
+              "column",
+              "photo",
+              "simple"
+            ],
+            "description": "How the form's own page is laid out: `summary` puts the club's name, photo and the form's subtitle in a card beside the questions, `column` is one centred column, `photo` shows the club's photo beside the form as the sign-in page does, `simple` is the form alone. Defaults to `summary`. Embedded in another site's page, a form always shows as `simple`; in a dialog or on a club's tablet it keeps its own frame."
           },
           "videoUrl": {
             "type": "string",
@@ -7330,11 +7519,40 @@
             "maxLength": 200,
             "description": "Heading above the video. Blank or null falls back to the wizard's own wording."
           },
+          "finishAction": {
+            "type": "string",
+            "enum": [
+              "thank_you",
+              "link",
+              "back",
+              "website",
+              "portal"
+            ],
+            "description": "What the person sees once the form is submitted: thank_you shows the thank-you; link, back, website and portal show it for a moment and then go to finishUrl, the page they came from (else the website), the club's website, or its member area. The default is thank_you."
+          },
+          "finishTitle": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 200,
+            "description": "Heading of the thank-you. Blank or null falls back to the wizard's own wording."
+          },
+          "finishMessage": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 1000,
+            "description": "The line under the thank-you heading. null shows the default."
+          },
+          "finishUrl": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 500,
+            "description": "The full https address a `link` Finish goes to (`INVALID_FORM_FINISH_URL`). Needed when finishAction is `link` (`FORM_FINISH_LINK_REQUIRED`)."
+          },
           "fieldOverrides": {
             "type": "object",
             "nullable": true,
             "additionalProperties": false,
-            "description": "Fill-in forms only (`FORM_FIELD_OVERRIDES_FILL_IN_ONLY`; an empty object is accepted and ignored on a sign-up form, which asks the organization's own sign-up fields instead). Which built-in contact fields the form asks: `required` asks it, `hidden` does not. A fill-in form cannot ask one optionally. `address` asks the whole postal address. On update the map is merged: the fields you send change and the rest stay as they are, so send `hidden` to stop asking one. null clears every override.",
+            "description": "Which built-in contact fields the form asks: `required` asks it, `hidden` does not. A form cannot ask one optionally. A sign-up form always asks what the organization requires at sign-up (Settings → Contacts) and these add to it; it cannot ask the address (`FORM_FIELD_ADDRESS_FILL_IN_ONLY`). `address` asks the whole postal address. On update the map is merged: the fields you send change and the rest stay as they are, so send `hidden` to stop asking one. null clears every override.",
             "properties": {
               "firstName": {
                 "type": "string",
@@ -7396,7 +7614,7 @@
                 "type": "string"
               }
             },
-            "description": "Per-locale wording, as `{ \"es\": { \"title\": \"...\" } }`. Replaces the whole map. Translatable fields: title, subtitle, planStepTitle, classTypeStepTitle, videoTitle; any other key is refused (`INVALID_TRANSLATIONS`)."
+            "description": "Per-locale wording, as `{ \"es\": { \"title\": \"...\" } }`. Replaces the whole map. Translatable fields: title, subtitle, planStepTitle, classTypeStepTitle, videoTitle, finishTitle, finishMessage; any other key is refused (`INVALID_TRANSLATIONS`)."
           },
           "packageIds": {
             "type": "array",
@@ -7536,9 +7754,38 @@
             "type": "boolean",
             "description": "Fill-in forms only: admins and managers get a User Form Submitted alert for every response. Left out on create, it is on for a form that puts people in the pipeline and off otherwise. Refused on a sign-up form (`FORM_NOTIFY_STAFF_FILL_IN_ONLY`), which is announced as a New User Signup instead."
           },
-          "combineSelectionAndDetails": {
+          "sections": {
+            "type": "array",
+            "maxItems": 6,
+            "description": "The form's sections in order, and where each step starts. Each section appears once; the choice comes first when the form sells something (`FORM_SECTION_ORDER`). `giftCard` sells the club's gift cards, on a sign-up form only. A section the form does not have (a video with no videoUrl) is ignored, and one it has but the list leaves out goes to its default place. Left out on create, the form gets the default order, each section on a step of its own.",
+            "items": {
+              "type": "object",
+              "required": [
+                "type",
+                "newStep"
+              ],
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "choice",
+                    "giftCard",
+                    "details",
+                    "questions",
+                    "documents",
+                    "video"
+                  ]
+                },
+                "newStep": {
+                  "type": "boolean",
+                  "description": "Starts a new step. Off on every section puts the whole form on one page."
+                }
+              }
+            }
+          },
+          "showTopBar": {
             "type": "boolean",
-            "description": "Put the \"choose what to buy\" step and the details step on one page. Needs a form that sells something (`FORM_NOTHING_TO_COMBINE`)."
+            "description": "Show Back and Close at the top of the form's page."
           },
           "displayMode": {
             "type": "string",
@@ -7547,6 +7794,16 @@
               "dialog"
             ],
             "description": "How a link to the form opens: as its own page, or as a dialog over the page it was opened from."
+          },
+          "pageLayout": {
+            "type": "string",
+            "enum": [
+              "summary",
+              "column",
+              "photo",
+              "simple"
+            ],
+            "description": "How the form's own page is laid out: `summary` puts the club's name, photo and the form's subtitle in a card beside the questions, `column` is one centred column, `photo` shows the club's photo beside the form as the sign-in page does, `simple` is the form alone. Defaults to `summary`. Embedded in another site's page, a form always shows as `simple`; in a dialog or on a club's tablet it keeps its own frame."
           },
           "videoUrl": {
             "type": "string",
@@ -7564,11 +7821,40 @@
             "maxLength": 200,
             "description": "Heading above the video. Blank or null falls back to the wizard's own wording."
           },
+          "finishAction": {
+            "type": "string",
+            "enum": [
+              "thank_you",
+              "link",
+              "back",
+              "website",
+              "portal"
+            ],
+            "description": "What the person sees once the form is submitted: thank_you shows the thank-you; link, back, website and portal show it for a moment and then go to finishUrl, the page they came from (else the website), the club's website, or its member area. The default is thank_you."
+          },
+          "finishTitle": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 200,
+            "description": "Heading of the thank-you. Blank or null falls back to the wizard's own wording."
+          },
+          "finishMessage": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 1000,
+            "description": "The line under the thank-you heading. null shows the default."
+          },
+          "finishUrl": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 500,
+            "description": "The full https address a `link` Finish goes to (`INVALID_FORM_FINISH_URL`). Needed when finishAction is `link` (`FORM_FINISH_LINK_REQUIRED`)."
+          },
           "fieldOverrides": {
             "type": "object",
             "nullable": true,
             "additionalProperties": false,
-            "description": "Fill-in forms only (`FORM_FIELD_OVERRIDES_FILL_IN_ONLY`; an empty object is accepted and ignored on a sign-up form, which asks the organization's own sign-up fields instead). Which built-in contact fields the form asks: `required` asks it, `hidden` does not. A fill-in form cannot ask one optionally. `address` asks the whole postal address. On update the map is merged: the fields you send change and the rest stay as they are, so send `hidden` to stop asking one. null clears every override.",
+            "description": "Which built-in contact fields the form asks: `required` asks it, `hidden` does not. A form cannot ask one optionally. A sign-up form always asks what the organization requires at sign-up (Settings → Contacts) and these add to it; it cannot ask the address (`FORM_FIELD_ADDRESS_FILL_IN_ONLY`). `address` asks the whole postal address. On update the map is merged: the fields you send change and the rest stay as they are, so send `hidden` to stop asking one. null clears every override.",
             "properties": {
               "firstName": {
                 "type": "string",
@@ -7630,7 +7916,7 @@
                 "type": "string"
               }
             },
-            "description": "Per-locale wording, as `{ \"es\": { \"title\": \"...\" } }`. Replaces the whole map. Translatable fields: title, subtitle, planStepTitle, classTypeStepTitle, videoTitle; any other key is refused (`INVALID_TRANSLATIONS`)."
+            "description": "Per-locale wording, as `{ \"es\": { \"title\": \"...\" } }`. Replaces the whole map. Translatable fields: title, subtitle, planStepTitle, classTypeStepTitle, videoTitle, finishTitle, finishMessage; any other key is refused (`INVALID_TRANSLATIONS`)."
           }
         }
       },
@@ -7731,9 +8017,38 @@
             "type": "boolean",
             "description": "Fill-in forms only: admins and managers get a User Form Submitted alert for every response. Left out on create, it is on for a form that puts people in the pipeline and off otherwise. Refused on a sign-up form (`FORM_NOTIFY_STAFF_FILL_IN_ONLY`), which is announced as a New User Signup instead."
           },
-          "combineSelectionAndDetails": {
+          "sections": {
+            "type": "array",
+            "maxItems": 6,
+            "description": "The form's sections in order, and where each step starts. Each section appears once; the choice comes first when the form sells something (`FORM_SECTION_ORDER`). `giftCard` sells the club's gift cards, on a sign-up form only. A section the form does not have (a video with no videoUrl) is ignored, and one it has but the list leaves out goes to its default place. Left out on create, the form gets the default order, each section on a step of its own.",
+            "items": {
+              "type": "object",
+              "required": [
+                "type",
+                "newStep"
+              ],
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "choice",
+                    "giftCard",
+                    "details",
+                    "questions",
+                    "documents",
+                    "video"
+                  ]
+                },
+                "newStep": {
+                  "type": "boolean",
+                  "description": "Starts a new step. Off on every section puts the whole form on one page."
+                }
+              }
+            }
+          },
+          "showTopBar": {
             "type": "boolean",
-            "description": "Put the \"choose what to buy\" step and the details step on one page. Needs a form that sells something (`FORM_NOTHING_TO_COMBINE`)."
+            "description": "Show Back and Close at the top of the form's page."
           },
           "displayMode": {
             "type": "string",
@@ -7742,6 +8057,16 @@
               "dialog"
             ],
             "description": "How a link to the form opens: as its own page, or as a dialog over the page it was opened from."
+          },
+          "pageLayout": {
+            "type": "string",
+            "enum": [
+              "summary",
+              "column",
+              "photo",
+              "simple"
+            ],
+            "description": "How the form's own page is laid out: `summary` puts the club's name, photo and the form's subtitle in a card beside the questions, `column` is one centred column, `photo` shows the club's photo beside the form as the sign-in page does, `simple` is the form alone. Defaults to `summary`. Embedded in another site's page, a form always shows as `simple`; in a dialog or on a club's tablet it keeps its own frame."
           },
           "videoUrl": {
             "type": "string",
@@ -7759,11 +8084,40 @@
             "maxLength": 200,
             "description": "Heading above the video. Blank or null falls back to the wizard's own wording."
           },
+          "finishAction": {
+            "type": "string",
+            "enum": [
+              "thank_you",
+              "link",
+              "back",
+              "website",
+              "portal"
+            ],
+            "description": "What the person sees once the form is submitted: thank_you shows the thank-you; link, back, website and portal show it for a moment and then go to finishUrl, the page they came from (else the website), the club's website, or its member area. The default is thank_you."
+          },
+          "finishTitle": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 200,
+            "description": "Heading of the thank-you. Blank or null falls back to the wizard's own wording."
+          },
+          "finishMessage": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 1000,
+            "description": "The line under the thank-you heading. null shows the default."
+          },
+          "finishUrl": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 500,
+            "description": "The full https address a `link` Finish goes to (`INVALID_FORM_FINISH_URL`). Needed when finishAction is `link` (`FORM_FINISH_LINK_REQUIRED`)."
+          },
           "fieldOverrides": {
             "type": "object",
             "nullable": true,
             "additionalProperties": false,
-            "description": "Fill-in forms only (`FORM_FIELD_OVERRIDES_FILL_IN_ONLY`; an empty object is accepted and ignored on a sign-up form, which asks the organization's own sign-up fields instead). Which built-in contact fields the form asks: `required` asks it, `hidden` does not. A fill-in form cannot ask one optionally. `address` asks the whole postal address. On update the map is merged: the fields you send change and the rest stay as they are, so send `hidden` to stop asking one. null clears every override.",
+            "description": "Which built-in contact fields the form asks: `required` asks it, `hidden` does not. A form cannot ask one optionally. A sign-up form always asks what the organization requires at sign-up (Settings → Contacts) and these add to it; it cannot ask the address (`FORM_FIELD_ADDRESS_FILL_IN_ONLY`). `address` asks the whole postal address. On update the map is merged: the fields you send change and the rest stay as they are, so send `hidden` to stop asking one. null clears every override.",
             "properties": {
               "firstName": {
                 "type": "string",
@@ -7825,7 +8179,7 @@
                 "type": "string"
               }
             },
-            "description": "Per-locale wording, as `{ \"es\": { \"title\": \"...\" } }`. Replaces the whole map. Translatable fields: title, subtitle, planStepTitle, classTypeStepTitle, videoTitle; any other key is refused (`INVALID_TRANSLATIONS`)."
+            "description": "Per-locale wording, as `{ \"es\": { \"title\": \"...\" } }`. Replaces the whole map. Translatable fields: title, subtitle, planStepTitle, classTypeStepTitle, videoTitle, finishTitle, finishMessage; any other key is refused (`INVALID_TRANSLATIONS`)."
           }
         }
       },
@@ -8432,7 +8786,7 @@
                       },
                       "fixedAmount": {
                         "type": "number",
-                        "description": "The plan's fixed part."
+                        "description": "The fixed part a charge carried before the plan price became the price of a session; 0 since."
                       },
                       "sessions": {
                         "type": "array",
@@ -9018,6 +9372,85 @@
               "type": "string"
             },
             "description": "The area's photos, in display order."
+          },
+          "spotName": {
+            "type": "string",
+            "nullable": true,
+            "description": "What the club calls one spot of the room (\"Reformer\"). Null when the club has not named it."
+          },
+          "spots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlatformAreaSpot"
+            },
+            "description": "The room's spots, front row first, left to right. Empty for an area with no layout."
+          }
+        }
+      },
+      "PlatformAreaSpot": {
+        "type": "object",
+        "description": "A numbered place in an area, as a read returns it.",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 10,
+            "description": "Short and unique in the area, e.g. \"3\" or \"A1\"."
+          },
+          "row": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "description": "1 is the front row, where the instructor stands."
+          },
+          "column": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "description": "1 is the left of the room as seen from the back, facing the front."
+          },
+          "isActive": {
+            "type": "boolean",
+            "description": "False when the spot is out of service."
+          }
+        }
+      },
+      "PlatformAreaSpotInput": {
+        "type": "object",
+        "description": "A spot as a write sends it. Unknown fields are rejected.",
+        "required": [
+          "label",
+          "row",
+          "column"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer",
+            "description": "A spot this area already has, from the area. Leave out for a new spot."
+          },
+          "label": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 10,
+            "description": "Short and unique in the area, e.g. \"3\" or \"A1\"."
+          },
+          "row": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "description": "1 is the front row, where the instructor stands."
+          },
+          "column": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 50,
+            "description": "1 is the left of the room as seen from the back, facing the front."
+          },
+          "isActive": {
+            "type": "boolean",
+            "description": "Out of service when false. Left out, a spot keeps its state and a new one is in service."
           }
         }
       },
@@ -9091,6 +9524,20 @@
             },
             "description": "The area's photos, shown on its website page and booking calendar. Absolute http(s) URLs, ideally from GET /v1/platform/media. Replaces the whole list."
           },
+          "spotName": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 40,
+            "description": "What the club calls one spot of the room, e.g. \"Reformer\" or \"Bike\". Null or blank clears it."
+          },
+          "spots": {
+            "type": "array",
+            "maxItems": 200,
+            "items": {
+              "$ref": "#/components/schemas/PlatformAreaSpotInput"
+            },
+            "description": "The numbered places of the room: each a label, a row, a column and whether it is in service. Replaces the whole set: resend each spot you keep with its `id` from the area, a spot without an `id` is new, and a spot left out is removed. Labels are unique in the area (case-insensitively) and no two spots share a row and column."
+          },
           "clubId": {
             "type": "integer",
             "description": "Club the area belongs to, from GET /v1/platform/clubs. Not editable afterwards."
@@ -9160,6 +9607,20 @@
               "format": "uri"
             },
             "description": "The area's photos, shown on its website page and booking calendar. Absolute http(s) URLs, ideally from GET /v1/platform/media. Replaces the whole list."
+          },
+          "spotName": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 40,
+            "description": "What the club calls one spot of the room, e.g. \"Reformer\" or \"Bike\". Null or blank clears it."
+          },
+          "spots": {
+            "type": "array",
+            "maxItems": 200,
+            "items": {
+              "$ref": "#/components/schemas/PlatformAreaSpotInput"
+            },
+            "description": "The numbered places of the room: each a label, a row, a column and whether it is in service. Replaces the whole set: resend each spot you keep with its `id` from the area, a spot without an `id` is new, and a spot left out is removed. Labels are unique in the area (case-insensitively) and no two spots share a row and column."
           }
         }
       },
@@ -9413,6 +9874,11 @@
             "default": false,
             "description": "Whether member-facing class rows always show how many places are left. Off, a count appears only when the class is nearly full."
           },
+          "spotPicking": {
+            "type": "boolean",
+            "default": false,
+            "description": "Whether members choose a numbered spot of the room when they book a class of this kind (a bed, a bike). On, every booking of a class in a room that has spots in service holds one: a member picks it, everyone else is given one automatically, bookings already made are seated when this is switched on, and a class takes no more people than the room has working spots. Needs an area with spots."
+          },
           "allowMultiDay": {
             "type": "boolean",
             "default": false,
@@ -9542,6 +10008,11 @@
             "type": "boolean",
             "default": false,
             "description": "Whether member-facing class rows always show how many places are left. Off, a count appears only when the class is nearly full."
+          },
+          "spotPicking": {
+            "type": "boolean",
+            "default": false,
+            "description": "Whether members choose a numbered spot of the room when they book a class of this kind (a bed, a bike). On, every booking of a class in a room that has spots in service holds one: a member picks it, everyone else is given one automatically, bookings already made are seated when this is switched on, and a class takes no more people than the room has working spots. Needs an area with spots."
           },
           "allowMultiDay": {
             "type": "boolean",
@@ -9766,6 +10237,10 @@
           "showSpotsLeft": {
             "type": "boolean",
             "description": "Whether member-facing class rows always show how many places are left. Off, a count appears only when the class is nearly full."
+          },
+          "spotPicking": {
+            "type": "boolean",
+            "description": "Whether members choose a numbered spot of the room when they book a class of this kind (a bed, a bike). On, every booking of a class in a room that has spots in service holds one: a member picks it, everyone else is given one automatically, bookings already made are seated when this is switched on, and a class takes no more people than the room has working spots. Needs an area with spots."
           },
           "allowMultiDay": {
             "type": "boolean",
@@ -11543,6 +12018,11 @@
           "isDefault": {
             "type": "boolean",
             "description": "Where a sale posts when nothing on the item names an account. Exactly one account holds it, and it is always active."
+          },
+          "parentId": {
+            "type": "integer",
+            "nullable": true,
+            "description": "The account this one is a sub-account of, one level deep; null for a top-level account. A report narrowed to an account with sub-accounts takes in theirs too."
           }
         }
       },
@@ -11863,6 +12343,7 @@
               "manager",
               "front_desk",
               "sales",
+              "accountant",
               "instructor"
             ]
           },
@@ -11885,6 +12366,7 @@
               "manager",
               "front_desk",
               "sales",
+              "accountant",
               "instructor"
             ]
           },
@@ -13328,6 +13810,40 @@
           },
           {
             "type": "object",
+            "description": "The booking has between `min` and `max` coaches (inclusive). On a booking with two or more coaches, an `absolute` rule with an `instructors` scope sets each coach's hourly rate and the court keeps its own: \"25 each with two or more coaches\" is that rule with `{ min: 2 }`.",
+            "required": [
+              "type",
+              "config"
+            ],
+            "additionalProperties": false,
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": [
+                  "instructor-count"
+                ]
+              },
+              "config": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "min"
+                ],
+                "properties": {
+                  "min": {
+                    "type": "integer",
+                    "minimum": 1
+                  },
+                  "max": {
+                    "type": "integer",
+                    "minimum": 1
+                  }
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
             "description": "The booking falls between these dates, inclusive. Send either bound or both.",
             "required": [
               "type",
@@ -14197,13 +14713,19 @@
                   "maximum": 100,
                   "description": "Share of the booking price refunded when the member cancels with at least that much notice."
                 },
+                "fee": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100000,
+                  "description": "The late cancellation fee of this band: what cancelling in it costs a booking with no price of its own (covered by a membership or pass, or free), in the organization currency and quoted like a booking price. Priced bookings are settled by refundPercentage alone. Fees may not decrease as hoursInAdvance decreases; below every band the last band's fee applies. Omitted or 0 is none."
+                },
                 "description": {
                   "type": "string",
                   "maxLength": 500
                 }
               }
             },
-            "description": "The refund ladder. The first band whose notice the member met decides the refund; meeting none refunds nothing. `hoursInAdvance` must be distinct and refunds may not grow as the booking approaches. Empty is free cancellation at any time; every band at 0% is non-refundable (canonically one band, 0 hours at 0%)."
+            "description": "The refund ladder. The first band whose notice the member met decides the refund, and for a booking with no price its fee; meeting none refunds nothing and costs the last band's fee. `hoursInAdvance` must be distinct and refunds may not grow as the booking approaches. Empty is free cancellation at any time; every band at 0% is non-refundable (canonically one band, 0 hours at 0%)."
           },
           "cancellationCutoffHours": {
             "type": "integer",
@@ -14211,6 +14733,20 @@
             "minimum": 0,
             "maximum": 8760,
             "description": "How many hours before the start members can no longer cancel a booking themselves; staff still can. null (or 0) is no cutoff. Stamped on each booking when it is made, so a cutoff added later never applies to bookings already made."
+          },
+          "resetMinutes": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 120,
+            "description": "Minutes after each area or instructor booking that the area and the instructor it uses stay unavailable while they reset. null (or 0) is none. Saved on each booking when it is made, so a change applies only to bookings made after it. Never priced or shown to members."
+          },
+          "noShowFee": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 100000,
+            "description": "What a no-show costs a booking with no price of its own (covered by a membership or pass, or free), in the organization currency. Priced bookings owe their full price for a no-show instead. null (or 0) is none. Stamped on each booking when it is made."
           },
           "forcePayment": {
             "type": "string",
@@ -14310,7 +14846,15 @@
             "type": "integer",
             "nullable": true,
             "minimum": 0,
-            "description": "Minutes the first person on a waitlist has to claim a place that opens shortly before a class. null uses the default of 15."
+            "description": "Minutes the first person on a waitlist has to claim a place that opens shortly before a class. null uses the default of 15. Not used when waitlistMode is first_to_book."
+          },
+          "waitlistMode": {
+            "type": "string",
+            "enum": [
+              "in_turn",
+              "first_to_book"
+            ],
+            "description": "How a freed seat on a full class reaches its waitlist. `in_turn` (default) offers it to the next person in line, who has the claim window to book it, or books it for them when the class is far out. `first_to_book` tells everyone on that class waitlist at once, by app notification and email, and whoever books first gets the seat. Only a class policy with no audience can be first_to_book, because the mode applies to the whole class: not an event policy, nor one for a specific audience. On the effective policy of a class, this is the mode the class itself runs, whatever contactId the query names."
           },
           "upsellAvailablePlans": {
             "type": "boolean",
@@ -14527,13 +15071,19 @@
                   "maximum": 100,
                   "description": "Share of the booking price refunded when the member cancels with at least that much notice."
                 },
+                "fee": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100000,
+                  "description": "The late cancellation fee of this band: what cancelling in it costs a booking with no price of its own (covered by a membership or pass, or free), in the organization currency and quoted like a booking price. Priced bookings are settled by refundPercentage alone. Fees may not decrease as hoursInAdvance decreases; below every band the last band's fee applies. Omitted or 0 is none."
+                },
                 "description": {
                   "type": "string",
                   "maxLength": 500
                 }
               }
             },
-            "description": "The refund ladder. The first band whose notice the member met decides the refund; meeting none refunds nothing. `hoursInAdvance` must be distinct and refunds may not grow as the booking approaches. Empty is free cancellation at any time; every band at 0% is non-refundable (canonically one band, 0 hours at 0%)."
+            "description": "The refund ladder. The first band whose notice the member met decides the refund, and for a booking with no price its fee; meeting none refunds nothing and costs the last band's fee. `hoursInAdvance` must be distinct and refunds may not grow as the booking approaches. Empty is free cancellation at any time; every band at 0% is non-refundable (canonically one band, 0 hours at 0%)."
           },
           "cancellationCutoffHours": {
             "type": "integer",
@@ -14541,6 +15091,20 @@
             "minimum": 0,
             "maximum": 8760,
             "description": "How many hours before the start members can no longer cancel a booking themselves; staff still can. null (or 0) is no cutoff. Stamped on each booking when it is made, so a cutoff added later never applies to bookings already made."
+          },
+          "resetMinutes": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 120,
+            "description": "Minutes after each area or instructor booking that the area and the instructor it uses stay unavailable while they reset. null (or 0) is none. Saved on each booking when it is made, so a change applies only to bookings made after it. Never priced or shown to members."
+          },
+          "noShowFee": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 100000,
+            "description": "What a no-show costs a booking with no price of its own (covered by a membership or pass, or free), in the organization currency. Priced bookings owe their full price for a no-show instead. null (or 0) is none. Stamped on each booking when it is made."
           },
           "forcePayment": {
             "type": "string",
@@ -14640,7 +15204,15 @@
             "type": "integer",
             "nullable": true,
             "minimum": 0,
-            "description": "Minutes the first person on a waitlist has to claim a place that opens shortly before a class. null uses the default of 15."
+            "description": "Minutes the first person on a waitlist has to claim a place that opens shortly before a class. null uses the default of 15. Not used when waitlistMode is first_to_book."
+          },
+          "waitlistMode": {
+            "type": "string",
+            "enum": [
+              "in_turn",
+              "first_to_book"
+            ],
+            "description": "How a freed seat on a full class reaches its waitlist. `in_turn` (default) offers it to the next person in line, who has the claim window to book it, or books it for them when the class is far out. `first_to_book` tells everyone on that class waitlist at once, by app notification and email, and whoever books first gets the seat. Only a class policy with no audience can be first_to_book, because the mode applies to the whole class: not an event policy, nor one for a specific audience. On the effective policy of a class, this is the mode the class itself runs, whatever contactId the query names."
           },
           "upsellAvailablePlans": {
             "type": "boolean",
@@ -14825,13 +15397,19 @@
                   "maximum": 100,
                   "description": "Share of the booking price refunded when the member cancels with at least that much notice."
                 },
+                "fee": {
+                  "type": "number",
+                  "minimum": 0,
+                  "maximum": 100000,
+                  "description": "The late cancellation fee of this band: what cancelling in it costs a booking with no price of its own (covered by a membership or pass, or free), in the organization currency and quoted like a booking price. Priced bookings are settled by refundPercentage alone. Fees may not decrease as hoursInAdvance decreases; below every band the last band's fee applies. Omitted or 0 is none."
+                },
                 "description": {
                   "type": "string",
                   "maxLength": 500
                 }
               }
             },
-            "description": "The refund ladder. The first band whose notice the member met decides the refund; meeting none refunds nothing. `hoursInAdvance` must be distinct and refunds may not grow as the booking approaches. Empty is free cancellation at any time; every band at 0% is non-refundable (canonically one band, 0 hours at 0%)."
+            "description": "The refund ladder. The first band whose notice the member met decides the refund, and for a booking with no price its fee; meeting none refunds nothing and costs the last band's fee. `hoursInAdvance` must be distinct and refunds may not grow as the booking approaches. Empty is free cancellation at any time; every band at 0% is non-refundable (canonically one band, 0 hours at 0%)."
           },
           "cancellationCutoffHours": {
             "type": "integer",
@@ -14839,6 +15417,20 @@
             "minimum": 0,
             "maximum": 8760,
             "description": "How many hours before the start members can no longer cancel a booking themselves; staff still can. null (or 0) is no cutoff. Stamped on each booking when it is made, so a cutoff added later never applies to bookings already made."
+          },
+          "resetMinutes": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 120,
+            "description": "Minutes after each area or instructor booking that the area and the instructor it uses stay unavailable while they reset. null (or 0) is none. Saved on each booking when it is made, so a change applies only to bookings made after it. Never priced or shown to members."
+          },
+          "noShowFee": {
+            "type": "number",
+            "nullable": true,
+            "minimum": 0,
+            "maximum": 100000,
+            "description": "What a no-show costs a booking with no price of its own (covered by a membership or pass, or free), in the organization currency. Priced bookings owe their full price for a no-show instead. null (or 0) is none. Stamped on each booking when it is made."
           },
           "forcePayment": {
             "type": "string",
@@ -14938,7 +15530,15 @@
             "type": "integer",
             "nullable": true,
             "minimum": 0,
-            "description": "Minutes the first person on a waitlist has to claim a place that opens shortly before a class. null uses the default of 15."
+            "description": "Minutes the first person on a waitlist has to claim a place that opens shortly before a class. null uses the default of 15. Not used when waitlistMode is first_to_book."
+          },
+          "waitlistMode": {
+            "type": "string",
+            "enum": [
+              "in_turn",
+              "first_to_book"
+            ],
+            "description": "How a freed seat on a full class reaches its waitlist. `in_turn` (default) offers it to the next person in line, who has the claim window to book it, or books it for them when the class is far out. `first_to_book` tells everyone on that class waitlist at once, by app notification and email, and whoever books first gets the seat. Only a class policy with no audience can be first_to_book, because the mode applies to the whole class: not an event policy, nor one for a specific audience. On the effective policy of a class, this is the mode the class itself runs, whatever contactId the query names."
           },
           "upsellAvailablePlans": {
             "type": "boolean",
@@ -14986,6 +15586,13 @@
             },
             "description": "Membership plans: a member holding an active membership of any of them is asked."
           },
+          "planCategoryIds": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "description": "Plan categories, on the same axis as planIds: a member holding an active membership of any plan in one of them is asked."
+          },
           "tags": {
             "type": "array",
             "items": {
@@ -15011,7 +15618,7 @@
       },
       "PlatformDocumentRuleFiltersWrite": {
         "type": "object",
-        "description": "Who the rule asks. Every axis means everyone when empty or left out. Sent as one object that replaces the stored filters wholesale: an axis left out is cleared. Plan and tag ids must be the organization's (an id already on the rule is kept even if it no longer exists).",
+        "description": "Who the rule asks. Every axis means everyone when empty or left out. Sent as one object that replaces the stored filters wholesale: an axis left out is cleared. Plan, plan category and tag ids must be the organization's (an id already on the rule is kept even if it no longer exists).",
         "additionalProperties": false,
         "properties": {
           "contactTypes": {
@@ -15034,6 +15641,13 @@
               "type": "integer"
             },
             "description": "Plan ids, from /v1/platform/plans."
+          },
+          "planCategoryIds": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "description": "Plan category ids, from /v1/platform/plan-categories. A plan added to one of them later is covered without editing the rule."
           },
           "tags": {
             "type": "array",
@@ -15121,6 +15735,14 @@
             ],
             "description": "The marketing channel each answer is written to. Only ever set on an optional rule."
           },
+          "signingScope": {
+            "type": "string",
+            "enum": [
+              "person",
+              "membership"
+            ],
+            "description": "Once per person, or again for each membership (a contract). Only ever `membership` on a rule that names plans."
+          },
           "filters": {
             "$ref": "#/components/schemas/PlatformDocumentRuleFilters"
           },
@@ -15198,6 +15820,14 @@
             ],
             "description": "Optional rules only: each member's answer is also written to this channel's marketing consent. null records nothing."
           },
+          "signingScope": {
+            "type": "string",
+            "enum": [
+              "person",
+              "membership"
+            ],
+            "description": "How often the documents are signed. `person` (the default): once, and it counts for good, as for terms and waivers. `membership`: a contract, signed again for every membership of the plans the rule names and when a membership moves to another plan; only on a rule whose filters name a plan or plan category (otherwise a 400 with code `DOCUMENT_RULE_SIGNING_SCOPE_NEEDS_PLANS`)."
+          },
           "filters": {
             "$ref": "#/components/schemas/PlatformDocumentRuleFiltersWrite"
           }
@@ -15250,6 +15880,14 @@
               null
             ],
             "description": "Optional rules only: each member's answer is also written to this channel's marketing consent. null records nothing."
+          },
+          "signingScope": {
+            "type": "string",
+            "enum": [
+              "person",
+              "membership"
+            ],
+            "description": "How often the documents are signed. `person` (the default): once, and it counts for good, as for terms and waivers. `membership`: a contract, signed again for every membership of the plans the rule names and when a membership moves to another plan; only on a rule whose filters name a plan or plan category (otherwise a 400 with code `DOCUMENT_RULE_SIGNING_SCOPE_NEEDS_PLANS`)."
           },
           "filters": {
             "$ref": "#/components/schemas/PlatformDocumentRuleFiltersWrite"
@@ -15561,6 +16199,7 @@
             "type": "string",
             "enum": [
               "contact",
+              "customField",
               "organization",
               "message",
               "booking",
@@ -19031,6 +19670,137 @@
           }
         }
       },
+      "PlatformExternalProgramEarnings": {
+        "type": "object",
+        "description": "What the club earns from an external program for one month of visits, per club. Apart from what the program covers for members.",
+        "required": [
+          "externalProgramId",
+          "month",
+          "currency",
+          "hasRates",
+          "clubs"
+        ],
+        "properties": {
+          "externalProgramId": {
+            "type": "integer"
+          },
+          "month": {
+            "type": "string",
+            "example": "2026-10"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "hasRates": {
+            "type": "boolean",
+            "description": "false: the program states no rates, so an open month has no amount."
+          },
+          "unplacedVisits": {
+            "type": "integer",
+            "description": "Visits on the program this month that no club could be read from (no club on the booking, its area, its coach or its check-in, and a program honoured at every club), so no club's month counts them."
+          },
+          "revenueAccount": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "id": {
+                "type": "integer"
+              },
+              "code": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              }
+            },
+            "description": "Where a closed month posts. null: the organization's default account."
+          },
+          "clubs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "clubId": {
+                  "type": "integer"
+                },
+                "clubName": {
+                  "type": "string"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "open",
+                    "closed"
+                  ]
+                },
+                "monthEnded": {
+                  "type": "boolean",
+                  "description": "Whether the month is over on the club's clock."
+                },
+                "visits": {
+                  "type": "integer",
+                  "description": "Visits made on the program at this club in the month, counted now."
+                },
+                "amount": {
+                  "type": "number",
+                  "nullable": true,
+                  "description": "As recorded when closed, else at the rates now. null: an open month with no rates."
+                },
+                "lines": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "fromVisit": {
+                        "type": "integer"
+                      },
+                      "toVisit": {
+                        "type": "integer",
+                        "nullable": true,
+                        "description": "null: the last bracket, which has no end."
+                      },
+                      "rate": {
+                        "type": "number"
+                      },
+                      "visits": {
+                        "type": "integer"
+                      },
+                      "amount": {
+                        "type": "number"
+                      }
+                    }
+                  },
+                  "description": "`amount` bracket by bracket."
+                },
+                "closed": {
+                  "type": "object",
+                  "nullable": true,
+                  "properties": {
+                    "visits": {
+                      "type": "integer",
+                      "description": "The visits the month was closed with. Differs from `visits` when visits changed since."
+                    },
+                    "amount": {
+                      "type": "number"
+                    },
+                    "closedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "transactionId": {
+                      "type": "integer",
+                      "description": "The charge to the program it recorded."
+                    },
+                    "paymentStatus": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
       "PlatformExternalProgram": {
         "type": "object",
         "description": "A third party - MultiSport, a municipal scheme, a corporate wellness card - that pays for members' visits.",
@@ -19207,6 +19977,35 @@
               "multisport",
               null
             ]
+          },
+          "visitRates": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "fromVisit",
+                "rate"
+              ],
+              "properties": {
+                "fromVisit": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "The month's visit this bracket starts at."
+                },
+                "rate": {
+                  "type": "number",
+                  "minimum": 0,
+                  "description": "What each visit in the bracket earns, stated as the club states its prices."
+                }
+              }
+            },
+            "description": "What the program pays the club per visit, as marginal brackets counted per club per calendar month. Empty: no rates."
+          },
+          "revenueAccountId": {
+            "type": "integer",
+            "nullable": true,
+            "description": "The revenue account a closed month posts to. null: the organization's default."
           },
           "createdAt": {
             "type": "string",
@@ -19514,6 +20313,36 @@
               null
             ],
             "description": "The card members carry for it. A known program reads its own card; any other program only `number`. null: no cards."
+          },
+          "visitRates": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "fromVisit",
+                "rate"
+              ],
+              "properties": {
+                "fromVisit": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "The month's visit this bracket starts at."
+                },
+                "rate": {
+                  "type": "number",
+                  "minimum": 0,
+                  "description": "What each visit in the bracket earns, stated as the club states its prices."
+                }
+              }
+            },
+            "description": "What the program pays the club per visit, as marginal brackets counted per club per calendar month: the first starts at visit 1 and each one above the one before. [{ fromVisit: 1, rate: 3 }, { fromVisit: 101, rate: 3.5 }] earns 405 for 130 visits. Apart from what it covers for the member. Replaces the stored rates; [] clears them."
+          },
+          "revenueAccountId": {
+            "type": "integer",
+            "nullable": true,
+            "description": "The revenue account a closed month of its visits posts to. null: the organization's default."
           }
         }
       },
@@ -19811,6 +20640,36 @@
             ],
             "description": "The card members carry for it. A known program reads its own card; any other program only `number`. null: no cards."
           },
+          "visitRates": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "fromVisit",
+                "rate"
+              ],
+              "properties": {
+                "fromVisit": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "description": "The month's visit this bracket starts at."
+                },
+                "rate": {
+                  "type": "number",
+                  "minimum": 0,
+                  "description": "What each visit in the bracket earns, stated as the club states its prices."
+                }
+              }
+            },
+            "description": "What the program pays the club per visit, as marginal brackets counted per club per calendar month: the first starts at visit 1 and each one above the one before. [{ fromVisit: 1, rate: 3 }, { fromVisit: 101, rate: 3.5 }] earns 405 for 130 visits. Apart from what it covers for the member. Replaces the stored rates; [] clears them."
+          },
+          "revenueAccountId": {
+            "type": "integer",
+            "nullable": true,
+            "description": "The revenue account a closed month of its visits posts to. null: the organization's default."
+          },
           "isActive": {
             "type": "boolean",
             "description": "false stops it being chosen for new bookings and check-ins; visits already recorded stay."
@@ -19820,6 +20679,11 @@
       "PlatformBrandBook": {
         "type": "object",
         "properties": {
+          "brandingId": {
+            "type": "integer",
+            "nullable": true,
+            "description": "The brand this Brand Book is: one the organization added, or null for its default brand."
+          },
           "primaryColor": {
             "type": "string",
             "nullable": true
@@ -19883,11 +20747,13 @@
           },
           "fontFamily": {
             "type": "string",
-            "nullable": true
+            "nullable": true,
+            "description": "The body font. Null when the brand chose none, which every surface draws in Inter."
           },
           "headingFontFamily": {
             "type": "string",
-            "nullable": true
+            "nullable": true,
+            "description": "The heading font. Null when the brand chose none."
           },
           "keepBrandColors": {
             "type": "boolean",
@@ -21118,7 +21984,7 @@
       "post": {
         "operationId": "createArea",
         "summary": "Create an area",
-        "description": "Adds a bookable area - a court, a studio, a lane - to one of the organization's clubs. `clubId` comes from GET /v1/platform/clubs and `areaTypeId` from GET /v1/platform/area-types; both must belong to this organization. The area type is what decides which sports the area can be booked for and what it is priced from, so resolve it first rather than guessing.\n\nThe new area enters partner availability feeds immediately, with an `availability_changes` entry written in the same transaction - so a partner reconciling against the change cursor sees the court appear.\n\nCreated areas default to `active` and `Public`. An area created `maintenance`, `inactive` or non-public is returned here and resolves by id, but will not appear in GET /v1/platform/areas, which lists only what is bookable today. Supports the `Idempotency-Key` header.\n\nNeeds `areas:write`, the same scope that blocks and unblocks areas. Existing grants therefore gain this the moment it ships; an OAuth connection made before it will not, because a grant expands the wildcard at consent time - reconnect to pick it up.\n",
+        "description": "Adds a bookable area - a court, a studio, a lane - to one of the organization's clubs. `clubId` comes from GET /v1/platform/clubs and `areaTypeId` from GET /v1/platform/area-types; both must belong to this organization. The area type is what decides which sports the area can be booked for and what it is priced from, so resolve it first rather than guessing.\n\nThe new area enters partner availability feeds immediately, with an `availability_changes` entry written in the same transaction - so a partner reconciling against the change cursor sees the court appear.\n\nCreated areas default to `active` and `Public`. An area created `maintenance`, `inactive` or non-public is returned here and resolves by id, but will not appear in GET /v1/platform/areas, which lists only what is bookable today. Supports the `Idempotency-Key` header.\n\nA room laid out in numbered places (a reformer studio, a cycling room) is described with `spotName` (\"Reformer\") and `spots`, the whole layout: each spot a label, a row (1 is the front), a column, and whether it is in service.\n\nNeeds `areas:write`, the same scope that blocks and unblocks areas. Existing grants therefore gain this the moment it ships; an OAuth connection made before it will not, because a grant expands the wildcard at consent time - reconnect to pick it up.\n",
         "tags": [
           "Areas"
         ],
@@ -21455,7 +22321,7 @@
       "patch": {
         "operationId": "updateArea",
         "summary": "Update an area",
-        "description": "Edits an area. Send only what changes; an omitted field is left alone. Setting `status` to `maintenance` or `inactive`, or narrowing `visibility`, takes the area out of availability - which is the durable way to close a court indefinitely, where an area block closes it for a stated window.\n\nAny edit to hours, status, visibility, capacity or area type writes an `availability_changes` entry alongside the row, so partners see it on their next reconciliation.\n\n`clubId` is not editable: moving a court to another club would strand its bookings, class holds and blocks at the old one. There is no delete either - an area carries booking history, so close it with `status` instead. Supports the `Idempotency-Key` header.\n",
+        "description": "Edits an area. Send only what changes; an omitted field is left alone. Setting `status` to `maintenance` or `inactive`, or narrowing `visibility`, takes the area out of availability - which is the durable way to close a court indefinitely, where an area block closes it for a stated window.\n\nAny edit to hours, status, visibility, capacity or area type writes an `availability_changes` entry alongside the row, so partners see it on their next reconciliation.\n\n`spots` is the exception to \"send only what changes\": it REPLACES the room's whole layout. Resend each spot you keep with its `id` from the area; a spot without an `id` is new, and a spot left out is removed.\n\n`clubId` is not editable: moving a court to another club would strand its bookings, class holds and blocks at the old one. There is no delete either - an area carries booking history, so close it with `status` instead. Supports the `Idempotency-Key` header.\n",
         "tags": [
           "Areas"
         ],
@@ -22657,7 +23523,7 @@
       "post": {
         "operationId": "createBooking",
         "summary": "Create a booking",
-        "description": "Creates a booking on an area (e.g. a padel court), optionally with an instructor leading the session, or with an instructor alone and no area (a private lesson where no court is booked) - send `areaId`, `instructorId`, or both. A booking with no area is placed at the instructor's club; for an instructor who works across clubs, name it with `clubId` (it can be left out when the organization has one club, and is refused with `CLUB_REQUIRED` when it has several). Identify the customer with `contactId` (resolve it via GET /v1/platform/contacts) or, for callers that do not track 1club ids, with an inline `customer` matched to a contact by email (or, with no email, by name) and created if new - exactly one of the two.\n\nA booking transaction is recorded so the booking counts for revenue: `paid` marks it settled against a payment method named after your API key (no gateway call), so the club can see and reconcile what you collected separately from every other channel; `unpaid` leaves it outstanding. `amount` is the price the customer paid for the booking, before any fee you kept, and defaults to the computed price for the slot - the area's price, plus the instructor's hourly rate when one is attached. With `unpaid` and no `amount`, the booking is paid for the way the club's own staff would default it: a membership of the customer's that covers it is used (one session is spent and nothing is owed), and otherwise the price is recorded as owed. With an API key that needs the customer named by `contactId`: an inline `customer` is matched by an email anyone can type, so it never spends a membership and the price is recorded as owed. Send your own payment id as `payment.reference` and your commission as `payment.fee`: the sale is recorded at `amount`, and the fee is what the club reconciles against your payout statement.\n\nThis API assumes the calling system enforces its own booking rules, so 1club's member-facing policy (minimum notice, maximum days in advance, operating-hours envelope, slots that have already ended, instructor availability) is not applied - which is what lets an existing schedule be recorded as-is.\n\nWhat the club physically has is never overridden, and a booking that breaks one of these is refused with `400` and a populated `details.conflicts[]`: the area's concurrency capacity (`AREA_AT_CAPACITY`), a court the club has blocked for maintenance or a private hire (`AREA_BLOCKED`), the instructor already booked or teaching (`INSTRUCTOR_AT_CAPACITY`, `INSTRUCTOR_TEACHING_CLASS`), whether an instructor takes one-on-one bookings, and the slot alignment the area requires. A live event on the court or run by the instructor takes one of their places, so it counts toward `AREA_AT_CAPACITY` and `INSTRUCTOR_AT_CAPACITY` and is listed in `details.conflicts[]` with `subject: event`. There is no override parameter: a conflict is a refusal, not a warning.\n\nRecurring bookings. `recurrence` books the same slot repeatedly for the customer, starting at `startTime`: weekly on `daysOfWeek`, every `interval` days, weeks or months, until `ends` says stop. The first session is checked as above; a later date whose court or coach is taken or closed is skipped, so the response lists the sessions actually booked in `occurrences`, with the series' `recurrenceId`. Each session is billed as it comes due, or drawn from a covering membership, so a series needs `payment.status: unpaid` (`SERIES_PAYMENT_NOT_SUPPORTED`). A membership of the customer's that covers a session still covers it, even when `amount` is sent: `amount` is the price of each session no membership covers, as in the admin portal's series. A booking an API key creates cannot recur (`RECURRENCE_NOT_AVAILABLE_TO_MANAGING_KEY`): 1club would be creating bookings the key never made, so send each session as its own booking. Change or end a series with PATCH and `scope=all_future`.\n",
+        "description": "Creates a booking on an area (e.g. a padel court), optionally with an instructor leading the session, or with an instructor alone and no area (a private lesson where no court is booked) - send `areaId`, `instructorId`, or both. A booking with no area is placed at the instructor's club; for an instructor who works across clubs, name it with `clubId` (it can be left out when the organization has one club, and is refused with `CLUB_REQUIRED` when it has several). Identify the customer with `contactId` (resolve it via GET /v1/platform/contacts) or, for callers that do not track 1club ids, with an inline `customer` matched to a contact by email (or, with no email, by name) and created if new - exactly one of the two.\n\nA booking transaction is recorded so the booking counts for revenue: `paid` marks it settled against a payment method named after your API key (no gateway call), so the club can see and reconcile what you collected separately from every other channel; `unpaid` leaves it outstanding. `amount` is the price the customer paid for the booking, before any fee you kept, and defaults to the computed price for the slot - the area's price, plus the instructor's hourly rate when one is attached. With `unpaid` and no `amount`, the booking is paid for the way the club's own staff would default it: a membership of the customer's that covers it is used (one session is spent and nothing is owed), and otherwise the price is recorded as owed. With an API key that needs the customer named by `contactId`: an inline `customer` is matched by an email anyone can type, so it never spends a membership and the price is recorded as owed. Send your own payment id as `payment.reference` and your commission as `payment.fee`: the sale is recorded at `amount`, and the fee is what the club reconciles against your payout statement.\n\nThis API assumes the calling system enforces its own booking rules, so 1club's member-facing policy (minimum notice, maximum days in advance, operating-hours envelope, slots that have already ended, instructor availability) is not applied - which is what lets an existing schedule be recorded as-is.\n\nWhat the club physically has is never overridden, and a booking that breaks one of these is refused with `400` and a populated `details.conflicts[]`: the area's concurrency capacity (`AREA_AT_CAPACITY`), a court the club has blocked for maintenance or a private hire (`AREA_BLOCKED`), the instructor already booked or teaching (`INSTRUCTOR_AT_CAPACITY`, `INSTRUCTOR_TEACHING_CLASS`), the minutes an earlier booking keeps its area or instructor unavailable to reset (`BOOKING_RESET_TIME`, set on the booking policy), whether an instructor takes one-on-one bookings, and the slot alignment the area requires. A live event on the court or run by the instructor takes one of their places, so it counts toward `AREA_AT_CAPACITY` and `INSTRUCTOR_AT_CAPACITY` and is listed in `details.conflicts[]` with `subject: event`. There is no override parameter: a conflict is a refusal, not a warning.\n\nRecurring bookings. `recurrence` books the same slot repeatedly for the customer, starting at `startTime`: weekly on `daysOfWeek`, every `interval` days, weeks or months, until `ends` says stop. The first session is checked as above; a later date whose court or coach is taken or closed is skipped, so the response lists the sessions actually booked in `occurrences`, with the series' `recurrenceId`. Each session is billed as it comes due, or drawn from a covering membership, so a series needs `payment.status: unpaid` (`SERIES_PAYMENT_NOT_SUPPORTED`). A membership of the customer's that covers a session still covers it, even when `amount` is sent: `amount` is the price of each session no membership covers, as in the admin portal's series. A booking an API key creates cannot recur (`RECURRENCE_NOT_AVAILABLE_TO_MANAGING_KEY`): 1club would be creating bookings the key never made, so send each session as its own booking. Change or end a series with PATCH and `scope=all_future`.\n",
         "tags": [
           "Bookings"
         ],
@@ -23391,7 +24257,7 @@
       "patch": {
         "operationId": "updateBooking",
         "summary": "Update a booking",
-        "description": "Edits a booking by its 1club id: reschedule it, move it to another area, attach or remove an instructor, reassign the contact, change its notes or price, or make it recur. Send only the fields that change. Reaches the same bookings as cancel: an API key only those it created, a staff member through an authorized 1club assistant any of the organization's.\n\nThe edit follows the admin portal's rules. A cancelled booking is final, and a booking on a class takes its time and price from the class. As on create, the club's member-facing policy (operating hours, instructor availability) is not applied, but an occupied or blocked court, or a coach who is already booked, is refused with `details.conflicts[]`.\n\nMoney follows the edit. `amount` reprices the booking to your figure. Without it, a booking this API created keeps its price, and a booking taken through 1club is re-quoted when the slot, area, instructor or contact changes. The charge is then reconciled: an increase on a paid booking leaves the difference outstanding, and a decrease below what was paid needs a refund, which this endpoint does not perform. Payment status cannot be changed here.\n\nRecurring bookings. `recurrence` on a one-off booking makes it the first occurrence of a series. On an occurrence of a series, `scope=all_future` applies the edit to this occurrence and every later one that has not started yet (earlier dates keep what they have): a new `startTime`/`endTime` gives each that time of day on its own date (the weekday changes only through `recurrence.daysOfWeek`), a new area or instructor is checked against every date, and a new `recurrence` rewrites the cadence or end condition; days dropped from a weekly pattern are cancelled with their refund. A series bound to a recurring class follows the class and cannot be re-timed, and a booking an API key created cannot be made to recur at all (`RECURRENCE_NOT_AVAILABLE_TO_MANAGING_KEY`): 1club would be generating occurrences that key never created, so each one is its own booking. An edit whose series has already run touches nothing.\n",
+        "description": "Edits a booking by its 1club id: reschedule it, move it to another area, attach or remove an instructor, reassign the contact, move a class booking to another spot of its room (`spotId`), change its notes or price, or make it recur. Send only the fields that change. Reaches the same bookings as cancel: an API key only those it created, a staff member through an authorized 1club assistant any of the organization's.\n\nThe edit follows the admin portal's rules. A cancelled booking is final, and a booking on a class takes its time and price from the class. As on create, the club's member-facing policy (operating hours, instructor availability) is not applied, but an occupied or blocked court, or a coach who is already booked, is refused with `details.conflicts[]`.\n\nMoney follows the edit. `amount` reprices the booking to your figure. Without it, a booking this API created keeps its price, and a booking taken through 1club is re-quoted when the slot, area, instructor or contact changes. The charge is then reconciled: an increase on a paid booking leaves the difference outstanding, and a decrease below what was paid needs a refund, which this endpoint does not perform. Payment status cannot be changed here.\n\nRecurring bookings. `recurrence` on a one-off booking makes it the first occurrence of a series. On an occurrence of a series, `scope=all_future` applies the edit to this occurrence and every later one that has not started yet (earlier dates keep what they have): a new `startTime`/`endTime` gives each that time of day on its own date (the weekday changes only through `recurrence.daysOfWeek`), a new area or instructor is checked against every date, and a new `recurrence` rewrites the cadence or end condition; days dropped from a weekly pattern are cancelled with their refund. A series bound to a recurring class follows the class and cannot be re-timed, and a booking an API key created cannot be made to recur at all (`RECURRENCE_NOT_AVAILABLE_TO_MANAGING_KEY`): 1club would be generating occurrences that key never created, so each one is its own booking. An edit whose series has already run touches nothing.\n",
         "tags": [
           "Bookings"
         ],
@@ -23455,7 +24321,7 @@
             }
           },
           "400": {
-            "description": "Invalid request, or an edit that cannot hold: `BOOKING_CANCELLED`, `BOOKING_ON_CLASS_NOT_RESCHEDULABLE`, `BOOKING_NEEDS_RESOURCE`, `BOOKING_COVERED_CANNOT_PRICE`, `CLASS_AT_CAPACITY`, `AREA_NOT_FOUND`, `CONTACT_NOT_FOUND`, `RECURRENCE_REQUIRES_SERIES_SCOPE` (a `recurrence` sent to an occurrence without `scope=all_future`), `RECURRENCE_NOT_AVAILABLE_TO_MANAGING_KEY`, `DISCOUNTED_BOOKING_TO_SERIES` (a `recurrence` sent to a booking that carries a discount - take the discount off first), `SERIES_EXTERNAL_PROGRAM_UNSUPPORTED` (a `recurrence` sent to a booking on an external program, which pays visits one booking at a time), `PROMOTION_NOT_REDEEMABLE` in `error` (a `contactId` the booking's discount cannot pass to, with the reason in `code`), or a taken slot, which carries `details.conflicts[]` as on create.\n",
+            "description": "Invalid request, or an edit that cannot hold: `BOOKING_CANCELLED`, `BOOKING_ON_CLASS_NOT_RESCHEDULABLE`, `BOOKING_NEEDS_RESOURCE`, `BOOKING_COVERED_CANNOT_PRICE`, `CLASS_AT_CAPACITY`, `AREA_NOT_FOUND`, `CONTACT_NOT_FOUND`, `SPOT_UNAVAILABLE`, `CLASS_DOES_NOT_USE_SPOTS`, `BOOKING_NOT_A_CLASS_SEAT`, `BOOKING_NOT_ACTIVE` (a `spotId` that is not a working spot of the class's room, for a class that does not use spots, or on a booking that holds no spot, checked before anything else of the call is written), `SPOT_WITH_RESOURCE_CHANGE` (a `spotId` sent with `areaId`, `instructorId` or `instructorIds`, which a class seat does not have of its own), `RECURRENCE_REQUIRES_SERIES_SCOPE` (a `recurrence` sent to an occurrence without `scope=all_future`), `RECURRENCE_NOT_AVAILABLE_TO_MANAGING_KEY`, `DISCOUNTED_BOOKING_TO_SERIES` (a `recurrence` sent to a booking that carries a discount - take the discount off first), `SERIES_EXTERNAL_PROGRAM_UNSUPPORTED` (a `recurrence` sent to a booking on an external program, which pays visits one booking at a time), `PROMOTION_NOT_REDEEMABLE` in `error` (a `contactId` the booking's discount cannot pass to, with the reason in `code`), or a taken slot, which carries `details.conflicts[]` as on create.\n",
             "content": {
               "application/json": {
                 "schema": {
@@ -23481,7 +24347,7 @@
             "$ref": "#/components/responses/PlatformNotFound"
           },
           "409": {
-            "description": "The booking is managed by another API key that owns its own records (`BOOKING_EXTERNALLY_MANAGED`, with the managing integration's name in `details.managedBy`); or the new price is below what has already been paid on the booking (`BOOKING_CHARGE_OVERPAID`), which needs a refund rather than an edit; or a part-paid or invoiced charge cannot be rewritten (`BOOKING_CHARGE_NEEDS_ADJUSTMENT`); or an `Idempotency-Key` was reused with a different request body.\n",
+            "description": "The booking is managed by another API key that owns its own records (`BOOKING_EXTERNALLY_MANAGED`, with the managing integration's name in `details.managedBy`); or the `spotId` is held by another booking (`SPOT_TAKEN`, checked before anything else of the call is written; in the rare race where it is taken in between, the other changes are kept) or the booking moved or ended while its spot was being set (`BOOKING_CHANGED`, the same); or the new price is below what has already been paid on the booking (`BOOKING_CHARGE_OVERPAID`), which needs a refund rather than an edit; or a part-paid or invoiced charge cannot be rewritten (`BOOKING_CHARGE_NEEDS_ADJUSTMENT`); or an `Idempotency-Key` was reused with a different request body.\n",
             "content": {
               "application/json": {
                 "schema": {
@@ -24017,13 +24883,23 @@
       "get": {
         "operationId": "getBrandBook",
         "summary": "Get the Brand Book",
-        "description": "How the organization looks and sounds: its branding (colours, logos, fonts) and its guidance (tone of voice, its own writing guidelines, whether it always keeps its brand colours). Read it before writing anything the organization's members or visitors will see. Requires `clubs:read` or `website:read`.\n",
+        "description": "How the organization looks and sounds: its branding (colours, logos, fonts) and its guidance (tone of voice, its own writing guidelines, whether it always keeps its brand colours). Read it before writing anything the organization's members or visitors will see. An organization may run its clubs under several brands: without `brandingId` this is its default brand, and a website's or a club's `brandingId` names the brand it wears. Requires `clubs:read` or `website:read`.\n",
         "tags": [
           "Brand Book"
         ],
         "security": [
           {
             "customerApiAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "brandingId",
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Which brand, when the organization runs its clubs under more than one. A website's or a club's `brandingId` names the one it wears. Defaults to the organization's default brand."
           }
         ],
         "responses": {
@@ -24050,6 +24926,16 @@
               }
             }
           },
+          "404": {
+            "description": "The organization has no brand with that `brandingId`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformError"
+                }
+              }
+            }
+          },
           "429": {
             "$ref": "#/components/responses/PlatformRateLimited"
           }
@@ -24058,13 +24944,23 @@
       "patch": {
         "operationId": "updateBrandBook",
         "summary": "Update the Brand Book",
-        "description": "Changes the fields sent and leaves the rest. Copy already written or translated stays as it is until it is rewritten. Applies at once for the whole organization. Setting `accentColor` recolours straight away every live website that has no accent of its own. Send null to clear a field. Logos and the other colours are changed on the Branding page in the dashboard. Refused with `BRANDING_UPGRADE_REQUIRED` on the Free plan. Requires `organization:write`.\n",
+        "description": "Changes the fields sent and leaves the rest, on the default brand or, with `brandingId`, on another the organization runs. The colours, fonts and logos are the brand's identity: every surface that wears the brand paints with them at once, its live websites included wherever a website has not set its own. Copy already written or translated stays as it is until it is rewritten. Send null to clear a field. Logos are URLs of images already uploaded to the media library; any other address is refused. Refused with `BRANDING_UPGRADE_REQUIRED` on the Free plan. Requires `organization:write`.\n",
         "tags": [
           "Brand Book"
         ],
         "security": [
           {
             "customerApiAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "brandingId",
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Which brand, when the organization runs its clubs under more than one. A website's or a club's `brandingId` names the one it wears. Defaults to the organization's default brand."
           }
         ],
         "requestBody": {
@@ -24075,10 +24971,61 @@
                 "type": "object",
                 "additionalProperties": false,
                 "properties": {
+                  "primaryColor": {
+                    "type": "string",
+                    "nullable": true,
+                    "example": "#1a7f5a"
+                  },
+                  "darkPrimaryColor": {
+                    "type": "string",
+                    "nullable": true
+                  },
                   "accentColor": {
                     "type": "string",
                     "nullable": true,
                     "example": "#c2410c"
+                  },
+                  "backgroundColor": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "textColor": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "darkBackgroundColor": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "darkTextColor": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "fontFamily": {
+                    "type": "string",
+                    "nullable": true,
+                    "description": "One of the fonts GET /v1/platform/website/theme-tokens lists"
+                  },
+                  "headingFontFamily": {
+                    "type": "string",
+                    "nullable": true,
+                    "description": "One of the fonts GET /v1/platform/website/theme-tokens lists"
+                  },
+                  "logoUrl": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "logoDarkUrl": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "logoAltText": {
+                    "type": "string",
+                    "nullable": true
+                  },
+                  "iconUrl": {
+                    "type": "string",
+                    "nullable": true
                   },
                   "keepBrandColors": {
                     "type": "boolean"
@@ -24129,6 +25076,16 @@
           },
           "403": {
             "description": "API key is missing `organization:write`, or the organization is on the Free plan",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The organization has no brand with that `brandingId`",
             "content": {
               "application/json": {
                 "schema": {
@@ -24941,6 +25898,14 @@
           },
           {
             "in": "query",
+            "name": "locale",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Language the club's name for a spot is read in (e.g. `bg`) on each attendee's `spot`; the club's own language when it has no translation"
+          },
+          {
+            "in": "query",
             "name": "limit",
             "schema": {
               "type": "integer",
@@ -24999,7 +25964,7 @@
       "post": {
         "operationId": "createClassBooking",
         "summary": "Book a customer into a class",
-        "description": "Enrols one customer in a class occurrence, with any guests they bring - the booking the club's own staff make when they add someone to a class. Every seat takes the class's time, club and price; capacity for the whole party, the class type's party size (`CLASS_PARTY_TOO_LARGE`), the class's booking policy, a waitlist entry the customer already holds (converted into this booking) and the \"already on this class\" check all apply exactly as they do in the admin portal. Identify the customer with `contactId` (resolve it via GET /v1/platform/contacts) or with an inline `customer` matched to a contact by email (or, with no email, by name) and created if new - exactly one of the two.\n\n`quantity` counts the places, the customer's own included: `3` is the customer and two guests. The seats are sold as one order, so the guests' seats carry no contact, show the customer as who bought them, and are released with the customer's seat when it is cancelled.\n\nPayment works as on POST /v1/platform/bookings: `paid` records the seats as settled against a payment method named after your API key (no gateway call), with your `reference` on each seat's payment and your `fee` shared over them; `unpaid` leaves them outstanding. `amount` is what the whole enrolment cost, shared over the seats in proportion to their price. With `unpaid` and no `amount`, the customer's seat is paid for the way the club's own staff would default it: a membership of the customer's that covers the class is used (one session is spent and nothing is owed), and otherwise the class price is recorded as owed; a guest's seat always owes the class price. With an API key that needs the customer named by `contactId`: an inline `customer` never spends a membership, and the class price is recorded as owed.\n\nA full class, a cancelled one and one that has already run are refused; nothing here overrides them. Returns the customer's own seat, as POST /v1/platform/bookings returns a booking, with `classId`, `orderId` and `seatBookingIds` (every seat of the enrolment) set.\n",
+        "description": "Enrols one customer in a class occurrence, with any guests they bring - the booking the club's own staff make when they add someone to a class. Every seat takes the class's time, club and price; capacity for the whole party, the class type's party size (`CLASS_PARTY_TOO_LARGE`), the class's booking policy, a waitlist entry the customer already holds (converted into this booking) and the \"already on this class\" check all apply exactly as they do in the admin portal. Identify the customer with `contactId` (resolve it via GET /v1/platform/contacts) or with an inline `customer` matched to a contact by email (or, with no email, by name) and created if new - exactly one of the two.\n\n`quantity` counts the places, the customer's own included: `3` is the customer and two guests. The seats are sold as one order, so the guests' seats carry no contact, show the customer as who bought them, and are released with the customer's seat when it is cancelled.\n\nA class in a room with spots (a reformer studio, a cycling room) gives every place a numbered spot. Send `spotIds` to choose them, the customer's own first, at most `quantity`; a place left out is given a free spot (with none chosen, the front-most free spots side by side where a row has room). A spot someone holds is refused with `SPOT_TAKEN` (409), one that is not a working spot of the class's room with `SPOT_UNAVAILABLE` (400), and more spots than places with `SPOT_COUNT_MISMATCH` (400). A class that does not use spots ignores them.\n\nPayment works as on POST /v1/platform/bookings: `paid` records the seats as settled against a payment method named after your API key (no gateway call), with your `reference` on each seat's payment and your `fee` shared over them; `unpaid` leaves them outstanding. `amount` is what the whole enrolment cost, shared over the seats in proportion to their price. With `unpaid` and no `amount`, the customer's seat is paid for the way the club's own staff would default it: a membership of the customer's that covers the class is used (one session is spent and nothing is owed), and otherwise the class price is recorded as owed; a guest's seat always owes the class price. With an API key that needs the customer named by `contactId`: an inline `customer` never spends a membership, and the class price is recorded as owed.\n\nA full class, a cancelled one and one that has already run are refused; nothing here overrides them. Returns the customer's own seat, as POST /v1/platform/bookings returns a booking, with `classId`, `orderId` and `seatBookingIds` (every seat of the enrolment) set.\n",
         "tags": [
           "Classes"
         ],
@@ -25044,6 +26009,14 @@
                     "maximum": 50,
                     "default": 1,
                     "description": "How many places, the customer's own included. Capped by the class type's party size."
+                  },
+                  "spotIds": {
+                    "type": "array",
+                    "maxItems": 50,
+                    "items": {
+                      "type": "integer"
+                    },
+                    "description": "The spots the places take, the customer's own first, at most `quantity` and each at most once; a place left out is given a free spot. Ignored by a class that does not use spots."
                   },
                   "contactId": {
                     "type": "integer",
@@ -25177,6 +26150,85 @@
                 }
               }
             }
+          },
+          "429": {
+            "$ref": "#/components/responses/PlatformRateLimited"
+          }
+        }
+      }
+    },
+    "/v1/platform/classes/{id}/spots": {
+      "get": {
+        "operationId": "listClassSpots",
+        "summary": "Get a class's room",
+        "description": "For a class in a room with numbered spots (a reformer studio, a cycling room), returns every spot with whether it is `free`, `taken` or `out_of_service`, the booking that holds each taken one and the person it is for, and the spots to book for `count` places - the front-most free ones, side by side where a row has room, which is what an automatic assignment would give. Use it before `POST /v1/platform/classes/{id}/bookings` (`spotIds`) or `PATCH /v1/platform/bookings/{id}` (`spotId`) to pick a free spot.\n\nThe member's picker reads the same states from the public API (`GET /v1/public/classes/{id}/spots`), without who holds a spot; staff and the API see the holder. A taken spot is one a `confirmed`, `pending` (a checkout hold) or `checked_in` booking holds: a cancelled or no-show booking keeps its spot only as history and holds nothing. A guest's seat has no contact: its `bookerName` says who bought it.\n\nA class that does not use spots (its class type does not pick them, it has no room, or its room has no spot in service) answers `usesSpots: false` and no spots, not an error.\n\nRequires `bookings:read`: the holders are who is on the class's roster, which GET /v1/platform/classes/{id}/bookings shows with the same scope. It carries no email; read a contact for that.\n",
+        "tags": [
+          "Classes"
+        ],
+        "security": [
+          {
+            "customerApiAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Class id"
+          },
+          {
+            "in": "query",
+            "name": "count",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 1
+            },
+            "description": "How many places to suggest spots for"
+          },
+          {
+            "in": "query",
+            "name": "locale",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Language the club's name for a spot is read in (e.g. `bg`); the club's own language when it has no translation"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The class's room",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformClassSpots"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/PlatformBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/PlatformUnauthorized"
+          },
+          "403": {
+            "description": "API key is missing the required `bookings:read` scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformError"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/PlatformNotFound"
           },
           "429": {
             "$ref": "#/components/responses/PlatformRateLimited"
@@ -28067,7 +29119,7 @@
       "post": {
         "operationId": "createDocumentRule",
         "summary": "Create a document rule",
-        "description": "Makes one or more documents something the matching members are asked to accept. Every document must be one of the organization's content items of type `document`; only a published one is ever asked of anybody. Every `filters.planIds` entry and every numeric `filters.tags` entry must be one of the organization's plans and tags.\n\n`mandatoryToAccept` defaults to true. `requiresTypedNameAcceptance` and `requiredForEntry` exist only on a mandatory rule, and `consentChannel` only on an optional one: asking for either on the wrong kind of rule is a 400 with code `DOCUMENT_RULE_FLAGS_CONFLICT`, rather than a rule saved without what you asked for.\n\nA rule that is active, mandatory and required for entry starts refusing self check-in (tablet, member QR, portal, door access) to every matching member who has not signed, as soon as it is saved. Supports the `Idempotency-Key` header.\n",
+        "description": "Makes one or more documents something the matching members are asked to accept. Every document must be one of the organization's content items of type `document`; only a published one is ever asked of anybody. Every `filters.planIds`, `filters.planCategoryIds` and numeric `filters.tags` entry must be one of the organization's plans, plan categories and tags.\n\n`mandatoryToAccept` defaults to true. `requiresTypedNameAcceptance` and `requiredForEntry` exist only on a mandatory rule, and `consentChannel` only on an optional one: asking for either on the wrong kind of rule is a 400 with code `DOCUMENT_RULE_FLAGS_CONFLICT`, rather than a rule saved without what you asked for.\n\nA rule that is active, mandatory and required for entry starts refusing self check-in (tablet, member QR, portal, door access) to every matching member who has not signed, as soon as it is saved. Supports the `Idempotency-Key` header.\n",
         "tags": [
           "Document Rules"
         ],
@@ -29682,6 +30734,77 @@
         }
       }
     },
+    "/v1/platform/external-programs/{id}/earnings": {
+      "get": {
+        "operationId": "listExternalProgramEarnings",
+        "summary": "Get what an external program earns the club for a month",
+        "description": "What the club earns from the program for one calendar month of visits made on it, per club: the visits counted on each club's clock, priced at the program's `visitRates` as marginal brackets (visits 1-100 at 3.00 and from 101 at 3.50 earn 405 for 130 visits). This is the money the club bills the program for, apart from what the program covers for members. A month closed in the admin reads as it was closed and names the charge to the program it recorded; `closed.visits` differing from `visits` means visits changed since.\n",
+        "tags": [
+          "External Programs"
+        ],
+        "security": [
+          {
+            "customerApiAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "External program id"
+          },
+          {
+            "in": "query",
+            "name": "month",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^\\d{4}-(0[1-9]|1[0-2])$",
+              "example": "2026-10"
+            },
+            "description": "The calendar month, YYYY-MM."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The month's earnings, per club",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformExternalProgramEarnings"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/PlatformBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/PlatformUnauthorized"
+          },
+          "403": {
+            "description": "API key is missing the required `analytics:read` scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformError"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/PlatformNotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/PlatformRateLimited"
+          }
+        }
+      }
+    },
     "/v1/platform/form-submissions": {
       "get": {
         "operationId": "listFormSubmissions",
@@ -29790,7 +30913,7 @@
       "get": {
         "operationId": "listForms",
         "summary": "List forms",
-        "description": "The organization's forms, newest first. A form with `createsAccount: true` is a sign-up form: it registers whoever completes it and can sell plans and products. One with `createsAccount: false` is a fill-in form that only collects answers. `publicUrl` is where each one is filled in, and every form is live there. Questions are not included; read a single form for them.\n",
+        "description": "The organization's forms, newest first. A form with `createsAccount: true` is a sign-up form: it registers whoever completes it and can sell plans and products. One with `createsAccount: false` is a fill-in form that only collects answers. `publicUrl` is each one's permanent address and `siteUrls` the same form on the organization's online sites; every form is live at all of them. Questions are not included; read a single form for them.\n",
         "tags": [
           "Forms"
         ],
@@ -29873,7 +30996,7 @@
       "post": {
         "operationId": "createForm",
         "summary": "Create a form",
-        "description": "Creates a form. It is **live immediately** at the returned `publicUrl`: there is no draft, so confirm the content with the club before creating one. `publicUrl` is null when the organization has neither a member portal nor a live website: the form is created, but nothing can open it until one is switched on.\n\n`createsAccount` is required and permanent. `true` makes a sign-up form, which registers whoever completes it and sells what it offers: completing one with a plan creates a real membership, or asks for payment when the plan is paid up front. Only active, publicly visible, non-season plans and active, publicly visible products can be offered; anything else is a 400 naming each refused id and why. `false` makes a fill-in form, which offers nothing, collects answers to its questions (set them with PUT /v1/platform/forms/{id}/questions), and creates a lead for a visitor it does not know.\n\n`slug` is optional and derived from the name when left out. A slug you name that is already taken is a 409 rather than a quiet `-2`. Read the `slug` and `publicUrl` from the response. Supports the `Idempotency-Key` header.\n\nNeeds the `forms:write` scope, which is new. An API key holding the `*` wildcard picks it up automatically; an OAuth connection made before it shipped has to be re-authorized.\n",
+        "description": "Creates a form. It is **live immediately** at the returned `publicUrl`: there is no draft, so confirm the content with the club before creating one. `publicUrl` is its permanent address on the public network, there whether or not the organization has a site online; `siteUrls` lists the same form on each online website and member portal site, the default first, on its custom domain when it has one.\n\n`createsAccount` is required and permanent. `true` makes a sign-up form, which registers whoever completes it and sells what it offers: completing one with a plan creates a real membership, or asks for payment when the plan is paid up front. Only active, publicly visible, non-season plans and active, publicly visible products can be offered; anything else is a 400 naming each refused id and why. `false` makes a fill-in form, which offers nothing, collects answers to its questions (set them with PUT /v1/platform/forms/{id}/questions), and creates a lead for a visitor it does not know.\n\n`slug` is optional and derived from the name when left out. A slug you name that is already taken is a 409 rather than a quiet `-2`. Read the `slug` and `publicUrl` from the response. Supports the `Idempotency-Key` header.\n\nNeeds the `forms:write` scope, which is new. An API key holding the `*` wildcard picks it up automatically; an OAuth connection made before it shipped has to be re-authorized.\n",
         "tags": [
           "Forms"
         ],
@@ -30077,8 +31200,8 @@
     "/v1/platform/forms/{id}/questions": {
       "put": {
         "operationId": "updateFormQuestions",
-        "summary": "Set a fill-in form's questions",
-        "description": "Sets the questions of a fill-in form (`createsAccount: false`), in the order given. The change is live immediately.\n\nResend every question you are keeping **with its `id`**, and list the ones to delete in `removeQuestionIds`. A question is never deleted by being left out: a list that is missing an existing question is a 400 (`FORM_QUESTION_OMITTED`) naming it. The ids matter because answers are stored against them, so a question resent without its id is a new question and the answers already given stop being linked to it. Deleting a question keeps past submissions readable with the wording they were asked under.\n\nA sign-up form has no questions of its own (`FORM_QUESTIONS_FILL_IN_ONLY`).\n",
+        "summary": "Set a form's questions",
+        "description": "Sets the questions a form asks, in the order given. The change is live immediately. A sign-up form given its first questions gets a Questions section in `sections`, after the details, so they show.\n\nResend every question you are keeping **with its `id`**, and list the ones to delete in `removeQuestionIds`. A question is never deleted by being left out: a list that is missing an existing question is a 400 (`FORM_QUESTION_OMITTED`) naming it. The ids matter because answers are stored against them, so a question resent without its id is a new question and the answers already given stop being linked to it. Deleting a question keeps past submissions readable with the wording they were asked under.\n",
         "tags": [
           "Forms"
         ],
@@ -33143,7 +34266,7 @@
       "get": {
         "operationId": "getMembership",
         "summary": "Get a membership",
-        "description": "Returns a single membership by its 1club id, including its remaining session allowance and its next auto-renewal charge (`nextCharge`). For a plan with `chargesPerSession`, the next charge says what it is made of: the fixed part, the class sessions the membership covers in the period, the discount, and earlier periods' corrections and credit.\n",
+        "description": "Returns a single membership by its 1club id, including its remaining session allowance and its next auto-renewal charge (`nextCharge`). For a plan with `chargesPerSession`, the next charge says what it is made of: the class sessions the membership covers in the period at the plan price (the price of one session), the discount, and earlier periods' corrections and credit.\n",
         "tags": [
           "Memberships"
         ],
@@ -34045,7 +35168,7 @@
       "get": {
         "operationId": "listNotificationSettings",
         "summary": "Get notification settings",
-        "description": "For each role (admin, manager, front_desk, sales, instructor, member), the notification categories its people get and, for each, whether it is on, on which channels (`app`, `email`, `sms`), and whether it is locked so people cannot change it themselves. These are defaults: they reach everyone in the role who has not chosen for themselves, and `overriddenUserCount` says how many have. `isConfigured` is false where the organization still has 1club's default. Categories that begin `user_` are staff alerts about members (e.g. `user_booking`, a member booked or cancelled); `booking` is a member's own booking confirmations and changes. Requires `notifications:read`.\n",
+        "description": "For each role (admin, manager, front_desk, sales, accountant, instructor, member), the notification categories its people get and, for each, whether it is on, on which channels (`app`, `email`, `sms`), and whether it is locked so people cannot change it themselves. These are defaults: they reach everyone in the role who has not chosen for themselves, and `overriddenUserCount` says how many have. `isConfigured` is false where the organization still has 1club's default. Categories that begin `user_` are staff alerts about members (e.g. `user_booking`, a member booked or cancelled); `booking` is a member's own booking confirmations and changes. Requires `notifications:read`.\n",
         "tags": [
           "Notifications"
         ],
@@ -34113,6 +35236,7 @@
                       "manager",
                       "front_desk",
                       "sales",
+                      "accountant",
                       "instructor",
                       "member"
                     ]
@@ -34200,6 +35324,7 @@
                       "manager",
                       "front_desk",
                       "sales",
+                      "accountant",
                       "instructor",
                       "member"
                     ]
@@ -38407,7 +39532,7 @@
       "get": {
         "operationId": "getRevenueReport",
         "summary": "Revenue report for a period",
-        "description": "What the organization earned over a period, and from what, where and how it compares - in one request rather than a walk of the transactions list.\n\nRevenue is recognised ex-tax on the day of the sale, on the organization's own clock, net of refunds and of anything Wallet credit paid for. `collected` is the part of it already paid, on the same basis, so `uncollected` is what the period sold that has not been paid yet. These are the figures of the admin's daily revenue chart for the same days.\n\nThe period is compared with the neighbouring period of the same shape (`compare=previous_period`, the default): a calendar month with the month before, part of a month from its 1st with the same days of the month before, any other run of days with as many days just before it; or with the same dates a year earlier (`previous_year`). A period still running is compared with the same elapsed part of the other, both cut at the organization's today, and nothing is compared while its first day is not over (`comparison` is null). `comparison.from` / `to` are the compared days and `comparison.basis` the days of this period they were set against. Every breakdown row then carries its revenue in the compared period and the change, and `movers` lists the streams, clubs and items that moved most.\n\nBreakdowns: by revenue stream (`byStream`, every stream listed: `bookings` with their cancellation charges, `memberships`, `passes`, `drop_ins` including visits paid at the door, `products`, `external_programs` - the per-visit fee an external programme pays - `settlements` - revenue a partner collected outside 1club and reported as one sum - and `other`), by club (unless `clubId` narrows the report to one), by revenue account (unless `revenueAccountId` narrows it to one), by the payment method that collected the money, and the top items sold (a class or court, a plan, a product).\n\n`trend` buckets the period by day, week or month - by default up to 31 days by day, up to 90 by week, anything longer by month - and says which in `trend.granularity`; a week starts on the organization's first weekday, from its country (`trend.weekStartsOn`, 0 = Sunday), Monday without one.\n\nAmounts are in the organization's `currency`. Readable with `analytics:read`, as the admin's Revenue report is. A period may span at most 366 days. Reports have their own limit of 20 requests a minute, on top of the platform's.\n",
+        "description": "What the organization earned over a period, and from what, where and how it compares - in one request rather than a walk of the transactions list.\n\nRevenue is recognised ex-tax on the day of the sale, on the organization's own clock, net of refunds and of anything Wallet credit paid for. `collected` is the part of it already paid, on the same basis, so `uncollected` is what the period sold that has not been paid yet. These are the figures of the admin's daily revenue chart for the same days.\n\nThe period is compared with the neighbouring period of the same shape (`compare=previous_period`, the default): a calendar month with the month before, part of a month from its 1st with the same days of the month before, any other run of days with as many days just before it; or with the same dates a year earlier (`previous_year`). A period still running is compared with the same elapsed part of the other, both cut at the organization's today, and nothing is compared while its first day is not over (`comparison` is null). `comparison.from` / `to` are the compared days and `comparison.basis` the days of this period they were set against. Every breakdown row then carries its revenue in the compared period and the change, and `movers` lists the streams, clubs and items that moved most.\n\nBreakdowns: by revenue stream (`byStream`, every stream listed: `bookings` with their cancellation charges, `memberships`, `passes`, `drop_ins` including visits paid at the door, `products`, `external_programs` - what members pay for visits a programme covers only part of, and a programme's closed months of earnings (an open month is only in `GET /v1/platform/external-programs/{id}/earnings`) - `settlements` - revenue a partner collected outside 1club and reported as one sum - and `other`), by club (unless `clubId` narrows the report to one), by revenue account (unless `revenueAccountId` narrows it to one), by the payment method that collected the money, and the top items sold (a class or court, a plan, a product).\n\n`trend` buckets the period by day, week or month - by default up to 31 days by day, up to 90 by week, anything longer by month - and says which in `trend.granularity`; a week starts on the organization's first weekday, from its country (`trend.weekStartsOn`, 0 = Sunday), Monday without one.\n\nAmounts are in the organization's `currency`. Readable with `analytics:read`, as the admin's Revenue report is. A period may span at most 366 days. Reports have their own limit of 20 requests a minute, on top of the platform's.\n",
         "tags": [
           "Reports"
         ],
@@ -38459,7 +39584,7 @@
             "schema": {
               "type": "integer"
             },
-            "description": "Only the revenue filed to this account, e.g. coach time on a separate line from court hire. A sale stored with no account counts as the default account."
+            "description": "Only the revenue filed to this account, e.g. coach time on a separate line from court hire. A sale stored with no account counts as the default account. An account with sub-accounts (parentId) takes in theirs too."
           },
           {
             "in": "query",
@@ -38562,7 +39687,7 @@
       "get": {
         "operationId": "getActivityReport",
         "summary": "Activity report for a period",
-        "description": "How busy the organization was over a period - bookings, check-ins, the people behind them and how full its classes, courts and coaches were - in one request rather than a count of the bookings and check-ins lists.\n\nThese are the figures of the admin's Historical dashboard for the same days. `bookings` are the bookings starting in the period and not cancelled (class seats, courts and rooms, sessions with a coach; the holds the platform places for a class's court and coach are no one's booking and are left out), `checkins` the check-ins on the day of the visit, and `visitors` the distinct contacts with either. Utilization is what was booked over what there was to fill across the whole period: class seats taken of the seats offered, and court, room and coach hours booked of the hours open. A cancelled class offers no seats.\n\nThe period is compared with the neighbouring period of the same shape (`compare=previous_period`, the default): a calendar month with the month before, part of a month from its 1st with the same days of the month before, any other run of days with as many days just before it; or with the same dates a year earlier (`previous_year`). A period still running is compared with the same elapsed part of the other, both cut at the organization's today, and nothing is compared while its first day is not over (`comparison` is null). `comparison.from` / `to` are the compared days and `comparison.basis` the days of this period they were set against. `trend` buckets the period by day, week or month - by default up to 31 days by day, up to 90 by week, anything longer by month; a week starts on the organization's first weekday, from its country (`trend.weekStartsOn`, 0 = Sunday), Monday without one - and `byWeekday` gives the average day of each weekday.\n\nDays are the club's own calendar days, on the organization's clock. A period may span at most 366 days. Reports have their own limit of 20 requests a minute, on top of the platform's.\n",
+        "description": "How busy the organization was over a period - bookings, check-ins, the people behind them and how full its classes, courts and coaches were - in one request rather than a count of the bookings and check-ins lists.\n\n`bookings` are the bookings starting in the period and not cancelled (class seats, courts and rooms, sessions with a coach; the holds the platform places for a class's court and coach are no one's booking and are left out), `checkins` the check-ins on the day of the visit, and `visitors` the distinct contacts with either. Utilization is what was booked over what there was to fill across the whole period: class seats taken of the seats offered, and court, room and coach hours booked of the hours open. A cancelled class offers no seats.\n\nThe period is compared with the neighbouring period of the same shape (`compare=previous_period`, the default): a calendar month with the month before, part of a month from its 1st with the same days of the month before, any other run of days with as many days just before it; or with the same dates a year earlier (`previous_year`). A period still running is compared with the same elapsed part of the other, both cut at the organization's today, and nothing is compared while its first day is not over (`comparison` is null). `comparison.from` / `to` are the compared days and `comparison.basis` the days of this period they were set against. `trend` buckets the period by day, week or month - by default up to 31 days by day, up to 90 by week, anything longer by month; a week starts on the organization's first weekday, from its country (`trend.weekStartsOn`, 0 = Sunday), Monday without one - and `byWeekday` gives the average day of each weekday.\n\nDays are the club's own calendar days, on the organization's clock. A period may span at most 366 days. Reports have their own limit of 20 requests a minute, on top of the platform's.\n",
         "tags": [
           "Reports"
         ],
@@ -38690,7 +39815,7 @@
       "get": {
         "operationId": "getMembershipsReport",
         "summary": "Memberships report for a period",
-        "description": "How the organization's memberships moved over a period: how many were added and cancelled, how many were active when it began and ended, and what share of those active at the start were cancelled in it - for recurring Memberships, Passes and Drop-Ins apart (`byKind`) and together (`totals`), and for the plans that moved most (`byPlan`).\n\n`added` counts the memberships created in the period, whatever became of them since, except a checkout still waiting for its first payment - the Memberships series of the admin's Historical dashboard. `cancelled` counts the cancellations recorded in the period, immediate or at the end of the paid period; one undone since is not counted. A membership is active at a moment when it has started, is not past its end date and has not been stopped (cancelled outright, or a Pass with every entry used); a paused membership is active, one still waiting for its first payment is not. Money is not here: what memberships earned is in the revenue report's `memberships`, `passes` and `drop_ins` streams.\n\nThe period is compared with the neighbouring period of the same shape (`compare=previous_period`, the default): a calendar month with the month before, part of a month from its 1st with the same days of the month before, any other run of days with as many days just before it; or with the same dates a year earlier (`previous_year`). A period still running is compared with the same elapsed part of the other, both cut at the organization's today, and nothing is compared while its first day is not over (`comparison` is null). `comparison.from` / `to` are the compared days and `comparison.basis` the days of this period they were set against. `trend` buckets the additions and cancellations by day, week or month - by default up to 31 days by day, up to 90 by week, anything longer by month; a week starts on the organization's first weekday, from its country (`trend.weekStartsOn`, 0 = Sunday), Monday without one. Days are the club's own calendar days, on the organization's clock. A period may span at most 366 days. Reports have their own limit of 20 requests a minute, on top of the platform's.\n",
+        "description": "How the organization's memberships moved over a period: how many were added and cancelled, how many were active when it began and ended, and what share of those active at the start were cancelled in it - for recurring Memberships, Passes and Drop-Ins apart (`byKind`) and together (`totals`), and for the plans that moved most (`byPlan`).\n\n`added` counts the memberships created in the period, whatever became of them since, except a checkout still waiting for its first payment. `cancelled` counts the cancellations recorded in the period, immediate or at the end of the paid period; one undone since is not counted. A membership is active at a moment when it has started, is not past its end date and has not been stopped (cancelled outright, or a Pass with every entry used); a paused membership is active, one still waiting for its first payment is not. Money is not here: what memberships earned is in the revenue report's `memberships`, `passes` and `drop_ins` streams.\n\nThe period is compared with the neighbouring period of the same shape (`compare=previous_period`, the default): a calendar month with the month before, part of a month from its 1st with the same days of the month before, any other run of days with as many days just before it; or with the same dates a year earlier (`previous_year`). A period still running is compared with the same elapsed part of the other, both cut at the organization's today, and nothing is compared while its first day is not over (`comparison` is null). `comparison.from` / `to` are the compared days and `comparison.basis` the days of this period they were set against. `trend` buckets the additions and cancellations by day, week or month - by default up to 31 days by day, up to 90 by week, anything longer by month; a week starts on the organization's first weekday, from its country (`trend.weekStartsOn`, 0 = Sunday), Monday without one. Days are the club's own calendar days, on the organization's clock. A period may span at most 366 days. Reports have their own limit of 20 requests a minute, on top of the platform's.\n",
         "tags": [
           "Reports"
         ],
@@ -39239,7 +40364,7 @@
             "schema": {
               "type": "integer"
             },
-            "description": "Only the sales filed to this revenue account. A sale stored with no account counts as the default account."
+            "description": "Only the sales filed to this revenue account. A sale stored with no account counts as the default account. An account with sub-accounts (parentId) takes in theirs too."
           },
           {
             "in": "query",
@@ -39383,7 +40508,7 @@
             "schema": {
               "type": "integer"
             },
-            "description": "Only the sales filed to this revenue account. A sale stored with no account counts as the default account."
+            "description": "Only the sales filed to this revenue account. A sale stored with no account counts as the default account. An account with sub-accounts (parentId) takes in theirs too."
           },
           {
             "in": "query",
@@ -42457,6 +43582,7 @@
                       "manager",
                       "front_desk",
                       "sales",
+                      "accountant",
                       "instructor"
                     ]
                   },
@@ -42470,7 +43596,7 @@
                     "items": {
                       "type": "integer"
                     },
-                    "description": "The clubs a manager, front_desk, sales or instructor role applies in; any other club loses their role. Left out, the clubs they already work in, or the organization's only club. Ignored for admin."
+                    "description": "The clubs a manager, front_desk, sales, accountant or instructor role applies in; any other club loses their role. Left out, the clubs they already work in, or the organization's only club. Ignored for admin."
                   },
                   "preserveInstructorCapability": {
                     "type": "boolean",
@@ -42615,6 +43741,7 @@
                 "manager",
                 "front_desk",
                 "sales",
+                "accountant",
                 "instructor"
               ]
             }
@@ -42701,6 +43828,7 @@
                 "manager",
                 "front_desk",
                 "sales",
+                "accountant",
                 "instructor"
               ]
             }
@@ -43376,7 +44504,7 @@
       "get": {
         "operationId": "listTemplateVariables",
         "summary": "List the variables a template may use",
-        "description": "The `{{variables}}` a template may contain, each with what it expands to. Which variables exist depends on what renders the copy, so ask for one of: a template `type` (what an org-authored template of that type resolves), or a `systemTemplateKey` (what that system email's renderer supplies - the variables the organization's copy of it may use).\n\nA write that uses any other variable is refused with code `TEMPLATE_VARIABLE_NOT_ALLOWED`: an unresolved variable would reach the recipient as the literal text `{{name}}`.\n",
+        "description": "The `{{variables}}` a template may contain, each with what it expands to. Which variables exist depends on what renders the copy, so ask for one of: a template `type` (what an org-authored template of that type resolves), or a `systemTemplateKey` (what that system email's renderer supplies - the variables the organization's copy of it may use).\n\nA `message` template also gets the organization's active contact custom fields, one `{{custom_<field>}}` each (category `customField`), so that list differs per organization and changes when its fields do.\n\nA write that uses any other variable is refused with code `TEMPLATE_VARIABLE_NOT_ALLOWED`: an unresolved variable would reach the recipient as the literal text `{{name}}`.\n",
         "tags": [
           "Templates"
         ],
@@ -43879,7 +45007,8 @@
                 "product_sale",
                 "external_program_entry",
                 "checkin_creation",
-                "settlement"
+                "settlement",
+                "external_program_earnings"
               ]
             },
             "description": "Only transactions of this kind."
@@ -44983,7 +46112,12 @@
                   "clubId": {
                     "type": "integer",
                     "nullable": true,
-                    "description": "Club this website represents: the site shows that club's address, phone and listing details. The header and footer always show the organization's Branding logo. `null` clears the binding. Takes effect immediately, like `name`.\n"
+                    "description": "Club this website represents: the site shows that club's address, phone and listing details, and wears that club's brand. `null` clears the binding. Takes effect immediately, like `name`.\n"
+                  },
+                  "brandingId": {
+                    "type": "integer",
+                    "nullable": true,
+                    "description": "The brand a website not bound to a club wears, for an organization that runs more than one: its colours, fonts and logos. `null` is the organization's default brand. Ignored while the website is bound to a club, which wears its club's brand. Takes effect immediately, like `name`.\n"
                   },
                   "supportedLocales": {
                     "type": "array",
@@ -45315,7 +46449,7 @@
       "get": {
         "operationId": "listWebsiteThemeTokens",
         "summary": "Get the design-token catalog",
-        "description": "Every design token the website accepts, what it means, what it falls back to when unset, and the template looks on offer.\nRead this before writing a theme. It is the machine-readable counterpart to `/section-types`: that one says what may go IN a page, this one says how the site LOOKS. Tokens are added over time, so read it rather than hardcoding the values.\nTwo things worth knowing before you write anything. **Unset is the normal state** — every token falls back to the organization's branding or to a value derived from the tokens above it, so a good theme sets the fewest tokens it needs and leaves the rest inherited. And **the tokens are only coherent in combinations**, which is what `looks` are for: start from one and adjust two or three tokens, rather than composing 32 from scratch.\n",
+        "description": "Every design token the website accepts, what it means, what it falls back to when unset, and the template looks on offer.\nRead this before writing a theme. It is the machine-readable counterpart to `/section-types`: that one says what may go IN a page, this one says how the site LOOKS. Tokens are added over time, so read it rather than hardcoding the values.\nThree things worth knowing before you write anything. **Colours and fonts are not here**: a website wears its brand's, set with `PATCH /v1/platform/brand-book`. **Unset is the normal state**: every token falls back to a default or to another token, so a good theme sets the fewest tokens it needs. And **the tokens are only coherent in combinations**, which is what `looks` are for: start from one and adjust two or three tokens.\n",
         "tags": [
           "Website"
         ],
@@ -45343,11 +46477,11 @@
                           },
                           "type": {
                             "type": "string",
-                            "description": "The control — `color`, `select` or `boolean`."
+                            "description": "The control — `select` or `boolean`."
                           },
                           "group": {
                             "type": "string",
-                            "description": "`palette`, `darkPalette`, `typography`, `shape` or `motion`."
+                            "description": "`typography`, `shape` or `motion`."
                           },
                           "options": {
                             "type": "array",
@@ -45382,7 +46516,7 @@
                     },
                     "looks": {
                       "type": "array",
-                      "description": "Each Website Template's base styling. `key` is the template's; apply one with `PUT /theme` and adjust from there.\n",
+                      "description": "Each Website Template's base styling. `key` is the template's; apply one with `PUT /theme` and adjust from there. `tokens` is what the website takes; `brand` the colours and fonts the look was designed in, which it offers the brand (see `apply-look`'s `useTemplateColors`).\n",
                       "items": {
                         "type": "object",
                         "properties": {
@@ -45392,6 +46526,12 @@
                           "tokens": {
                             "type": "object",
                             "additionalProperties": true
+                          },
+                          "brand": {
+                            "type": "object",
+                            "additionalProperties": {
+                              "type": "string"
+                            }
                           }
                         }
                       }
@@ -45459,7 +46599,7 @@
       "post": {
         "operationId": "createWebsiteTemplateApplyLook",
         "summary": "Give the website a template's look",
-        "description": "Writes the template's design tokens to the draft, replacing the look before them and leaving every page and all content alone. The club's brand colours stay unless useTemplateColors is true. Nothing is public until a release. Requires the website:write scope.",
+        "description": "Writes the template's design tokens to the draft, replacing the look before them and leaving every page and all content alone. Colours and fonts are the brand's, so the website keeps its brand's; the template's own reach the brand only with useTemplateColors / useTemplateFonts, live at once on every surface wearing it (website, social posts, emails, portal). While the brand has chosen none, the site shows the template's. Nothing else is public until a release. Requires the website:write scope, and organization:write with useTemplateColors or useTemplateFonts.",
         "tags": [
           "Platform Website"
         ],
@@ -45495,7 +46635,12 @@
                     "type": "integer"
                   },
                   "useTemplateColors": {
-                    "type": "boolean"
+                    "type": "boolean",
+                    "description": "Give the brand the template's colours, on every surface wearing it."
+                  },
+                  "useTemplateFonts": {
+                    "type": "boolean",
+                    "description": "Give the brand the template's fonts, on every surface wearing it."
                   },
                   "restyleSections": {
                     "type": "boolean",
@@ -45508,7 +46653,7 @@
         },
         "responses": {
           "200": {
-            "description": "The saved draft and its resolved theme. `usedTemplateColors` names the colours taken from the template, and `fadingBrandColors` the colours the Brand Book kept that are hard to read on this look.\n"
+            "description": "The saved draft and its resolved theme, with `lookBrand`: the colours and fonts the template offers the brand.\n"
           },
           "400": {
             "description": "No template of that name"
@@ -45604,7 +46749,7 @@
       "get": {
         "operationId": "getWebsiteTheme",
         "summary": "Get the website's theme",
-        "description": "What the site has chosen, what that resolves to once the organization's branding and the declared defaults are applied, and which of the three supplied each value.\n`sources` is the field to read before changing anything: it tells you whether a colour is one the customer picked for this website (`site`), the organization's brand colour (`branding`), or a platform default. Overwriting a `branding` value is how a site quietly stops matching the rest of the customer's brand, so prefer leaving those alone unless asked.\nA token missing from `resolved` is one whose fallback is computed by the stylesheet from the palette — the surface, muted-text and border colours — rather than one that has no value.\n",
+        "description": "What the site has chosen, what that resolves to with its brand's colours and fonts and the declared defaults, and which supplied each value: the site (`site`), its brand (`branding`), the template look's colours and fonts while the brand has chosen none (`look`), or a default. The colours and fonts are the brand's: change them with `PATCH /v1/platform/brand-book`.\nThe card, secondary-text and line colours are not in `resolved`: the stylesheet mixes them from the brand's ground and text.\n",
         "tags": [
           "Website"
         ],
@@ -45642,7 +46787,7 @@
                     },
                     "sources": {
                       "type": "object",
-                      "description": "Per token: `site`, `branding` or `default`.",
+                      "description": "Per key: `site`, `branding`, `look` or `default`.",
                       "additionalProperties": {
                         "type": "string"
                       }
@@ -45676,7 +46821,7 @@
       "put": {
         "operationId": "updateWebsiteTheme",
         "summary": "Set the website's design tokens",
-        "description": "Merges a flat token patch into the site's theme, optionally on top of a template's look. Read `GET /theme-tokens` first for the tokens, their allowed values and the looks.\n**This writes the draft**, like every other edit here — nothing a visitor sees changes until `POST /releases` publishes it. That is the point of tokens living on the website rather than on the organization's branding: a palette change is previewable, versioned in the release, and revertible.\nMerges field by field, so setting the heading font leaves the palette alone. Send `null` for a token to return it to what it inherits — from the organization's branding, from another token, or from the platform default. That is the only way back once a value has been written; there is no \"unset\" string.\nA `template` is the exception to that merge: it REPLACES the look rather than adding to it. Every token but the brand's is cleared first, then the template's values are written, along with its light and dark setting. Otherwise switching looks would leave the last one's dark palette underneath, a hybrid nobody chose. A hand-picked brand colour is untouched, and so are pages and content. Sections added later start from the template's styling, and `restyleSections` gives it to the sections already there.\nWhen `template` and `tokens` are both sent the look is applied first and the tokens land on top, so \"use the Forge look but keep our heading font\" is one call.\nEvery problem with a patch is reported at once rather than one at a time. Tokens are validated against the catalog: an unknown key, a value outside a token's options, a font the site cannot load, or a colour that is not a hex are all refused rather than stored — a colour CSS cannot parse does not fall back, it paints the surface transparent.\n",
+        "description": "Merges a flat token patch into the site's theme, optionally on top of a template's look. Read `GET /theme-tokens` first for the tokens, their allowed values and the looks.\n**This writes the draft**, like every other edit here — nothing a visitor sees changes until `POST /releases` publishes it. Colours and fonts are not tokens: they are the brand's, set with `PATCH /v1/platform/brand-book`, and refused here.\nMerges field by field, so setting the heading weight leaves the corner radius alone. Send `null` for a token to return it to what it inherits, from another token or from the platform default. That is the only way back once a value has been written; there is no \"unset\" string.\nA `template` is the exception to that merge: it REPLACES the look rather than adding to it. Every token is cleared first, then the template's values are written, along with its light and dark setting, so switching looks never leaves a hybrid nobody chose. The brand's colours and fonts are untouched, and so are pages and content. Sections added later start from the template's styling, and `restyleSections` gives it to the sections already there.\nWhen `template` and `tokens` are both sent the look is applied first and the tokens land on top, so \"use the Forge look with square buttons\" is one call.\nEvery problem with a patch is reported at once rather than one at a time. Tokens are validated against the catalog: an unknown key, a colour or font (the brand's), or a value outside a token's options are all refused rather than stored.\n",
         "tags": [
           "Website"
         ],
@@ -45728,11 +46873,11 @@
               },
               "examples": {
                 "template": {
-                  "summary": "Apply a template's look, keeping the brand font",
+                  "summary": "Apply a template's look, with square buttons",
                   "value": {
                     "template": "gym-forge",
                     "tokens": {
-                      "headingFontFamily": "Montserrat"
+                      "buttonShape": "square"
                     }
                   }
                 },
@@ -45747,10 +46892,10 @@
                   }
                 },
                 "clear": {
-                  "summary": "Go back to the organization's brand colour",
+                  "summary": "Go back to the default corner radius",
                   "value": {
                     "tokens": {
-                      "primaryColor": null
+                      "cornerRadius": null
                     }
                   }
                 }
@@ -45780,12 +46925,12 @@
                         "type": "string"
                       }
                     },
-                    "fadingBrandColors": {
-                      "type": "array",
-                      "items": {
+                    "lookBrand": {
+                      "type": "object",
+                      "additionalProperties": {
                         "type": "string"
                       },
-                      "description": "Present only after a `template` when the Brand Book keeps the brand colours. Names the kept colours that are hard to read on this look.\n"
+                      "description": "Present only after a `template`: the colours and fonts it offers the brand, given to it only by `apply-look` with `useTemplateColors` / `useTemplateFonts`.\n"
                     }
                   }
                 }
@@ -45793,7 +46938,7 @@
             }
           },
           "400": {
-            "description": "An unknown token, a value outside its options, or an unparseable colour",
+            "description": "An unknown token, a colour or font (the brand's), or a value outside its options",
             "content": {
               "application/json": {
                 "schema": {

@@ -1,0 +1,107 @@
+---
+title: "Class spots"
+description: "Draw a room's numbered spots once - reformers, bikes, mats - and let members choose where they will be when they book a class. Your team sees who is on which spot in the roster and the room view."
+keywords: ["spot", "class spot", "choose your spot", "reformer", "pilates reformer", "spin bike", "bike number", "seat selection", "room layout", "spot picking", "assigned spot", "change spot"]
+---
+
+Class spots let members choose their own numbered place in the room when they book a class: Reformer 3, Bike 12, Mat 5. You draw the room once on its area, switch spots on for the class types that need them, and every class of those types is booked spot by spot. Owners and managers set up the room, the front desk and instructors see who is on which spot, and members pick and change their spot themselves.
+
+## When to use it
+
+Use spots wherever the place in the room matters to the member or to your team: equipment that people get used to, a front row that fills first, or a coach who wants to know who is on which machine before the class starts.
+
+- **A reformer Pilates studio** - ten reformers in two rows. A member who likes Reformer 3 books it again every week, and the instructor sees on the room view who is on which reformer before the class.
+- **A spin studio** - 24 bikes facing the instructor. Regulars race for the front row when the class opens, and a bike under repair is taken out of service so it is never sold.
+- **A group booking** - a member books a class for themselves and two friends, and gets three spots side by side.
+- **A hot yoga room** - mats in fixed places, where the front desk wants a calm check-in: a member who scans in at the check-in tablet is told which mat is theirs.
+
+## How it works
+
+- **The spots belong to the area.** Each [area](/settings/areas) can have a set of spots: a label, a row and a column for each, and whether it is in service. The row and column draw the room, with the front at the top.
+- **The class type turns spot picking on.** A class uses spots when its [class type](/settings/class-types) has **Members choose a spot** on and its area has at least one spot in service. A class type without the switch works exactly as before, even in a room with spots.
+- **Every booking ends with a spot.** Members choose one when they book. Bookings made by your team without a choice, in the member app, from the [waitlist](/schedule/waitlists), or through the API are given a free spot automatically. Two bookings can never hold the same spot.
+- **The room sets the capacity.** A class in a room with spots seats the smaller of its own capacity and the number of spots in service. A spot taken out of service makes the class one place smaller, so you never sell a place the room cannot seat.
+- **Members see free or taken, never who.** The picker shows which spots are taken, never by whom. Only your team sees names on the room.
+- **Spots have a name.** Name your spots the way you talk about them - "Reformer", "Bike" - and members see "Reformer 3" everywhere. A room without a spot name shows "Spot 3".
+
+## Setting up spots
+
+### 1. Draw the room
+
+Open **Settings** > **Clubs** > **Areas**, edit the area, and go to its **Spots** section:
+
+1. Enter a **Spot name**, for example "Reformer". Leave it empty to show "Spot 3".
+2. Enter the **Number of spots** and how many go in each row (**Per row**), then click **Create spots**. "10" with "5" per row draws two rows of five, numbered from the front.
+3. Adjust any spot in the list: its **Label** (1 to 10 characters, unique in the area), its **Row** and **Column** (1 to 50), and whether it is **In service**. Use **Add spot** and **Remove spot** for a room that isn't a neat grid.
+4. Check the **Room layout** preview, with the **Front** marked, and save.
+
+When a new layout would remove spots the area already has, the editor asks first (**Replace the spots?**). Bookings on a removed spot move to a free spot after you save, when there is one.
+
+### 2. Switch spots on for the class type
+
+Open **Settings** > **Services** > **Class Types**, edit the type, and turn on **Members choose a spot**. Every class of that type held in an area with spots now uses them.
+
+### 3. Schedule classes as usual
+
+Create [classes](/schedule/classes) of that type in the area. A new class's capacity starts at the number of spots in service. You can set it lower to keep some spots free, but a class never seats more people than the room has working spots.
+
+## At the front desk
+
+On the [class detail page](/schedule/classes#the-class-detail-page), a class that uses spots shows:
+
+- **A Spot column in the attendance grid**, with the roster sorted by the room: front row first, left to right, and anyone without a spot last.
+- **A Roster / Room switch** above the grid. **Room** draws the room with each attendee's name on their spot, free and out-of-service spots marked. It shows for a class that uses spots, to anyone who can see the class's roster, including the class's instructor.
+- **Change spot** on an attendee's row, to move them to a free spot of the room. Staff can move a booking at any time; there is no swap, so pick a free spot.
+
+When you add a booking for a member from the class, **Add Booking** lets you choose their spot. Leave it empty and a free spot is assigned.
+
+The staff [kiosk](/settings/kiosk) lists each attendee with their spot. The members' own check-in tablet never shows who is on which spot.
+
+## What members see
+
+Members choose their spot on 1club.me, in your member portal, and on your website.
+
+- **When booking**, the checkout shows **Choose your spot** with the room drawn and the front marked. A free spot is already selected, so booking stays as quick as before; members tap another one to move. Taken and out-of-service spots can't be picked.
+- **Booking for more than one person**, the member picks one spot per person (**Choose your spots**, with "2 of 3 chosen" counting down). Free spots side by side are selected first.
+- **After booking**, the confirmation, the booking confirmation and reminder emails, and the calendar file all name the spot: "Your spot: Reformer 3".
+- **In My bookings**, each booking shows its spot with **Change spot** until the class starts and while nobody on the booking has checked in. The member who booked a group changes the whole group's spots; a family member with their own booking in the group changes only their own. If someone takes the spot first, the member is asked to pick another.
+- **At check-in**, a member who checks in at the check-in tablet with their PIN, member card or QR code is told which spot is theirs. A member who picks their name from the list is not shown a spot, because a name proves nothing about who is standing at the tablet.
+
+The member app doesn't show the spot picker yet. A booking made in the app is given a free spot automatically, and the member can see and change it in My bookings on the web.
+
+## Through the API and AI assistants
+
+The [platform API](/api-reference/introduction) carries the spot on every class booking it returns, as a name and a label. `GET /v1/platform/classes/{id}/spots` returns a class's room: every spot, who holds it, and the free spots to book for a group. Move a booking to another free spot with `spotId` on `PATCH /v1/platform/bookings/{id}`. An area's spots are written with its `spotName` and `spots` fields, which replace the whole set. AI assistants connected through the [1club MCP server](/mcp/overview) read the room with `get_class_spots`, see each attendee's spot on a class's roster, and move a booking with `spotId` on `update_booking`.
+
+## Reference
+
+- **Removing and pausing spots** - removing a spot in the area editor moves its bookings to free spots when you save. Switching a spot off (**In service** off) keeps it in the room but stops it from being given out; a booking already on it stays there until someone moves it.
+- **Cancelled and no-show bookings** release their spot. The spot stays on the booking only as history.
+- **A class that ends up with more people than working spots** - for example after your team books past capacity - seats the extra people without a spot. They appear last on the roster, and you can move them once a spot frees up.
+- **Turning the class type's switch off** stops spot picking for its classes: new bookings get no spot, members no longer see one, and the class seats its own capacity again. The room stays on the area for when you switch it back on.
+
+## Troubleshooting
+
+**Issue**: Members don't see **Choose your spot** when they book.
+
+**Solution**: Check that the class's type has **Members choose a spot** on, and that the class's area has at least one spot in service under **Settings** > **Clubs** > **Areas**.
+
+**Issue**: The class shows fewer places than its capacity.
+
+**Solution**: The room has fewer spots in service than the class's capacity, and the class seats the smaller of the two. Put spots back in service or add spots to the area.
+
+**Issue**: A member can't change their spot.
+
+**Solution**: **Change spot** is offered until the class starts and while nobody on the booking has checked in. After that, staff can still move them from the class's attendance grid.
+
+**Issue**: The **Room** switch doesn't appear on a class.
+
+**Solution**: The class doesn't use spots (see the first issue), or you don't have permission to see the class's roster.
+
+## Related
+
+- [Areas](/settings/areas) - Where a room's spots are drawn.
+- [Class types](/settings/class-types) - The **Members choose a spot** switch.
+- [Classes](/schedule/classes) - The attendance grid, the room view, and party bookings.
+- [Check-ins](/schedule/check-ins) - Where the check-in tablet tells a member their spot.
+- [Waitlists](/schedule/waitlists) - A member who gets a place from the waitlist is given a free spot.

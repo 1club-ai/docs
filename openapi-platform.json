@@ -99,7 +99,9 @@
               "social-posts:write": "Have social posts written in your voice, edit them and delete them. Nothing is posted.",
               "social-posts:publish": "Post a social post to your club's Instagram and your Facebook Page",
               "automations:read": "View your automations - what starts each one, its steps and the messages it sends",
-              "automations:write": "Create automations - what starts each one and the messages it sends. A new automation is off until you switch it on in 1club."
+              "automations:write": "Create automations - what starts each one and the messages it sends. A new automation is off until you switch it on in 1club.",
+              "webhooks:read": "View the webhook subscriptions this API key made, and which events can be subscribed to",
+              "webhooks:write": "Subscribe to events - a signed notification is sent to an address you give each time something changes, such as a booking or a membership - and delete the subscriptions this API key made"
             }
           }
         }
@@ -21156,6 +21158,149 @@
             }
           }
         }
+      },
+      "PlatformWebhookEndpoint": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The endpoint id, used to read and delete it"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "description": "Where the events are sent, over https"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "enabled": {
+            "type": "boolean",
+            "description": "False once the endpoint is switched off, for example after it failed every delivery of an event"
+          },
+          "eventTypes": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "description": "An event type, such as `contact.created`, `membership.cancelled` or `availability.changed`. GET /v1/platform/webhooks/event-types lists them all.",
+              "example": "membership.cancelled"
+            },
+            "description": "The events it receives"
+          },
+          "clubIds": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "description": "The clubs whose events it receives. Empty is every club. An event that belongs to no club (a contact, a tag) is always sent."
+          },
+          "signingSecretPrefix": {
+            "type": "string",
+            "description": "The first characters of the signing secret, so it can be recognised. The secret itself is shown once, when the endpoint is created."
+          },
+          "disabledReason": {
+            "type": "string",
+            "nullable": true,
+            "description": "Why it was switched off, when it was"
+          },
+          "createdByApiTokenId": {
+            "type": "string",
+            "nullable": true,
+            "description": "The API key that made it; always yours on this API"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "PlatformWebhookEndpointCreated": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/PlatformWebhookEndpoint"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "signingSecret": {
+                "type": "string",
+                "description": "The secret each delivery is signed with (`1Club-Signature`). Returned only in this response: store it now, it cannot be read again."
+              }
+            }
+          }
+        ]
+      },
+      "PlatformWebhookEndpointCreate": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "url",
+          "eventTypes"
+        ],
+        "properties": {
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "maxLength": 2048,
+            "description": "Where to send the events. Must be https."
+          },
+          "eventTypes": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string",
+              "description": "An event type, such as `contact.created`, `membership.cancelled` or `availability.changed`. GET /v1/platform/webhooks/event-types lists them all.",
+              "example": "membership.cancelled"
+            },
+            "description": "The events to receive"
+          },
+          "clubIds": {
+            "type": "array",
+            "maxItems": 100,
+            "items": {
+              "type": "integer"
+            },
+            "description": "Only send the events of these clubs, each one of the organization's. Omit or send `[]` for every club."
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 500
+          }
+        }
+      },
+      "PlatformWebhookEndpointList": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlatformWebhookEndpoint"
+            }
+          }
+        }
+      },
+      "PlatformWebhookEventTypeList": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "description": "An event type, such as `contact.created`, `membership.cancelled` or `availability.changed`. GET /v1/platform/webhooks/event-types lists them all.",
+                  "example": "membership.cancelled"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "responses": {
@@ -23882,6 +24027,19 @@
               "type": "string"
             },
             "description": "Only bookings with this status (e.g. confirmed, pending, cancelled)"
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "start",
+                "newest"
+              ],
+              "default": "start"
+            },
+            "description": "`start` (the default) lists the window's bookings by start time, soonest first. `newest` lists the most recently made first, for a feed of new bookings.\n"
           },
           {
             "in": "query",
@@ -48439,6 +48597,251 @@
                 }
               }
             }
+          },
+          "429": {
+            "$ref": "#/components/responses/PlatformRateLimited"
+          }
+        }
+      }
+    },
+    "/v1/platform/webhooks/event-types": {
+      "get": {
+        "operationId": "listWebhookEventTypes",
+        "summary": "List webhook event types",
+        "description": "The events an endpoint may subscribe to: `availability.changed`, and the changes to contacts, memberships and charges (`contact.created`, `membership.cancelled`, `charge.paid`, ...). The same list for every key.\n",
+        "tags": [
+          "Webhooks"
+        ],
+        "security": [
+          {
+            "customerApiAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The event types",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformWebhookEventTypeList"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/PlatformUnauthorized"
+          },
+          "403": {
+            "description": "API key is missing the required `webhooks:read` scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformError"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/PlatformRateLimited"
+          }
+        }
+      }
+    },
+    "/v1/platform/webhooks": {
+      "get": {
+        "operationId": "listWebhooks",
+        "summary": "List webhook endpoints",
+        "description": "The webhook endpoints this API key made, newest first. A key sees only its own: endpoints made in the admin, and those of other keys, are not listed. Signing secrets are never returned here.\n",
+        "tags": [
+          "Webhooks"
+        ],
+        "security": [
+          {
+            "customerApiAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The key's endpoints",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformWebhookEndpointList"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/PlatformUnauthorized"
+          },
+          "403": {
+            "description": "API key is missing the required `webhooks:read` scope, or the caller is not an API key (`WEBHOOKS_REQUIRE_API_KEY`)\n",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformError"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/PlatformRateLimited"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createWebhook",
+        "summary": "Create a webhook endpoint",
+        "description": "Subscribes `url` to the events in `eventTypes`. Each event is a signed JSON `POST` to the address, carrying the event's id and type and the ids of what changed, never the record: read it with the platform API under your own scopes. The response holds the `signingSecret` the deliveries are signed with (`1Club-Signature`). It is shown once, here, and cannot be read again.\n\nThe endpoint belongs to this API key: the key lists, reads and deletes it, and revoking the key deletes it. `clubIds` limits it to those clubs (each one of the organization's); omit it for every club. An event that belongs to no club, such as a contact or a tag, is always sent. An organization can have at most 50 endpoints.\n\nA receiver that answers `410 Gone` to a delivery ends the subscription: the endpoint is deleted at once. Any other failure is retried over about 33 hours, and an endpoint that keeps failing is switched off.\n\nNot available to an OAuth connection (`WEBHOOKS_REQUIRE_API_KEY`): manage endpoints in the admin there. The `Idempotency-Key` header is not honoured on this route, so the secret is never stored.\n",
+        "tags": [
+          "Webhooks"
+        ],
+        "security": [
+          {
+            "customerApiAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlatformWebhookEndpointCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Endpoint created; the signing secret is in this response only",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformWebhookEndpointCreated"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/PlatformBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/PlatformUnauthorized"
+          },
+          "403": {
+            "description": "API key is missing the required `webhooks:write` scope, or the caller is not an API key (`WEBHOOKS_REQUIRE_API_KEY`)\n",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformError"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/PlatformRateLimited"
+          }
+        }
+      }
+    },
+    "/v1/platform/webhooks/{id}": {
+      "get": {
+        "operationId": "getWebhook",
+        "summary": "Get a webhook endpoint",
+        "description": "One endpoint this API key made. An endpoint that is not the key's own, or that does not exist, is a 404.\n",
+        "tags": [
+          "Webhooks"
+        ],
+        "security": [
+          {
+            "customerApiAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The endpoint id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The endpoint",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformWebhookEndpoint"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/PlatformUnauthorized"
+          },
+          "403": {
+            "description": "API key is missing the required `webhooks:read` scope, or the caller is not an API key (`WEBHOOKS_REQUIRE_API_KEY`)\n",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformError"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/PlatformNotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/PlatformRateLimited"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteWebhook",
+        "summary": "Delete a webhook endpoint",
+        "description": "Unsubscribes: deletes an endpoint this API key made, with its pending deliveries. An endpoint that is not the key's own, or that does not exist, is a 404.\n",
+        "tags": [
+          "Webhooks"
+        ],
+        "security": [
+          {
+            "customerApiAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The endpoint id"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Endpoint deleted"
+          },
+          "401": {
+            "$ref": "#/components/responses/PlatformUnauthorized"
+          },
+          "403": {
+            "description": "API key is missing the required `webhooks:write` scope, or the caller is not an API key (`WEBHOOKS_REQUIRE_API_KEY`)\n",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformError"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/PlatformNotFound"
           },
           "429": {
             "$ref": "#/components/responses/PlatformRateLimited"

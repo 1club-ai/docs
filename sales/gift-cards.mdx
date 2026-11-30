@@ -24,6 +24,7 @@ A gift card is money with a code, sold like any other product. A buyer picks an 
 - **Sell a present before the holidays** - a customer buys a 50 card in your online shop, adds a message for a friend, and has it emailed to them on their birthday.
 - **Sell at the desk** - a walk-in picks an amount at the till, pays cash or card, and leaves with a printed card with a QR code.
 - **Make up for a bad experience** - give a member a complimentary gift card instead of changing a price after the fact.
+- **Reward a member** - give a referral reward or a prize as a complimentary gift card, with the reason on record so you can see later what you gave away and why.
 - **Move from another system** - import the cards you already issued, with their codes and what is left on them, so holders keep using them.
 
 ## How it works
@@ -74,13 +75,29 @@ Members buy gift cards in your online shop in the member portal and on your webs
 ### At the desk
 
 - **Point of sale** - add the gift card to the sale and pick the amount. See [Point of sale](/pos/point-of-sale).
-- **Sell gift card** - from **Sales** > **Gift cards**, or from the **Add** (+) menu on a member's profile. Pick the buyer, the gift card and its amount, the delivery details and how the customer pays.
+- **Sell gift card** - from **Sales** > **Gift cards**, or **Gift card** in the **Add** (+) menu on a member's profile, which opens on **Sell**. Pick the gift card and its amount, the delivery details and how the customer pays.
 
-Selling at the desk goes through the point of sale, so it needs the point of sale turned on. Cards sold at the desk are issued as soon as the payment is recorded.
+Selling at the till needs the point of sale turned on. Selling from a member's profile works either way. Cards sold at the desk are issued as soon as the payment is recorded.
+
+### Sell a gift card for less than its value
+
+To sell a card for less than it holds, for example a 200 card for 100 to a loyal member, open **Gift card** on the member's profile, pick the amount the card holds, set **Price** to **Reduced**, and enter the **Reduced price** and the **Reason**. The member gets a card worth the full amount. The sale counts as revenue for what they paid, and the card shows **Sold for less** with the reason in its details.
+
+Only staff who can give complimentary cards see **Reduced** and **Free**. Discount codes never apply to gift cards.
 
 ### Give a complimentary gift card
 
-On **Sold cards**, click **Give a gift card** to give one away, for example as a goodwill gesture. Pick the member, the amount and how long it lasts, and add a message if you like. The full code is shown once, when you give it. A complimentary card is not a sale, so it brings in no revenue and is left out of the **Unspent** total.
+On a member's profile, open **Gift card** in the **Add** (+) menu and set **Price** to **Free** to give one away, for example as a referral reward, a prize or a goodwill gesture. Pick the amount and enter the **Reason**. Add a message if you like. The full code is shown once, when you give it. A complimentary card is not a sale, so it brings in no revenue and is left out of the **Unspent** total.
+
+The reason is your own record and is never shown to the member. The message is printed on the card for them. Each complimentary card keeps who gave it and why:
+
+- Filter **Sold cards** by **Source** > **Given by staff** to see every card you gave away.
+- The card's details show **Given for** with the reason, and who issued it.
+- The CSV export has **Issued by** and **Reason** columns.
+
+You can also ask the [admin copilot](/reference/ai-assistants), for example "Give Alex Morgan a 15 gift card as a referral reward". It shows the card, the member, the amount and the reason, and gives it only once you click **Confirm**. Ask "Which gift cards did we give away, and why?" for the list.
+
+The copilot can also sell a card ("Sell Alex Morgan a 100 gift card for 80 in cash, staff discount") and redeem a code a member hands you ("Redeem code ABCD-EFGH-JKLM into Alex Morgan's wallet"). Before you click **Confirm**, a sale shows the card, its price, how many and the payment method, and a redeem shows the card and whose wallet it goes into. A sale is recorded as paid with a manual payment method; the copilot never charges a saved card. As in the **Gift card** drawer, front desk and managers can sell at full price and redeem; a reduced price, like giving a card away, is for staff who may give money away. Integrations and connected assistants use `give_gift_card`, `sell_gift_card`, `redeem_gift_card` and `list_gift_cards` (see [MCP tools](/mcp/tools#gift-cards)).
 
 ## Redeem a gift card
 
@@ -89,18 +106,18 @@ The code works in any of these places:
 - **A promo code field** - at checkout in the portal or on your website. The member sees what the card adds to their wallet and clicks **Add to wallet**.
 - **The wallet** - members click **Add gift card** in their wallet on the **Billing** tab of their account.
 - **The gift link** - the QR code on the PDF and the link in the email open the `/gift` page of your website or member portal. It shows the card and, after the holder signs in, adds it to their wallet.
-- **At the desk** - staff use **Redeem gift card** from the **Add** (+) menu or the **Due now** tile on a member's profile, or **Redeem** on **Sold cards**.
+- **At the desk** - staff open **Gift card** in the **Add** (+) menu on a member's profile and use the **Redeem** tab.
 
 Codes ignore upper and lower case and hyphens. After too many wrong codes in a short time, further attempts are blocked for a while. A member is never told why a code failed, only that it can't be used.
 
 ## Sold cards
 
-**Sales** > **Gift cards** > **Sold cards** lists every card, newest first, with its code end, gift card, buyer, recipient, value, what is left, status, issue date and expiry date.
+**Sales** > **Gift cards** > **Sold cards** lists every card, newest first, with its code end, gift card, source, buyer, recipient, value, what is left, status, issue date and expiry date. **Source** says where a sold card was bought (**Admin**, **Member portal**, **1club App**, **Website** and so on), or that it was **Imported** or **Given by staff**.
 
 - **Unspent** - what you still owe on gift cards today: cards nobody redeemed in full, plus what redeemed cards have left in wallets. Complimentary cards are not included.
 - **Expired** - what lapsed when cards expired.
 
-Search by the end of a code, a name or an email, filter by status with the tabs, and click **Export** for a CSV.
+Search by the end of a code, a name or an email, filter by status with the tabs, and click **Export** for a CSV. Under **Filters**, **Source** narrows the list to cards that were **Sold**, **Imported** or **Given by staff**, and the export follows the filter.
 
 | Status    | Meaning                                                                          |
 | --------- | -------------------------------------------------------------------------------- |
@@ -114,7 +131,7 @@ Staff see only the end of a code, for example `••••-••••-2HDP`. 
 
 ### A card's details
 
-Click a card to open it. It shows the code end, the buyer, the recipient and message, when it was sent, the expiry, who redeemed it, every purchase it paid for under **Usage**, and what is left. From there you can:
+Click a card to open it. It shows the code end, the buyer, the recipient and message, for a complimentary card who gave it and why, when it was sent, the expiry, who redeemed it, every purchase it paid for under **Usage**, and what is left. From there you can:
 
 - **Send again** - email the card again to the buyer or the recipient.
 - **Edit delivery** - change who it is for, the message, the recipient's email or the send date.
@@ -151,7 +168,7 @@ Each row becomes a card worth its remaining balance. No sale is recorded, becaus
 | Sell at the desk or the till | **billing.create.standard** or **pos.create.standard** |
 | Redeem a card for a member | **billing.create.standard** |
 | Send again, edit delivery | **billing.update.standard** |
-| Extend expiry, give a complimentary card, void a card | **billing.update.extended** |
+| Extend expiry, give a complimentary card, sell one for less, void a card | **billing.update.extended** |
 
 ## Troubleshooting
 

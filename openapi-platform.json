@@ -94,6 +94,8 @@
               "competitors:write": "Add, edit and remove the competitors you follow, and have their websites read again",
               "promotions:read": "View your promotions - discounts, their promo codes, dates and how often they were redeemed",
               "promotions:write": "Create, edit and delete promotions - discounts and their promo codes. A promotion is offered to members as soon as its dates allow.",
+              "gift-cards:read": "View gift cards - sold, imported or given by staff - with what each holds, who redeemed it and why it was given",
+              "gift-cards:write": "Give gift cards to members, with the reason. The member is emailed the card and can spend it at once.",
               "reviews:read": "View your reviews - ratings, what members wrote, your replies and the private notes reviewers left for you",
               "social-posts:read": "View your social posts: drafts, their pictures, and where each posted one went",
               "social-posts:write": "Have social posts written in your voice, edit them and delete them. Nothing is posted.",
@@ -3266,12 +3268,6 @@
                         },
                         "refundPercentage": {
                           "type": "number"
-                        },
-                        "fee": {
-                          "type": "number",
-                          "minimum": 0,
-                          "maximum": 100000,
-                          "description": "The late cancellation fee of this band: what cancelling in it costs a booking with no price of its own (covered by a membership or pass, or free), in the organization currency and quoted like a booking price. Priced bookings are settled by refundPercentage alone. Fees may not decrease as hoursInAdvance decreases; below every band the last band's fee applies. Omitted or 0 is none."
                         },
                         "description": {
                           "type": "string"
@@ -6832,6 +6828,10 @@
             "type": "boolean",
             "description": "When true, `hourlyRate` is an all-in price that already covers the booked area - the area's price is not added on top of it."
           },
+          "requiresArea": {
+            "type": "boolean",
+            "description": "When true, the instructor teaches only on an area: members are offered them only while an area they pair with is free, and a member booking with them and no area is refused. A booking made through this API with no area is placed and records the rule as overridden (`requires_area`). Omitted when an instructor is created with an instructor type, it is copied from the type."
+          },
           "bookability": {
             "type": "string",
             "enum": [
@@ -7007,6 +7007,10 @@
             "type": "boolean",
             "description": "When true, `hourlyRate` already covers the booked area, which is then not charged on top."
           },
+          "requiresArea": {
+            "type": "boolean",
+            "description": "When true, the instructor teaches only on an area: members are offered them only while an area they pair with is free, and a member booking with them and no area is refused. A booking made through this API with no area is placed and records the rule as overridden (`requires_area`). Omitted when an instructor is created with an instructor type, it is copied from the type."
+          },
           "maxConcurrentBookings": {
             "type": "integer",
             "minimum": 1
@@ -7098,6 +7102,10 @@
           "priceIncludesArea": {
             "type": "boolean",
             "description": "When true, `hourlyRate` already covers the booked area, which is then not charged on top."
+          },
+          "requiresArea": {
+            "type": "boolean",
+            "description": "When true, the instructor teaches only on an area: members are offered them only while an area they pair with is free, and a member booking with them and no area is refused. A booking made through this API with no area is placed and records the rule as overridden (`requires_area`). Omitted when an instructor is created with an instructor type, it is copied from the type."
           },
           "maxConcurrentBookings": {
             "type": "integer",
@@ -10147,6 +10155,16 @@
             "maximum": 20,
             "default": 1,
             "description": "How many people one session with a coach of this kind may bring, the person booking included. 1 is one-to-one. A session with them and no area may be booked for any group up to this; a session on an area takes the area's own player limit instead."
+          },
+          "requiresArea": {
+            "type": "boolean",
+            "default": false,
+            "description": "The area answer a new instructor of this type starts with: true when their lessons always take an area, so members are offered them only while one is free. Copied onto an instructor created with this type that sends no value of its own; changing it never changes the instructors already on the type."
+          },
+          "priceIncludesArea": {
+            "type": "boolean",
+            "default": false,
+            "description": "Whether a new instructor of this type has an hourly rate that already includes the area. Copied the same way as `requiresArea`."
           }
         }
       },
@@ -10188,6 +10206,16 @@
             "maximum": 20,
             "default": 1,
             "description": "How many people one session with a coach of this kind may bring, the person booking included. 1 is one-to-one. A session with them and no area may be booked for any group up to this; a session on an area takes the area's own player limit instead."
+          },
+          "requiresArea": {
+            "type": "boolean",
+            "default": false,
+            "description": "The area answer a new instructor of this type starts with: true when their lessons always take an area, so members are offered them only while one is free. Copied onto an instructor created with this type that sends no value of its own; changing it never changes the instructors already on the type."
+          },
+          "priceIncludesArea": {
+            "type": "boolean",
+            "default": false,
+            "description": "Whether a new instructor of this type has an hourly rate that already includes the area. Copied the same way as `requiresArea`."
           }
         }
       },
@@ -11082,6 +11110,14 @@
           "maxPlayers": {
             "type": "integer",
             "description": "How many people one session with a coach of this kind may bring, the person booking included. 1 is one-to-one. A session with them and no area may be booked for any group up to this; a session on an area takes the area's own player limit instead."
+          },
+          "requiresArea": {
+            "type": "boolean",
+            "description": "The area answer a new instructor of this type starts with: true when their lessons always take an area, so members are offered them only while one is free. Copied onto an instructor created with this type that sends no value of its own; changing it never changes the instructors already on the type."
+          },
+          "priceIncludesArea": {
+            "type": "boolean",
+            "description": "Whether a new instructor of this type has an hourly rate that already includes the area. Copied the same way as `requiresArea`."
           }
         }
       },
@@ -12823,6 +12859,10 @@
             "additionalProperties": true
           },
           "language": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "gender": {
             "type": "object",
             "additionalProperties": true
           },
@@ -19380,6 +19420,181 @@
           "total": {
             "type": "integer",
             "description": "Total promotions matching the filters, ignoring pagination"
+          },
+          "limit": {
+            "type": "integer"
+          },
+          "offset": {
+            "type": "integer"
+          }
+        }
+      },
+      "PlatformGiftCard": {
+        "type": "object",
+        "description": "A Gift Card: money identified by a code, redeemed whole into the member’s Wallet. Its code is never returned in full: the code is the money.",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "uuid": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "productId": {
+            "type": "integer",
+            "nullable": true,
+            "description": "The gift card product it was sold as; null for an imported card"
+          },
+          "code": {
+            "type": "string",
+            "description": "Masked to its last group, e.g. `••••-••••-2HDP`"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true,
+            "description": "The gift card product’s name"
+          },
+          "amount": {
+            "type": "number"
+          },
+          "remaining": {
+            "type": "number",
+            "description": "What it still holds: its amount until redeemed, then what its Wallet credit has left"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "scheduled",
+              "sent",
+              "redeemed",
+              "expired",
+              "void"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "sale",
+              "import",
+              "complimentary"
+            ],
+            "description": "`complimentary`: given by staff (or through the API), with no sale"
+          },
+          "buyer": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "id": {
+                "type": "integer"
+              },
+              "name": {
+                "type": "string",
+                "nullable": true
+              },
+              "email": {
+                "type": "string",
+                "nullable": true,
+                "description": "Only with the `contacts:read` scope"
+              }
+            },
+            "description": "Who bought it; for a complimentary card, who it was given to"
+          },
+          "recipientName": {
+            "type": "string",
+            "nullable": true
+          },
+          "recipientEmail": {
+            "type": "string",
+            "nullable": true,
+            "description": "Only with the `contacts:read` scope"
+          },
+          "message": {
+            "type": "string",
+            "nullable": true,
+            "description": "Printed on the card"
+          },
+          "soldAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When it was sold or given"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "redeemedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "redeemedBy": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "id": {
+                "type": "integer"
+              },
+              "name": {
+                "type": "string",
+                "nullable": true
+              },
+              "email": {
+                "type": "string",
+                "nullable": true,
+                "description": "Only with the `contacts:read` scope"
+              }
+            }
+          },
+          "issuedBy": {
+            "type": "object",
+            "nullable": true,
+            "properties": {
+              "id": {
+                "type": "integer"
+              },
+              "name": {
+                "type": "string",
+                "nullable": true
+              }
+            },
+            "description": "The member of staff who gave it"
+          },
+          "issueReason": {
+            "type": "string",
+            "nullable": true,
+            "description": "Why it was given; staff only, never on the card"
+          },
+          "voidedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "voidReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "PlatformGiftCardPage": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlatformGiftCard"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "description": "Total gift cards matching the filters, ignoring pagination"
           },
           "limit": {
             "type": "integer"
@@ -31269,6 +31484,366 @@
           },
           "404": {
             "$ref": "#/components/responses/PlatformNotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/PlatformRateLimited"
+          }
+        }
+      }
+    },
+    "/v1/platform/gift-cards": {
+      "get": {
+        "operationId": "listGiftCards",
+        "summary": "List gift cards",
+        "description": "The organization's gift cards, newest first: sold (`sale`), brought over from another system (`import`), or given by staff (`complimentary`, with the reason in `issueReason`). A card is `scheduled` or `sent` until it is redeemed into a member's Wallet, then `redeemed`; `expired` and `void` cards hold nothing.\n",
+        "tags": [
+          "Gift cards"
+        ],
+        "security": [
+          {
+            "customerApiAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string",
+              "maxLength": 120
+            },
+            "description": "The code (whole or its last group), or the name or email of the buyer, recipient or redeemer"
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "scheduled",
+                "sent",
+                "redeemed",
+                "expired",
+                "void"
+              ]
+            }
+          },
+          {
+            "in": "query",
+            "name": "source",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "sale",
+                "import",
+                "complimentary"
+              ]
+            },
+            "description": "Where the cards came from; `complimentary` lists the cards given away"
+          },
+          {
+            "in": "query",
+            "name": "contactId",
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Cards this member bought, was given or redeemed"
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "Cards created at or after this time"
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "Cards created at or before this time"
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of gift cards",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformGiftCardPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/PlatformBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/PlatformUnauthorized"
+          },
+          "403": {
+            "description": "API key is missing the required `gift-cards:read` scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformError"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/PlatformRateLimited"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createGiftCard",
+        "summary": "Give a gift card",
+        "description": "Gives a gift card away, with no sale: a reward, a prize, goodwill after a complaint. It is never revenue. The member (`contactId`) is emailed the card, and `recipientEmail` too when given; the code is never returned. `reason` is recorded for the club's own records and never shown on the card; `message` is printed on it. It lasts `validityMonths` (36 by default; null never expires). Supports the `Idempotency-Key` header.\n",
+        "tags": [
+          "Gift cards"
+        ],
+        "security": [
+          {
+            "customerApiAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "schema": {
+              "type": "string",
+              "maxLength": 255
+            },
+            "description": "Retry-safe key; a repeat of the same request replays the first response"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "amount",
+                  "reason"
+                ],
+                "properties": {
+                  "amount": {
+                    "type": "number",
+                    "minimum": 0.01,
+                    "description": "In the organization's currency"
+                  },
+                  "contactId": {
+                    "type": "integer",
+                    "description": "Who it is for. Required unless recipientEmail is given"
+                  },
+                  "recipientName": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "recipientEmail": {
+                    "type": "string",
+                    "format": "email",
+                    "description": "Also email it here"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500,
+                    "description": "Why it is given. Staff only"
+                  },
+                  "message": {
+                    "type": "string",
+                    "maxLength": 500,
+                    "description": "Printed on the card"
+                  },
+                  "validityMonths": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 120,
+                    "nullable": true,
+                    "description": "Default 36; null: never expires"
+                  },
+                  "productId": {
+                    "type": "integer",
+                    "description": "A gift card product whose name and image the card carries"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Gift card given",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformGiftCard"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/PlatformBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/PlatformUnauthorized"
+          },
+          "403": {
+            "description": "API key is missing the required `gift-cards:write` scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The contact or the gift card product was not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformError"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/PlatformRateLimited"
+          }
+        }
+      }
+    },
+    "/v1/platform/gift-cards/{id}": {
+      "get": {
+        "operationId": "getGiftCard",
+        "summary": "Get a gift card",
+        "description": "One gift card, with every spend that drew on it once redeemed (`usage`).\n",
+        "tags": [
+          "Gift cards"
+        ],
+        "security": [
+          {
+            "customerApiAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The gift card",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/PlatformGiftCard"
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "usage": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "at": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "amount": {
+                                "type": "number"
+                              },
+                              "restoredAmount": {
+                                "type": "number",
+                                "description": "Given back to the card by a refund"
+                              },
+                              "kind": {
+                                "type": "string",
+                                "enum": [
+                                  "spend",
+                                  "expired"
+                                ]
+                              },
+                              "description": {
+                                "type": "string",
+                                "nullable": true
+                              },
+                              "transactionId": {
+                                "type": "integer",
+                                "nullable": true
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/PlatformBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/PlatformUnauthorized"
+          },
+          "403": {
+            "description": "API key is missing the required `gift-cards:read` scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Gift card not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformError"
+                }
+              }
+            }
           },
           "429": {
             "$ref": "#/components/responses/PlatformRateLimited"

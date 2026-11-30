@@ -185,13 +185,16 @@ changes none of the fields above sends nothing.
 
 A booking's players are part of the booking: when players join or leave, or change
 status, 1club sends `booking.updated` with `changedFields` set to `["players"]`. Adding
-three players in one go sends one event, and players added while the booking is made
-send nothing extra, because `booking.created` already tells you to read it.
+three players in one go sends one event. The apps seat a booking's players right after
+the booking is made, so a booking made with players sends `booking.created`, then
+`booking.confirmed` if it is confirmed at once, then one `booking.updated` for all of them.
 
 Some changes are left out on purpose:
 
 - **Class holds.** A class schedule reserves the court and the coach it needs as bookings of its own. Nobody booked them, so they send no booking events.
 - **Tags that go with their owner.** When a contact is deleted its tags go too, and when a tag is deleted it comes off every contact. `contact.deleted` already says the first, and the second would send one event per member.
+
+Bulk changes report per record. Deleting a lead source sends `contact.updated` for each contact that had it, and switching Stripe mode sends `contact.tag_removed` for each contact whose saved-card tags go. Deleting a contact sends `checkin.deleted` for each of its check-ins and `booking.updated` for each booking it leaves without a contact, and deleting a booking sends `checkin.deleted` for each of its check-ins.
 
 ### Payload
 

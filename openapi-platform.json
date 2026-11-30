@@ -100,8 +100,8 @@
               "social-posts:publish": "Post a social post to your club's Instagram and your Facebook Page",
               "automations:read": "View your automations - what starts each one, its steps and the messages it sends",
               "automations:write": "Create automations - what starts each one and the messages it sends. A new automation is off until you switch it on in 1club.",
-              "webhooks:read": "View the webhook subscriptions this API key made, and which events can be subscribed to",
-              "webhooks:write": "Subscribe to events - a signed notification is sent to an address you give each time something changes, such as a booking or a membership - and delete the subscriptions this API key made"
+              "webhooks:read": "View the webhook subscriptions an API key made, and which events can be subscribed to. An assistant connected over OAuth can see only the list of events.",
+              "webhooks:write": "Subscribe to events and delete subscriptions, for an integration such as Zapier: a signed notification is sent to an address you give each time something changes. Only an API key can do this, never an assistant connected over OAuth, and each event also needs read access to what it reports (contacts, memberships, transactions, bookings, check-ins or areas)."
             }
           }
         }
@@ -21247,7 +21247,7 @@
             "type": "string",
             "format": "uri",
             "maxLength": 2048,
-            "description": "Where to send the events. Must be https."
+            "description": "Where to send the events. Must be a public https address: a private, loopback or internal host is refused, and a redirect is not followed."
           },
           "eventTypes": {
             "type": "array",
@@ -21257,7 +21257,7 @@
               "description": "An event type, such as `contact.created`, `membership.cancelled` or `availability.changed`. GET /v1/platform/webhooks/event-types lists them all.",
               "example": "membership.cancelled"
             },
-            "description": "The events to receive"
+            "description": "The events to receive. The key also needs the read scope of what each reports: `contacts:read` for `contact.*`, `memberships:read` for `membership.*`, `transactions:read` for `charge.*`, `areas:read` for `availability.changed`."
           },
           "clubIds": {
             "type": "array",
@@ -48692,7 +48692,7 @@
       "post": {
         "operationId": "createWebhook",
         "summary": "Create a webhook endpoint",
-        "description": "Subscribes `url` to the events in `eventTypes`. Each event is a signed JSON `POST` to the address, carrying the event's id and type and the ids of what changed, never the record: read it with the platform API under your own scopes. The response holds the `signingSecret` the deliveries are signed with (`1Club-Signature`). It is shown once, here, and cannot be read again.\n\nThe endpoint belongs to this API key: the key lists, reads and deletes it, and revoking the key deletes it. `clubIds` limits it to those clubs (each one of the organization's); omit it for every club. An event that belongs to no club, such as a contact or a tag, is always sent. An organization can have at most 50 endpoints.\n\nA receiver that answers `410 Gone` to a delivery ends the subscription: the endpoint is deleted at once. Any other failure is retried over about 33 hours, and an endpoint that keeps failing is switched off.\n\nNot available to an OAuth connection (`WEBHOOKS_REQUIRE_API_KEY`): manage endpoints in the admin there. The `Idempotency-Key` header is not honoured on this route, so the secret is never stored.\n",
+        "description": "Subscribes `url` to the events in `eventTypes`. Each event is a signed JSON `POST` to the address, carrying the event's id and type and the ids of what changed, never the record: read it with the platform API under your own scopes. The response holds the `signingSecret` the deliveries are signed with (`1Club-Signature`). It is shown once, here, and cannot be read again.\n\n`url` must be a public `https` address: a private, loopback or internal host is refused with a 400, and a delivery does not follow a redirect (a `3xx` answer is a failed attempt).\n\nSubscribing needs, besides `webhooks:write`, the read scope of what each event reports, as reading it does: `contacts:read` for `contact.*`, `memberships:read` for `membership.*`, `transactions:read` for `charge.*`, `bookings:read` for `booking.*`, `checkins:read` for `checkin.*` and `areas:read` for `availability.changed`. A key that lacks one is refused with a 403 and the code `WEBHOOK_EVENT_SCOPE_MISSING`, naming the scopes in `details.requiredScopes`. A key that expires, or loses a scope, stops receiving those events.\n\nThe endpoint belongs to this API key: the key lists, reads and deletes it, and revoking the key deletes it. `clubIds` limits it to those clubs (each one of the organization's); omit it for every club. An event that belongs to no club, such as a contact or a tag, is always sent. An organization can have at most 50 endpoints.\n\nA receiver that answers `410 Gone` to a delivery ends the subscription: the endpoint is deleted at once. Any other failure is retried over about 33 hours, and an endpoint that keeps failing is switched off.\n\nNot available to an OAuth connection (`WEBHOOKS_REQUIRE_API_KEY`): manage endpoints in the admin there. The `Idempotency-Key` header is not honoured on this route, so the secret is never stored.\n",
         "tags": [
           "Webhooks"
         ],
@@ -48729,7 +48729,7 @@
             "$ref": "#/components/responses/PlatformUnauthorized"
           },
           "403": {
-            "description": "API key is missing the required `webhooks:write` scope, or the caller is not an API key (`WEBHOOKS_REQUIRE_API_KEY`)\n",
+            "description": "API key is missing the required `webhooks:write` scope, or the read scope of an event in `eventTypes` (`WEBHOOK_EVENT_SCOPE_MISSING`, with the scopes it lacks in `details.requiredScopes`), or the caller is not an API key (`WEBHOOKS_REQUIRE_API_KEY`)\n",
             "content": {
               "application/json": {
                 "schema": {

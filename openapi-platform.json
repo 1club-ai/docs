@@ -31882,6 +31882,249 @@
         }
       }
     },
+    "/v1/platform/gift-cards/sell": {
+      "post": {
+        "operationId": "createGiftCardSell",
+        "summary": "Sell a gift card",
+        "description": "Sells a member gift cards and records how they paid: an order with the gift card line, executed, then paid in full with a manual payment method (cash, a terminal, a bank transfer). The cards are issued once paid and emailed to the member (and to `recipientEmail`, on `sendAt` when given); their codes are never returned. A `price` below `amount` sells each card for less than it holds and needs a `reason`. Without `productId`, the organization's only gift card is sold. Supports the `Idempotency-Key` header.\n",
+        "tags": [
+          "Gift cards"
+        ],
+        "security": [
+          {
+            "customerApiAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "schema": {
+              "type": "string",
+              "maxLength": 255
+            },
+            "description": "Retry-safe key; a repeat of the same request replays the first response"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "contactId",
+                  "amount",
+                  "paymentMethodDefinitionId"
+                ],
+                "properties": {
+                  "contactId": {
+                    "type": "integer",
+                    "description": "The member who buys it"
+                  },
+                  "productId": {
+                    "type": "integer",
+                    "description": "The gift card product; the organization's only one when left out"
+                  },
+                  "amount": {
+                    "type": "number",
+                    "minimum": 0.01,
+                    "description": "What each card holds"
+                  },
+                  "price": {
+                    "type": "number",
+                    "minimum": 0.01,
+                    "description": "What each card costs, when less than it holds"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 500,
+                    "description": "Why it is sold for less. Required with a lower price"
+                  },
+                  "quantity": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 20,
+                    "default": 1
+                  },
+                  "clubId": {
+                    "type": "integer",
+                    "description": "Where the sale is made; the product's club, or the organization's only one, when left out"
+                  },
+                  "paymentMethodDefinitionId": {
+                    "type": "integer",
+                    "description": "How the buyer paid (a manual method from the payment methods)"
+                  },
+                  "recipientName": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "recipientEmail": {
+                    "type": "string",
+                    "format": "email",
+                    "description": "Also email it here"
+                  },
+                  "senderName": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "message": {
+                    "type": "string",
+                    "maxLength": 500,
+                    "description": "Printed on the card"
+                  },
+                  "sendAt": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "When to email the recipient; now when left out"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Gift cards sold and paid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "orderId": {
+                      "type": "integer"
+                    },
+                    "total": {
+                      "type": "number",
+                      "description": "What was charged and paid"
+                    },
+                    "giftCards": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/PlatformGiftCard"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/PlatformBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/PlatformUnauthorized"
+          },
+          "403": {
+            "description": "API key is missing the required `gift-cards:write` scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The contact or the gift card product was not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformError"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/PlatformRateLimited"
+          }
+        }
+      }
+    },
+    "/v1/platform/gift-cards/redeem": {
+      "post": {
+        "operationId": "createGiftCardRedeem",
+        "summary": "Redeem a gift card",
+        "description": "Adds a gift card's whole value to a member's wallet, by its code. Each code works once. A refused code answers `GIFT_CARD_NOT_REDEEMABLE` with the reason in `details.reason`: `not_found`, `redeemed`, `expired`, `void` or `currency_mismatch`.\n",
+        "tags": [
+          "Gift cards"
+        ],
+        "security": [
+          {
+            "customerApiAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "code",
+                  "contactId"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "maxLength": 40,
+                    "description": "The whole code; case, spaces and hyphens do not matter"
+                  },
+                  "contactId": {
+                    "type": "integer",
+                    "description": "The member whose wallet takes it"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The card, now in the member's wallet",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformGiftCard"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/PlatformBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/PlatformUnauthorized"
+          },
+          "403": {
+            "description": "API key is missing the required `gift-cards:write` scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The contact was not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformError"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/PlatformRateLimited"
+          }
+        }
+      }
+    },
     "/v1/platform/instructor-shifts": {
       "get": {
         "operationId": "listInstructorShifts",

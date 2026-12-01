@@ -1,6 +1,6 @@
 ---
 title: DatecsPay
-description: Connect Datecs and BORICA to 1club with three modules - online card payments through BORICA hosted checkout, card charges on Datecs terminals at the desk, and fiscal receipts on Datecs fiscal devices
+description: Connect Datecs and BORICA to 1club with three modules - online card payments through BORICA hosted checkout, card charges on Datecs terminals at the desk, and fiscal receipts on Datecs fiscal devices. Everything about setting up Datecs devices is on this page.
 keywords:
   [
     datecspay,
@@ -30,10 +30,16 @@ keywords:
     mpi ow apgw,
     test connection,
     access denied,
+    pairing code,
+    fiscal operator,
+    operator password,
+    bluepad,
   ]
 ---
 
 DatecsPay connects 1club to Datecs and BORICA. It has three modules you switch on per company: **Online** takes card payments on BORICA's hosted checkout, **POS Terminals** charges cards on Datecs terminals at your desk, and **Fiscal** prints fiscal receipts on Datecs fiscal devices. An owner or admin sets it up once; any one module can run on its own.
+
+This page is the one place for setting up Datecs devices. [Payment terminals](/settings/payment-terminals) and [Fiscal receipts](/settings/fiscal) cover what is the same for every provider.
 
 <Note>
   If your organization trades through more than one company, each company
@@ -65,10 +71,10 @@ Each module is a checkbox on the DatecsPay page, switched on per company. Any on
 | Module            | What it does                                                                                                                                                       | What it needs                                                                                                                                          |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Online**        | Members pay by card on BORICA's hosted checkout, wherever they buy online.                                                                                         | Your BORICA credentials, entered under the checkbox. No other online card provider for the company.                                                    |
-| **POS Terminals** | Staff charge cards on Datecs terminals, such as the BlueCash-50, from the till. The terminals close their card batch once a day.                                    | A **Daily card batch close** time. You pair the terminals under [Payment terminals](/settings/payment-terminals#datecs-terminals).                       |
-| **Fiscal**        | Datecs fiscal devices print the fiscal receipt for every cash and card sale at the desk, whichever provider's reader took the card.                                | Nothing on this page. You add fiscal rules and fiscal devices under [Fiscal receipts](/settings/fiscal).                                                 |
+| **POS Terminals** | Staff charge cards on Datecs terminals, such as the BlueCash-50, from the till. The terminals close their card batch once a day.                                    | A **Daily card batch close** time. See [Pair a Datecs terminal](#pair-a-datecs-terminal).                                                                |
+| **Fiscal**        | Datecs fiscal devices print the fiscal receipt for every cash and card sale at the desk, whichever provider's reader took the card.                                | Nothing on this page. See [Add a Datecs fiscal device](#add-a-datecs-fiscal-device).                                                                     |
 
-Datecs terminals and fiscal devices have no cloud connection of their own. They reach 1club through the **Payment Bridge** app that runs on the device, which you pair with a one-time code.
+Datecs terminals and fiscal devices reach 1club through the **Payment Bridge** app that runs on the device, which you pair with a one-time code. See [Datecs devices](#datecs-devices).
 
 ## Before you start
 
@@ -115,7 +121,7 @@ You also need your **Terminal ID (TID)**, such as `V12345678`, and your **Mercha
 5. If **POS Terminals** is ticked, set the **Daily card batch close** time. See [Daily card batch close](#daily-card-batch-close).
 6. Click **Save**. The page shows **Active** next to the title and, with Online on, the environment, **Test** or **Live**. **Save** stays greyed out until at least one module is ticked.
 7. With Online on, click **Test connection**. 1club asks BORICA with your saved key and terminal, and checks BORICA's reply with your saved certificate. See [Test connection](#test-connection).
-8. Pair your Datecs terminals under [Payment terminals](/settings/payment-terminals#datecs-terminals), and add fiscal rules and fiscal devices under [Fiscal receipts](/settings/fiscal).
+8. Set up your devices: [Pair a Datecs terminal](#pair-a-datecs-terminal) and [Add a Datecs fiscal device](#add-a-datecs-fiscal-device).
 
 <Note>
   The private key and certificate are stored encrypted and shown back to you as
@@ -147,6 +153,69 @@ The BORICA fields apply only while **Online** is ticked. With Online off, none o
 With **POS Terminals** on, every Datecs terminal of the company closes its card batch once a day at the time you set. The Payment Bridge app on the terminal runs it, so you don't close the batch by hand. Pick a time when the desk is closed. If a terminal must close its batch before it can take a card and that doesn't go through, the card panel says so and nothing is charged; try again.
 
 The card batch close is not the fiscal day: 1club doesn't run X or Z reports on your fiscal devices.
+
+## Datecs devices
+
+Datecs terminals and fiscal devices have no cloud connection of their own. They reach 1club through the **Payment Bridge** app running on the device, which connects out over the device's own network: your gym opens no ports and changes nothing on the router.
+
+| Device | Takes cards | Prints fiscal receipts | Supported |
+| --- | --- | --- | --- |
+| **BlueCash-50** (an Android terminal with a card reader and a fiscal module) | Yes, with **POS Terminals** on | Yes, with **Fiscal** on, also for cash and other readers' card sales | Yes |
+| **BluePad-50 Plus** (a pinpad driven from a computer) | - | - | Not yet |
+| **External Datecs fiscal printers** (X-series) | - | - | Not yet |
+
+## Set up a BlueCash-50
+
+1. Charge the terminal, switch it on, and connect it to your gym's Wi-Fi under **Settings** > **Network**.
+2. Set the date and time to automatic, in your gym's time zone. 1club finds an earlier charge by the terminal's own clock, so a wrong clock matters.
+3. Make sure the **1club Payment Bridge** app is on the terminal. Ask 1club support to install it with you if it isn't.
+4. Set an **operator code and password** on the terminal's fiscal module if you will print fiscal receipts on it. The operator is the device's own login, and you enter the same values in 1club.
+
+Then pair it with 1club: as a card terminal under [Pair a Datecs terminal](#pair-a-datecs-terminal), as a fiscal device under [Add a Datecs fiscal device](#add-a-datecs-fiscal-device), or both. A BlueCash-50 paired once can be added as the other too, with no second pairing.
+
+## Pair a Datecs terminal
+
+You pair a Datecs terminal the other way round from a cloud reader: 1club gives you a code, and you enter it on the terminal.
+
+1. Tick **POS Terminals** above and save.
+2. Go to **Settings** > **Sales** > **Payment terminals** and click **Add payment terminal**.
+3. Give it a **Name**, choose **Datecs terminal** as the **Provider**, and choose the **Club** it sits at.
+4. Click **Get a pairing code**.
+5. Open the Payment Bridge app on the terminal, enter the code, and press **Pair**. The code works once, until the time shown. The dialog shows when the terminal has paired.
+
+If the code expires before you use it, close the dialog and get a new one. If the device still asks for a code after the dialog says it paired, someone else used your code: remove what it added and get a new code.
+
+When a BlueCash-50 is already one of your fiscal devices, **Add payment terminal** offers it under **Add** as _name (BlueCash-50 fiscal device)_. Pick it to turn on its card side without pairing again.
+
+On the terminal, the Payment Bridge app shows a screen that waits for the next payment. Card charges on a BlueCash-50 print their fiscal receipt on the same box, as part of the charge. Each Datecs terminal closes its card batch once a day at the time set under [Daily card batch close](#daily-card-batch-close).
+
+A payment cancelled in the till before the customer presents the card also stops on the terminal. Once the card is read, the bank decides.
+
+## Add a Datecs fiscal device
+
+1. Tick **Fiscal** above and save, and set up a [fiscal rule](/settings/fiscal#set-up-a-fiscal-rule) for the company.
+2. Go to **Settings** > **Sales** > **Fiscal** and, under **Fiscal devices**, click **Add fiscal device**.
+3. Choose **BlueCash-50** as the **Model**.
+4. Choose how to add it:
+   - **A payment terminal** - for a BlueCash-50 you already use as a Datecs payment terminal. Pick it under **Payment terminal**. Its fiscal module is added without pairing again. If none of your terminals has a fiscal module to add, 1club says so and you pair a new device instead.
+   - **A new device** - for a BlueCash-50 that isn't paired yet, or one you use only as a fiscal printer. Choose the **Club** it sits at.
+5. Give it a **Name** that tells staff where it is, such as _Front desk printer_. A new device needs one; a payment terminal keeps its own name if you leave it blank.
+6. Enter the **Fiscal operator** (one to four digits) and the **Operator password**, exactly as they are set on the device.
+7. Click **Save**, or **Get a pairing code** for a new device and enter the code in the Payment Bridge app on the device.
+
+A device paired from **Fiscal** joins as a fiscal printer only: it doesn't take cards until you also add it under [Pair a Datecs terminal](#pair-a-datecs-terminal).
+
+### The device checks its operator
+
+A fiscal device prints nothing without an operator it accepts, so 1club asks the device to check the operator before it counts as added. The dialog shows _Checking the operator on the device…_ while the Payment Bridge app tries the operator once. Nothing prints during the check.
+
+- **Accepted** - the device is added and starts printing.
+- **Rejected** - _The device rejected this operator._ Correct the code and password and try again. 1club never resends a rejected operator by itself, because repeated wrong passwords count towards the device's lockout.
+- **Couldn't check** - _The device couldn't check the operator: it is busy or offline._ Try again once the device is free.
+- **No answer** - after about 30 seconds the dialog says the device hasn't answered. Check that it is on and the Payment Bridge app is running. Click **Keep waiting**, or close the dialog; the list shows the device as still being checked.
+- **App too old** - update the Payment Bridge app on the device, then try again.
+
+To change the operator later, edit the device under **Fiscal**. The saved password isn't shown: the field reads **Saved**, and leaving it blank keeps it. A new operator is checked the same way. Until the device accepts it, the device keeps printing with the operator it accepted before.
 
 ## Switch a module off
 
@@ -232,6 +301,9 @@ Deactivating switches off all three modules at once: the company's Datecs termin
 - **The Online checkbox is locked, or saving says another provider "already takes online card payments"** - only one online card provider can be active per company. Untick **Online** on the Stripe or myPOS page for that company, then tick **Online** on DatecsPay again.
 - **Save is greyed out** - no module is ticked. Tick at least one, or click **Deactivate** to switch DatecsPay off.
 - **Switching Fiscal off is refused** - a fiscal device still owes a receipt. Wait for it to print, or waive it on the payment once you have issued it by hand, then save again.
+- **A fiscal device shows No operator or Operator rejected** - edit it under **Fiscal** and enter the operator code and password set on the device. See [The device checks its operator](#the-device-checks-its-operator).
+- **A Datecs charge says the fiscal device didn't answer or is busy** - a BlueCash-50 prints the fiscal receipt as part of the charge, and its fiscal side couldn't. Nothing was charged. Check that the device is on and not printing another receipt, then try again.
+- **The fiscal device is offline** - check that the BlueCash-50 is on and connected to the network, and that the Payment Bridge app is running.
 
 ## Worked examples
 

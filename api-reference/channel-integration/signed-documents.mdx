@@ -8,7 +8,7 @@ A **signed document** is a customer's acceptance of a document the gym asks for:
 
 You will usually learn that something was signed from a [`document.signed` webhook](/api-reference/channel-integration/webhooks#event-types), then read the signature here.
 
-All three endpoints need the `documents:read` scope. A signed agreement holds a signature and what the customer entered, so it has a scope of its own: a key with `contacts:read` cannot read it, and neither can one holding only the legacy broad `read` grant that a key made without choosing scopes has. Grant `documents:read` by name, or use full access (`*`).
+All three endpoints need the `signed-documents:read` scope. A signed agreement holds a signature and what the customer entered, so it has a scope of its own: a key with `contacts:read` cannot read it, and neither can one holding only the legacy broad `read` grant that keys made before scopes existed have. Grant `signed-documents:read` by name, or use full access (`*`).
 
 ## List signed documents
 
@@ -86,7 +86,7 @@ Answers the file, not JSON: `Content-Type: application/pdf` with a `Content-Disp
 
 For a signature with status `counted`, it is the same copy the customer receives by email and can download from their account. A `withdrawn` or `lapsed` signature still has a copy, but it is history: the record of what was signed, not a signature that holds, so check `status` before relying on it. A signature that is `awaiting_approval` has no copy yet. It records that somebody signed, not who, so the call answers `409` with the code `SIGNATURE_AWAITING_APPROVAL`. Fetch it once staff approve it.
 
-Rendering a PDF is heavier than a read, so it is limited to 30 downloads a minute for the gym. Past that the call answers `429`.
+Rendering a PDF is heavier than a read, so it is limited to 30 downloads a minute for the whole organization, across all its gyms and all its keys. Only a download that was served counts: a call that answers `403`, `404` or `409` does not use any of the 30. Past the limit the call answers `429`.
 
 ## Contracts accepted at checkout
 

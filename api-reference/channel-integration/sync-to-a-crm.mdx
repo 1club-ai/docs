@@ -23,7 +23,7 @@ Nothing here is specific to one CRM. It is a thin trigger and a read, so your si
 | Past memberships, with the cancellation reason | `membership.cancelled`, and `membership.updated` for one that ends at the end of the period | [`GET /v1/platform/memberships?contactId=...`](/api-reference/channel-integration/memberships#list-memberships) with no `status`. Each carries `cancellation`, whose `reason` can be `null` when none was given. |
 | The discount codes used | `membership.created` | The membership's `promotions`, one entry for each, with the promotion's `code` and how many times it was redeemed. |
 | The join channel | `membership.created` | The membership's `source`: `website`, `app`, `portal`, `admin`, and so on. |
-| The signed membership agreement | `document.signed`, then `membership.created` for a contract accepted at checkout | [`GET /v1/platform/signed-documents/{id}`](/api-reference/channel-integration/signed-documents) for the record, `?membershipId=` to find a membership's contract, and `/pdf` for a copy. Needs `documents:read`. |
+| The signed membership agreement | `document.signed`, then `membership.created` for a contract accepted at checkout | [`GET /v1/platform/signed-documents/{id}`](/api-reference/channel-integration/signed-documents) for the record, `?membershipId=` to find a membership's contract, and `/pdf` for a copy. Needs `signed-documents:read`. |
 | Click ids and campaign tags | `contact.created`, then `membership.created` | [`GET /v1/platform/contacts/{id}/marketing-touches`](/api-reference/channel-integration/contacts#marketing-touches), oldest first. |
 
 ## What you can write
@@ -37,7 +37,7 @@ Nothing here is specific to one CRM. It is a thin trigger and a read, so your si
 
 <Steps>
   <Step title="Create a key">
-    Under **Settings** > **Integrations** > **APIs & webhooks**, make an API key with `webhooks:write`, `contacts:read`, `contacts:write`, `memberships:read` and `documents:read`. Add `webhooks:read` if you list your own subscriptions. See [Authentication](/api-reference/channel-integration/authentication).
+    Under **Settings** > **Integrations** > **APIs & webhooks**, make an API key with `webhooks:write`, `contacts:read`, `contacts:write`, `memberships:read` and `signed-documents:read`. Add `webhooks:read` if you list your own subscriptions. See [Authentication](/api-reference/channel-integration/authentication).
   </Step>
   <Step title="Subscribe">
     Create an endpoint for `membership.created`, `membership.cancelled` and `document.signed`. Limit it to some gyms with `clubIds` if the CRM serves only some. See [Manage webhooks over the API](/api-reference/channel-integration/webhooks#manage-webhooks-over-the-api).

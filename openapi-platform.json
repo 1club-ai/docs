@@ -57,7 +57,7 @@
               "bookings:delete": "Permanently delete bookings entered by mistake, with their unpaid charges, check-ins and players. A paid or invoiced booking cannot be deleted - cancel and refund it instead.",
               "contacts:read": "View contacts, their tags and custom field values, where each came from (the campaign, the ad and the click that brought them), and your sales pipeline stages and sources, and who is behind your people reports (at risk, renewals, promotions, cancellations)",
               "contacts:write": "Create and update contacts, tag them and add notes to them, and maintain your tags, smart tag rules and contact custom fields",
-              "documents:read": "View the documents your members signed (waivers, membership agreements, consents) and download a copy of each, which holds the signature and what the member entered",
+              "signed-documents:read": "View the documents your members signed (waivers, membership agreements, consents) and download a copy of each, which holds the signature and what the member entered",
               "contacts:delete": "Archive contacts, which cancels their active memberships and all their future bookings. Separate from creating and updating because those cancellations are not undone by restoring the contact.",
               "instructors:read": "View instructors, their availability, the staff roster and their time off",
               "instructors:write": "Create and update instructors (coaches) and the instructor types they are grouped by, including what members pay for a one-to-one session and how you pay the coach, and manage the staff roster (shifts, rotations) and their time off. Does not grant admin-portal access: an instructor created this way has no login and is never invited to your staff portal.",
@@ -18391,7 +18391,7 @@
               "description": "An event type, such as `contact.created`, `membership.cancelled` or `availability.changed`. GET /v1/platform/webhooks/event-types lists them all.",
               "example": "membership.cancelled"
             },
-            "description": "The events to receive. The key also needs the read scope of what each reports: `contacts:read` for `contact.*`, `memberships:read` for `membership.*`, `transactions:read` for `charge.*`, `bookings:read` for `booking.*`, `checkins:read` for `checkin.*`, `documents:read` for `document.*`, `areas:read` for `availability.changed`."
+            "description": "The events to receive. The key also needs the read scope of what each reports: `contacts:read` for `contact.*`, `memberships:read` for `membership.*`, `transactions:read` for `charge.*`, `bookings:read` for `booking.*`, `checkins:read` for `checkin.*`, `signed-documents:read` for `document.*`, `areas:read` for `availability.changed`."
           },
           "clubIds": {
             "type": "array",
@@ -41365,7 +41365,7 @@
       "get": {
         "operationId": "listSignedDocuments",
         "summary": "List signed documents",
-        "description": "The documents contacts signed (a waiver, a membership agreement, a consent), newest first: which document, for whom, when, and whether it still counts. Filter by the person (`contactId`), the membership a contract was signed for (`membershipId`) or the document (`documentId`).\n\n`status` defaults to `counted`: the signatures that count, as the club's own checks read them. `awaiting_approval` (held until staff approve who signed), `withdrawn` (the member said no to an optional document after accepting it) and `lapsed` (a guardian's signature for a minor who has since come of age) list the ones that do not. A lapse is a date passing, so no event reports it.\n\nThe signature image, the address and the browser it was made from are not returned: they stay in the PDF of each (`/v1/platform/signed-documents/{id}/pdf`). Signed agreements are personal data. Requires `documents:read`.\n",
+        "description": "The documents contacts signed (a waiver, a membership agreement, a consent), newest first: which document, for whom, when, and whether it still counts. Filter by the person (`contactId`), the membership a contract was signed for (`membershipId`) or the document (`documentId`).\n\n`status` defaults to `counted`: the signatures that count, as the club's own checks read them. `awaiting_approval` (held until staff approve who signed), `withdrawn` (the member said no to an optional document after accepting it) and `lapsed` (a guardian's signature for a minor who has since come of age) list the ones that do not. A lapse is a date passing, so no event reports it.\n\nThe signature image, the address and the browser it was made from are not returned: they stay in the PDF of each (`/v1/platform/signed-documents/{id}/pdf`). Signed agreements are personal data. Requires `signed-documents:read`.\n",
         "tags": ["Signed documents"],
         "security": [
           {
@@ -41445,7 +41445,7 @@
             "$ref": "#/components/responses/PlatformUnauthorized"
           },
           "403": {
-            "description": "API key is missing the required `documents:read` scope",
+            "description": "API key is missing the required `signed-documents:read` scope",
             "content": {
               "application/json": {
                 "schema": {
@@ -41464,7 +41464,7 @@
       "get": {
         "operationId": "getSignedDocument",
         "summary": "Get a signed document",
-        "description": "One signature, whatever its status: what a `document.signed` or `document.withdrawn` event's `data.id` points at. Requires `documents:read`.\n",
+        "description": "One signature, whatever its status: what a `document.signed` or `document.withdrawn` event's `data.id` points at. Requires `signed-documents:read`.\n",
         "tags": ["Signed documents"],
         "security": [
           {
@@ -41500,7 +41500,7 @@
             "$ref": "#/components/responses/PlatformUnauthorized"
           },
           "403": {
-            "description": "API key is missing the required `documents:read` scope",
+            "description": "API key is missing the required `signed-documents:read` scope",
             "content": {
               "application/json": {
                 "schema": {
@@ -41522,7 +41522,7 @@
       "get": {
         "operationId": "getSignedDocumentPdf",
         "summary": "Download a signed document",
-        "description": "The Signed Copy of one signature as a PDF: the document as it was signed, with the signature, who signed and when, as the member's own download shows it. Only that signature, never the rest of the household's. That copy is what the customer receives and can download only for a signature that counts. One that was `withdrawn` or has `lapsed` is history: the record of what was signed, but not a signature that holds, so check `status`. One that is `awaiting_approval` has no copy yet and answers `409` with the code `SIGNATURE_AWAITING_APPROVAL`: it records that somebody signed, not who. The answer is the file, not JSON. Rate limited to 30 downloads a minute for the organization. Requires `documents:read`.\n",
+        "description": "The Signed Copy of one signature as a PDF: the document as it was signed, with the signature, who signed and when, as the member's own download shows it. Only that signature, never the rest of the household's. That copy is what the customer receives and can download only for a signature that counts. One that was `withdrawn` or has `lapsed` is history: the record of what was signed, but not a signature that holds, so check `status`. One that is `awaiting_approval` has no copy yet and answers `409` with the code `SIGNATURE_AWAITING_APPROVAL`: it records that somebody signed, not who. The answer is the file, not JSON. Rate limited to 30 downloads a minute for the organization, across all its keys; only a download that was served counts. Requires `signed-documents:read`.\n",
         "tags": ["Signed documents"],
         "security": [
           {
@@ -41559,7 +41559,7 @@
             "$ref": "#/components/responses/PlatformUnauthorized"
           },
           "403": {
-            "description": "API key is missing the required `documents:read` scope",
+            "description": "API key is missing the required `signed-documents:read` scope",
             "content": {
               "application/json": {
                 "schema": {
@@ -44442,7 +44442,7 @@
       "post": {
         "operationId": "createWebhook",
         "summary": "Create a webhook endpoint",
-        "description": "Subscribes `url` to the events in `eventTypes`. Each event is a signed JSON `POST` to the address, carrying the event's id and type and the ids of what changed, never the record: read it with the platform API under your own scopes. The response holds the `signingSecret` the deliveries are signed with (`1Club-Signature`). It is shown once, here, and cannot be read again.\n\n`url` must be a public `https` address: a private, loopback, internal or reserved host, a name with no dot (`metadata`), or an address carrying a username and password is refused with a 400. Creating the endpoint looks up no name: the address is checked again on every delivery, and an attempt to a name that resolves to a private address fails like any other failed attempt. A delivery does not follow a redirect (a `3xx` answer is a failed attempt).\n\nSubscribing needs, besides `webhooks:write`, the read scope of what each event reports, as reading it does: `contacts:read` for `contact.*`, `memberships:read` for `membership.*`, `transactions:read` for `charge.*`, `bookings:read` for `booking.*`, `checkins:read` for `checkin.*`, `documents:read` for `document.*` and `areas:read` for `availability.changed`. A key that lacks one is refused with a 403 and the code `WEBHOOK_EVENT_SCOPE_MISSING`, naming the scopes in `details.requiredScopes`. A key that expires, or loses one of those scopes or both `webhooks` scopes, stops receiving: the events already waiting to be sent to it are dropped too.\n\nThe endpoint belongs to this API key: the key lists, reads and deletes it, and revoking the key deletes it. `clubIds` limits it to those clubs (each one of the organization's); omit it for every club. An event that belongs to no club, such as a contact or a tag, is always sent. An organization can have at most 50 endpoints.\n\nA receiver that answers `410 Gone` to a delivery ends the subscription: the endpoint is deleted at once. Any other failure is retried over about 33 hours, and an endpoint that keeps failing is switched off.\n\nNot available to an OAuth connection (`WEBHOOKS_REQUIRE_API_KEY`): manage endpoints in the admin there.\n\nThe response is never stored for replay, so the secret is never kept: an `Idempotency-Key` cannot replay it. The key is still claimed while the request runs. A retry after an answer creates a second endpoint (delete the extra one, or do not retry a create that got an answer). A retry while the first request is still running, or just after it answered, or after the connection dropped before the answer, gets 409, and so does a key already used for a different request.\n",
+        "description": "Subscribes `url` to the events in `eventTypes`. Each event is a signed JSON `POST` to the address, carrying the event's id and type and the ids of what changed, never the record: read it with the platform API under your own scopes. The response holds the `signingSecret` the deliveries are signed with (`1Club-Signature`). It is shown once, here, and cannot be read again.\n\n`url` must be a public `https` address: a private, loopback, internal or reserved host, a name with no dot (`metadata`), or an address carrying a username and password is refused with a 400. Creating the endpoint looks up no name: the address is checked again on every delivery, and an attempt to a name that resolves to a private address fails like any other failed attempt. A delivery does not follow a redirect (a `3xx` answer is a failed attempt).\n\nSubscribing needs, besides `webhooks:write`, the read scope of what each event reports, as reading it does: `contacts:read` for `contact.*`, `memberships:read` for `membership.*`, `transactions:read` for `charge.*`, `bookings:read` for `booking.*`, `checkins:read` for `checkin.*`, `signed-documents:read` for `document.*` and `areas:read` for `availability.changed`. A key that lacks one is refused with a 403 and the code `WEBHOOK_EVENT_SCOPE_MISSING`, naming the scopes in `details.requiredScopes`. A key that expires, or loses one of those scopes or both `webhooks` scopes, stops receiving: the events already waiting to be sent to it are dropped too.\n\nThe endpoint belongs to this API key: the key lists, reads and deletes it, and revoking the key deletes it. `clubIds` limits it to those clubs (each one of the organization's); omit it for every club. An event that belongs to no club, such as a contact or a tag, is always sent. An organization can have at most 50 endpoints.\n\nA receiver that answers `410 Gone` to a delivery ends the subscription: the endpoint is deleted at once. Any other failure is retried over about 33 hours, and an endpoint that keeps failing is switched off.\n\nNot available to an OAuth connection (`WEBHOOKS_REQUIRE_API_KEY`): manage endpoints in the admin there.\n\nThe response is never stored for replay, so the secret is never kept: an `Idempotency-Key` cannot replay it. The key is still claimed while the request runs. A retry after an answer creates a second endpoint (delete the extra one, or do not retry a create that got an answer). A retry while the first request is still running, or just after it answered, or after the connection dropped before the answer, gets 409, and so does a key already used for a different request.\n",
         "tags": ["Webhooks"],
         "security": [
           {

@@ -139,13 +139,23 @@ The response is `201` with the endpoint and its signing secret:
 ```
 
 Store `signingSecret` now: it is shown **once**, in this response, and cannot be read
-again (use it to [verify the signature](#verify-the-signature) of every delivery). The
-`Idempotency-Key` header is not honoured on this call, so the secret is never kept for
-replay.
+again (use it to [verify the signature](#verify-the-signature) of every delivery).
 
-An unknown event type, a club that is not your organization's, or an address that is
-not `https` answers `400`. Subscribing past the limit of 50 endpoints answers `400`
-with the code `WEBHOOK_ENDPOINT_LIMIT`.
+This call is the one exception to [Idempotency](/api-reference/channel-integration/idempotency):
+the response is never stored for replay, so the secret is never kept, and an
+`Idempotency-Key` cannot replay it. A retry after you got an answer creates a **second
+endpoint**. Do not retry a create that got an answer, and delete the extra endpoint if
+you did (`DELETE /v1/platform/webhooks/{id}`). A retry while the first request is still
+running, or just after it answered, or after the connection dropped before the answer,
+answers `409`, and so does a key that was already used for a different request. The key
+stays claimed for 24 hours when the connection dropped, so list your endpoints
+(`GET /v1/platform/webhooks`) to see whether the create landed, then subscribe again
+with a new key if it did not.
+
+An unknown event type, a club that is not your organization's, an address that is not
+`https`, or an address that is not allowed (see the `url` bullet above) answers `400`.
+Subscribing past the limit of 50 endpoints answers `400` with the code
+`WEBHOOK_ENDPOINT_LIMIT`.
 
 ### Unsubscribe
 

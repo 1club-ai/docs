@@ -1,0 +1,101 @@
+---
+title: "Signed documents"
+description: "Read the waivers, agreements and consents your customers signed, and download a copy of each as a PDF."
+keywords: [signed documents, waiver, agreement, contract, signature, pdf, signed copy, document.signed, platform api]
+---
+
+A **signed document** is a customer's acceptance of a document the gym asks for: a waiver, a membership agreement, a consent. Use these endpoints to keep a CRM or a document store in step with what your customers signed, and to fetch a copy of each.
+
+You will usually learn that something was signed from a [`document.signed` webhook](/api-reference/channel-integration/webhooks#event-types), then read the signature here.
+
+All three endpoints need the `contacts:read` scope, because a signed agreement is about the customer who signed it.
+
+## List signed documents
+
+```bash
+curl "https://api.1club.ai/v1/platform/signed-documents?contactId=300" \
+  -H "Authorization: Bearer 1club_sk_live_..."
+```
+
+Query parameters:
+
+- `contactId` (optional) - only documents this customer signed
+- `membershipId` (optional) - only the contract signed for this membership
+- `documentId` (optional) - only signatures of this document
+- `status` (optional) - one of `counted`, `awaiting_approval`, `withdrawn` or `lapsed`. It defaults to `counted`.
+- `limit` (optional) - 1 to 100, defaults to 25
+- `offset` (optional) - defaults to 0
+
+Returns a page in the usual shape, newest signature first. An unrecognised `status` is a `400`.
+
+```json
+{
+  "data": [
+    {
+      "signatureId": 5120,
+      "contactId": 300,
+      "documentId": 41,
+      "documentName": "Membership agreement",
+      "documentVersion": "3",
+      "membershipId": 7412,
+      "signedAt": "2027-01-02T10:00:00.000Z",
+      "status": "counted",
+      "signedByContactId": null
+    }
+  ],
+  "total": 1,
+  "limit": 25,
+  "offset": 0
+}
+```
+
+- `signatureId` - the signature. It is the `id` a `document.signed` or `document.withdrawn` event carries.
+- `contactId` - the person the document is about.
+- `documentId`, `documentName` and `documentVersion` - what was signed, and which version of it.
+- `membershipId` - the membership a contract was signed for, or `null` for a document signed once per person. A gym that asks for a contract for each membership has one signature per membership.
+- `signedByContactId` - the contact who applied the signature when that was not the customer: a parent signing for a child, or staff signing for the member. It is `null` when they signed it themselves.
+- `status` - where the signature stands:
+
+| Status | Meaning |
+| --- | --- |
+| `counted` | It counts. The customer has signed. |
+| `awaiting_approval` | A form could not verify who signed. It does not count until staff approve it. |
+| `withdrawn` | The customer accepted an optional document and later said no. |
+| `lapsed` | A guardian signed for a child who has since turned 18. The adult owes their own signature. |
+
+The signature image, the IP address and the browser it was made from are not returned. They stay in the PDF.
+
+## Get a signed document
+
+```bash
+curl "https://api.1club.ai/v1/platform/signed-documents/5120" \
+  -H "Authorization: Bearer 1club_sk_live_..."
+```
+
+Returns one signature in the shape above, whatever its status. An id that is not in the gym is a `404`.
+
+## Download the PDF
+
+```bash
+curl "https://api.1club.ai/v1/platform/signed-documents/5120/pdf" \
+  -H "Authorization: Bearer 1club_sk_live_..." \
+  -o signed-document-5120.pdf
+```
+
+Answers the file, not JSON: `Content-Type: application/pdf` with a `Content-Disposition` that names it `signed-document-<id>.pdf`. It is the same copy the customer receives by email and can download from their account: the document as it was signed, with the signature, who signed and when. It holds that one signature only, never the rest of the household's.
+
+It works for a signature of any status. The record of what was signed outlives the signature counting, so you can still fetch the PDF of one that was withdrawn or has lapsed.
+
+## Which events to subscribe to
+
+| Event | Sent when |
+| --- | --- |
+| `document.signed` | A document is signed and counts, or staff approve a signature that was held. |
+| `document.withdrawn` | A customer withdraws a document they had accepted. |
+
+A signature that lapses sends no event, because nothing is written when a date passes. If you need to know, read `status` on the signatures you keep, or list `status=lapsed`.
+
+## What this API does not do
+
+- **No signing.** Customers sign in the 1club app, the member portal or at the gym. You cannot sign on their behalf.
+- **No withdrawing or approving.** Both are done in 1club.

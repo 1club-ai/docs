@@ -162,7 +162,47 @@ Query parameters:
 - `offset` (optional) - defaults to 0
 
 Returns a page in the usual shape, newest start date first. An unrecognised `status`
-is a `400`, not an empty list.
+is a `400`, not an empty list. A customer's past memberships are this list with their
+`contactId` and no `status`, so every membership they ever had comes back, whatever
+its status.
+
+Each membership carries what a CRM sync needs without a second call:
+
+- `planCategoryId` - the plan's category (see [Plans](/api-reference/channel-integration/plans)), or `null`. Use it to tell a personal training membership from a primary one without reading the plan.
+- `source` - the channel the membership was sold through: `admin`, `portal`, `app`, `branded_app`, `network`, `website`, `kiosk`, `integration`, `api` or `email`. It is `null` for an import and for older memberships nothing recorded. Renewals and plan changes keep the channel of the first sale.
+- `cancellation` - the latest cancellation that still stands, or `null` for a membership nobody cancelled. A cancellation the member took back is left out, and who recorded it is not part of the API. See [Cancellations](#cancellations).
+- `promotions` - the discounts redeemed on the membership, oldest first. See [Discounts used](#discounts-used).
+
+### Cancellations
+
+```json
+"cancellation": {
+  "reason": "too_expensive",
+  "note": "Cheaper gym near work",
+  "byMember": true,
+  "recordedAt": "2027-02-10T09:30:00.000Z",
+  "endsAt": "2027-03-01T00:00:00.000Z",
+  "immediate": false,
+  "chargeAmount": 15,
+  "chargeWaived": true
+}
+```
+
+- `reason` - one of `moving_away`, `too_expensive`, `not_using`, `injury_or_health`, `switching_provider`, `unhappy_with_service`, `club_decision` (the gym's own decision) or `other`. It is `null` when no reason was given.
+- `note` - the words that came with the reason. A member who chooses `other` must write one.
+- `byMember` - `true` when the member cancelled it, `false` when the gym did.
+- `endsAt` and `immediate` - when the membership ends, and whether it ended at once rather than at the end of the period. A cancellation that takes effect later shows while the membership is still `active`.
+- `chargeAmount` and `chargeWaived` - any cancellation fee, and whether staff waived it.
+
+### Discounts used
+
+```json
+"promotions": [
+  { "promotionId": 12, "name": "Welcome offer", "code": "WELCOME10", "amount": 10, "redeemedAt": "2027-01-01T08:00:00.000Z" }
+]
+```
+
+`code` is the discount code the member entered, or `null` for a discount that applied on its own. `amount` is what it took off, in the gym's currency.
 
 ## Get a membership
 
@@ -176,7 +216,8 @@ when none is coming. On a [per-session plan](/sales/per-session-plans) its `perS
 says what the charge is made of, before tax: `totalAmount` (what the parts add up to),
 `fixedAmount`, each of the `sessions` with its price,
 the `discount`, `correctionsAmount` for earlier months and `carriedCreditAmount`. Its
-`usesRemaining` is the makeups it owes.
+`usesRemaining` is the makeups it owes. It also carries `planCategoryId`, `source`, `cancellation` and
+`promotions`, described under [List memberships](#list-memberships).
 
 ```bash
 curl "https://api.1club.ai/v1/platform/memberships/7412" \

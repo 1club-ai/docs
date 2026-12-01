@@ -25,7 +25,7 @@ keywords:
   ]
 ---
 
-Integrations link 1club with external services so your bookings, payments, door access, and marketing work alongside the tools you already use. An owner or admin activates and configures each one, and once it is active it runs in the background. Most integrations are a paid-plan feature: on the Free plan only Social Booking, Google Calendar, and Instagram work, and during the trial only a few are available (see [Plan limits](#plan-limits)).
+Integrations link 1club with external services so your bookings, payments, door access, and marketing work alongside the tools you already use. An owner or admin activates and configures each one, and once it is active it runs in the background. Most integrations are a paid-plan feature: on the Free plan only Social Booking, Google Calendar, Instagram, and your own Stripe account work, and during the trial only a few are available (see [Plan limits](#plan-limits)).
 
 ## When to use it
 
@@ -52,8 +52,9 @@ Twelve integrations are available to activate, plus the built-in Social Booking 
 
 <CardGroup cols={2}>
   <Card title="Stripe" href="/settings/integrations/stripe">
-    Card payments online and at the desk, paid out to your bank, with a test
-    sandbox and live Stripe Connect onboarding.
+    Card payments online and at the desk, paid out to your bank. Connect the
+    Stripe account you already have on any plan, or let 1club open one on a
+    paid plan.
   </Card>
   <Card title="myPOS" href="/settings/integrations/mypos">
     Customers pay on a hosted myPOS checkout and return to your app, with test
@@ -139,7 +140,7 @@ Every integration follows the same lifecycle, though the details differ per prov
 
 1. **Activate** - click **Activate** next to an available integration. What happens next depends on the integration:
    - **Google Calendar, WebLock, Impro, Salto KS, and Hype POS** are added straight away, a confirmation appears, and their page opens so you can finish the setup.
-   - **Stripe** starts your Stripe account setup in a new tab and opens its page.
+   - **Stripe** opens its page, where you connect the Stripe account you already have (on every plan) or set up Stripe with 1club (on a paid plan).
    - **myPOS, DatecsPay, Google Business Profile, Google Tag Manager, WhatsApp, Meta, and Instagram** open their page, where you enter credentials or sign in to the provider's account to activate them.
 2. **Configure** - on the integration's own page, fill in credentials, mappings, or sync rules. Each integration has its own settings - see the pages above. Door access integrations hold only the connection on their own page. Each gym's doors, access buffer and on/off switch are on **Settings** > **Check-in & Access** > **Door access**. See [The Door access page](/settings/access-control-settings#the-door-access-page).
 3. **Test** - most integrations let you check the setup before you rely on it, for example **Test connection** for WebLock, Impro, Salto KS, and Hype POS, **Validate configuration** for myPOS, and **Test configuration** for DatecsPay. Stripe, Google Calendar, Google Business Profile, Meta, WhatsApp, and Instagram check the account while you sign in to it.
@@ -156,9 +157,11 @@ Deactivating does not delete data already sent to the provider, such as events i
 
 ## Plan limits
 
-- **Free plan** - every integration except Social Booking, Google Calendar, and Instagram is locked. A banner says "Integrations are not available in your plan."
-- **Trial** - Google Calendar, Google Business Profile, Instagram, and Social Booking are available. Payments, messaging, door access, and the rest stay locked, and a banner says so.
+- **Free plan** - every integration except Social Booking, Google Calendar, Instagram, and Stripe is locked. A banner says "Integrations are not available in your plan."
+- **Trial** - Google Calendar, Google Business Profile, Instagram, Social Booking, and Stripe are available. Messaging, door access, and payment providers other than Stripe stay locked, and a banner says so.
 - **Paid plans** - everything is available.
+
+Stripe is open on every plan because you can connect the Stripe account you already have. Setting up Stripe with 1club, where 1club opens a Stripe account for you, needs a paid plan. See [Stripe](/settings/integrations/stripe).
 
 A locked integration's **Activate** or **Configure** button is greyed out. An integration you activated before the lock stays listed under **Active Integrations**, but you can't open its page until you upgrade.
 
@@ -166,7 +169,7 @@ A locked integration's **Activate** or **Configure** button is greyed out. An in
 
 1club supports **Stripe**, **myPOS**, and **DatecsPay** as payment providers. Only one of them can take a company's online card payments, so pick one based on country and preferences:
 
-- **Stripe** is the broader option - widest country coverage, digital wallets, Stripe Connect onboarding, automatic payouts, and a large dashboard ecosystem.
+- **Stripe** is the broader option - widest country coverage, digital wallets, automatic payouts, and a large dashboard ecosystem. You can connect the Stripe account you already have on any plan.
 - **myPOS** is a fit if you already have a myPOS merchant account or operate in a region where myPOS is the established provider. Customers pay on myPOS's hosted checkout page, so card data never touches 1club.
 - **DatecsPay** is a BORICA-backed hosted checkout for merchants who already have a BORICA e-commerce terminal, typically issued by a Bulgarian bank. Like myPOS, customers pay on the provider's secure page. Unlike myPOS it has no shared sandbox - both Test and Live need your own BORICA credentials - and it does not support shareable payment links. DatecsPay also runs Datecs card terminals at the desk and prints [fiscal receipts](/settings/fiscal) on Datecs fiscal devices, each as its own module.
 
@@ -178,7 +181,7 @@ Stripe, myPOS and DatecsPay all put the same "pay by card" step in front of a me
 
 ## Worked examples
 
-**Padel gym taking online payments for area bookings (Stripe).** After upgrading to a paid plan, a racket-sports gym activates Stripe and runs a few bookings in test mode using Stripe test cards to confirm the portal checkout works. It then switches on **Live mode** and onboards its own Stripe Connect account. Area bookings and coach sessions now collect real payments at checkout.
+**Padel gym taking online payments for area bookings (Stripe).** A racket-sports gym on a paid plan clicks **Set up Stripe with 1club** and runs a few bookings in test mode using Stripe test cards to confirm the portal checkout works. It then switches on **Live mode** and completes Stripe's onboarding. A gym that already has a Stripe account clicks **Connect your Stripe account** instead, on any plan. Area bookings and coach sessions now collect real payments at checkout.
 
 **Boxing gym in a myPOS region.** A martial-arts gym already banks with myPOS. It activates myPOS, pastes its Configuration Pack from the myPOS Checkout Store, validates the configuration, and starts collecting membership dues through hosted checkout - no second payment processor needed.
 
@@ -191,12 +194,12 @@ Stripe, myPOS and DatecsPay all put the same "pay by card" step in front of a me
 - Try every payment provider in test mode first. A test payment through the real checkout flow is the only reliable proof that live credentials will work.
 - Keep only the integrations you actually use active. Fewer active integrations means fewer places to reconcile and fewer moving parts when something looks off.
 - Most integrations are set up once for the whole organization. Door access is the exception: WebLock, Impro, and Salto KS are connected per gym, each gym's doors are set up on the **Door access** page, and a gym can use only one of them at a time. Payment providers are connected per billing entity when you trade through more than one company.
-- Upgrade to a paid plan before you plan to take payments. Stripe, myPOS, and DatecsPay can't be activated on the Free plan or during the trial.
+- You can take card payments on any plan by connecting your own Stripe account. myPOS and DatecsPay can't be activated on the Free plan or during the trial, and neither can setting up Stripe with 1club, so upgrade first if you want one of those.
 
 ## Troubleshooting
 
-- **Every Activate button except Google Calendar's is greyed out** - your organization is on the Free plan. Upgrade to unlock integrations. Social Booking and Google Calendar stay available on every plan.
-- **Only Google Calendar and Google Business Profile can be activated** - your organization is still in the trial. Upgrade to unlock payments, messaging, door access, and the rest.
+- **Every Activate button except Google Calendar's and Stripe's is greyed out** - your organization is on the Free plan. Upgrade to unlock integrations. Social Booking, Google Calendar, and Stripe stay available on every plan.
+- **Only Google Calendar, Google Business Profile, and Stripe can be activated** - your organization is still in the trial. Upgrade to unlock messaging, door access, and the other payment providers.
 - **I can see integrations but can't activate or configure them** - you are missing the **settings.manage.organization** permission. Ask an admin to grant it, or have an admin do the setup.
 - **An integration I deactivated still shows external data** - deactivating stops 1club from creating new activity, but it does not delete data already sent to the provider. Manage that from the provider's own dashboard (for example refunds in Stripe or myPOS).
 - **Google Tag Manager is still under Available Integrations even though I added a container ID** - the list catches up when the Google Tag Manager page loads. Click **Activate** next to Google Tag Manager to open its page, or save the container ID again.

@@ -86,9 +86,11 @@ the same scope that reads that object:
 
 A key that lacks one is refused with `403` and the code `WEBHOOK_EVENT_SCOPE_MISSING`,
 which names the missing scopes in `details.requiredScopes`. The check is made again for
-every event: a key that has expired, or that no longer holds a scope, stops receiving
-those events, even though its endpoints still exist. An endpoint made in the admin is
-not held to a key's scopes.
+every event, and once more just before each delivery is sent: a key that has expired,
+that no longer holds the read scope of an event, or that holds neither `webhooks:read`
+nor `webhooks:write`, stops receiving that event, even though its endpoints still exist.
+Deliveries already waiting to be sent to it, retries included, are dropped, not sent. An
+endpoint made in the admin is not held to a key's scopes.
 
 | Method and path | Scope | Does |
 | --- | --- | --- |
@@ -112,8 +114,8 @@ curl -X POST https://api.1club.ai/v1/platform/webhooks \
   }'
 ```
 
-- **`url`** - where to send the events. It must use `https` and be a public address: a private, loopback or internal host (such as `10.0.0.5`, `localhost` or `db.internal`) is refused with `400`, and so is a name that comes to point at one. The address is checked again on every delivery.
-- **`eventTypes`** - at least one of the types from `GET /v1/platform/webhooks/event-types`: `availability.changed` and the contact, membership and charge types.
+- **`url`** - where to send the events. It must use `https` and be a public address. A private, loopback, internal or reserved host (such as `10.0.0.5`, `localhost` or `db.internal`), a name with no dot (such as `metadata`), and an address that carries a username and password are refused with `400`. Creating the endpoint looks up no name. The address is checked again on every delivery, and an attempt to a name that resolves to a private address fails like any other failed attempt: nothing is sent, it is retried, and the endpoint is disabled if it keeps failing.
+- **`eventTypes`** - at least one of the types from `GET /v1/platform/webhooks/event-types`: `availability.changed` and the contact, membership, charge, booking and check-in types.
 - **`clubIds`** - optional. Limits the endpoint to the events of these gyms, each one of your organization's. Leave it out, or send `[]`, for every gym. See [Limit an endpoint to some gyms](#limit-an-endpoint-to-some-gyms).
 - **`description`** - optional, up to 500 characters.
 
@@ -398,7 +400,7 @@ retried for about 33 hours, so a short outage loses nothing.
 
 - **Deliveries stopped arriving.** The endpoint was likely auto-disabled after repeated failures - check **Settings** > **Integrations** > **APIs & webhooks** for the disable reason, fix your endpoint, re-enable it, then reconcile from your last `cursor` and re-read the records you keep.
 - **A contact, membership or charge event never arrives.** Check that its type is ticked on the endpoint, and that the change touched a field the event covers (see [Event types](#event-types)). Changes made before you ticked the type are never sent. If the endpoint is limited to some gyms with `clubIds`, an event of another gym is not sent to it (see [Limit an endpoint to some gyms](#limit-an-endpoint-to-some-gyms)).
-- **An endpoint made over the API receives nothing.** Check that its key has not expired and still holds the read scope of each event (see [Manage webhooks over the API](#manage-webhooks-over-the-api)), and whether the endpoint was disabled after repeated failures: a key cannot re-enable it, so delete it and subscribe again, or switch it on in the admin.
+- **An endpoint made over the API receives nothing.** Check that its key has not expired and still holds a webhooks scope and the read scope of each event (see [Manage webhooks over the API](#manage-webhooks-over-the-api)), and whether the endpoint was disabled after repeated failures: a key cannot re-enable it, so delete it and subscribe again, or switch it on in the admin.
 - **An endpoint made over the API is gone.** Either the API key that made it was revoked, which deletes its endpoints, or your receiver answered `410 Gone` (see [Reliability](#reliability)). Subscribe again with a key that is still active.
 - **Signature always fails.** You're almost certainly hashing a re-serialized body - verify against the exact bytes received (see the note above), and confirm you're using the current secret (rotating it invalidates the old one immediately).
 - **Correlate and dedupe on your side.** Log the `1Club-Event-Id` and `1Club-Delivery-Attempt` headers: the event id lets you dedupe, and the attempt number tells first deliveries apart from retries.

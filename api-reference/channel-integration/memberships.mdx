@@ -170,8 +170,8 @@ Each membership carries what a CRM sync needs without a second call:
 
 - `planCategoryId` - the plan's category (see [Plans](/api-reference/channel-integration/plans)), or `null`. Use it to tell a personal training membership from a primary one without reading the plan.
 - `source` - the channel the membership was sold through: `admin`, `portal`, `app`, `branded_app`, `network`, `website`, `kiosk`, `integration`, `api` or `email`. It is `null` for an import and for older memberships nothing recorded. Renewals and plan changes keep the channel of the first sale.
-- `cancellation` - the latest cancellation that still stands, or `null` for a membership nobody cancelled. A cancellation the member took back is left out, and who recorded it is not part of the API. See [Cancellations](#cancellations).
-- `promotions` - the discounts redeemed on the membership, oldest first. See [Discounts used](#discounts-used).
+- `cancellation` - the latest cancellation that still stands, or `null` for a membership nobody cancelled. A cancellation the member took back is left out, and who recorded it is not part of the API. A cancellation recorded for the end of the period keeps the membership `active` until then. See [Cancellations](#cancellations).
+- `promotions` - the discounts redeemed on the membership, one entry for each promotion. See [Discounts used](#discounts-used).
 
 ### Cancellations
 
@@ -188,7 +188,7 @@ Each membership carries what a CRM sync needs without a second call:
 }
 ```
 
-- `reason` - one of `moving_away`, `too_expensive`, `not_using`, `injury_or_health`, `switching_provider`, `unhappy_with_service`, `club_decision` (the gym's own decision) or `other`. It is `null` when no reason was given.
+- `reason` - one of `moving_away`, `too_expensive`, `not_using`, `injury_or_health`, `switching_provider`, `unhappy_with_service`, `club_decision` (the gym's own decision) or `other`. It is `null` when no reason was given, which is common when staff cancel for a member.
 - `note` - the words that came with the reason. A member who chooses `other` must write one.
 - `byMember` - `true` when the member cancelled it, `false` when the gym did.
 - `endsAt` and `immediate` - when the membership ends, and whether it ended at once rather than at the end of the period. A cancellation that takes effect later shows while the membership is still `active`.
@@ -198,11 +198,19 @@ Each membership carries what a CRM sync needs without a second call:
 
 ```json
 "promotions": [
-  { "promotionId": 12, "name": "Welcome offer", "code": "WELCOME10", "amount": 10, "redeemedAt": "2027-01-01T08:00:00.000Z" }
+  {
+    "promotionId": 12,
+    "name": "Welcome offer",
+    "code": "WELCOME10",
+    "timesRedeemed": 1,
+    "totalAmount": 10,
+    "firstRedeemedAt": "2027-01-01T08:00:00.000Z",
+    "lastRedeemedAt": "2027-01-01T08:00:00.000Z"
+  }
 ]
 ```
 
-`code` is the discount code the member entered, or `null` for a discount that applied on its own. `amount` is what it took off, in the gym's currency.
+There is one entry for each promotion, the one used first coming first. A discount that comes off every month is one entry whose `timesRedeemed` and `totalAmount` grow, not a row a month. `code` is the promotion's own discount code, or `null` for a discount that applies on its own: it is not a record of what the member typed. `totalAmount` is what it took off in all, in the gym's currency.
 
 ## Get a membership
 

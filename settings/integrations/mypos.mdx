@@ -1,6 +1,6 @@
 ---
 title: myPOS
-description: Accept card payments through myPOS hosted checkout and in-person myPOS terminals, with a shared sandbox test mode and a live mode backed by your own myPOS Checkout Store
+description: Accept card payments through myPOS hosted checkout and in-person myPOS devices, and print fiscal receipts on a myPOS Carbon Fiscal. Everything about setting up myPOS terminals and fiscal devices is on this page.
 keywords:
   [
     mypos,
@@ -17,10 +17,24 @@ keywords:
     saved cards,
     renewals,
     member app,
+    carbon fiscal,
+    go 2,
+    cabled terminal,
+    cloud terminal,
+    mypos connector,
+    payment bridge,
+    fiscal device,
+    fiscal receipt,
+    usb printer,
+    ecr,
+    pairing code,
+    not responding,
   ]
 ---
 
-myPOS is a card payment provider you can use alongside or instead of Stripe. Online, customers are redirected to myPOS's hosted checkout page to enter their card details, then return to 1club once the payment completes. In person, myPOS card terminals take payments at your front desk. myPOS can also collect membership renewals automatically, by a saved card or a payment link. An owner or admin sets it up, and staff can also email a member a myPOS payment link for an outstanding charge.
+myPOS is a card payment provider you can use alongside or instead of Stripe. Online, customers are redirected to myPOS's hosted checkout page to enter their card details, then return to 1club once the payment completes. In person, myPOS devices take card payments at your front desk, and a myPOS Carbon Fiscal also prints the sale's fiscal receipt. myPOS can also collect membership renewals automatically, by a saved card or a payment link. An owner or admin sets it up, and staff can also email a member a myPOS payment link for an outstanding charge.
+
+This page is the one place for setting up myPOS devices: cloud terminals, and the Go 2 and Carbon Fiscal cabled to your reception computer. [Payment terminals](/settings/payment-terminals) and [Fiscal receipts](/settings/fiscal) cover what is the same for every provider.
 
 <Note>
   If your organization trades through more than one company, each company
@@ -42,6 +56,8 @@ Typical uses:
 - **A gym that already banks with myPOS** - paste a **Configuration Pack** from your Checkout Store and take area bookings through hosted checkout, with no Stripe account needed.
 - **Collecting an overdue fee** - when a member's card on file is declined, send a **myPOS payment link** for the overdue charge, and the member pays on their own phone within the 7-day window.
 - **A myPOS terminal at the front desk** - take card payments in person on a myPOS device, while your online payments keep running through Stripe.
+- **A Carbon Fiscal at reception** - in Bulgaria, charge the card and print the fiscal receipt on one device, cabled to the reception computer. Cash sales print their receipt on it too.
+- **A Go 2 next to a Carbon Fiscal** - take cards on a Go 2 at a second counter, and print its sales' receipts on the Carbon Fiscal.
 - **Monthly renewals without chasing** - a twelve-month membership paid monthly is charged to the member's saved card each month, or the member is emailed a payment link for each renewal.
 
 ## Before you start
@@ -98,7 +114,7 @@ For full details on stores, keys, and certificates, see the [myPOS Developers po
 
 ### Terminal credentials
 
-The Checkout Store credentials above cover hosted checkout only. In-person card terminals need a separate pair of credentials, because 1club sends terminal charges to your device through the **myPOS API Gateway**. To get them, create an application in your myPOS account and copy its **Merchant client ID** and **Merchant client secret**. You only need these if you turn on the **Terminal** capability (see [Capabilities](#capabilities)).
+The Checkout Store credentials above cover hosted checkout only. A **cloud terminal** needs a separate pair of credentials, because 1club sends its charges through the **myPOS API Gateway**. To get them, create an application in your myPOS account and copy its **Merchant client ID** and **Merchant client secret**. A Go 2 or Carbon Fiscal cabled to your reception computer needs no credentials at all (see [In-person devices](#in-person-devices)).
 
 ## Activate myPOS
 
@@ -111,9 +127,10 @@ The Checkout Store credentials above cover hosted checkout only. In-person card 
 5. In **Live** mode, the credential fields appear under **Online**. Supply your credentials one of two ways:
    - Paste your Configuration Pack into **Configuration Pack (recommended)**. This fills in all five values and disables the manual fields.
    - Or, under **Or enter credentials manually**, fill in **Store ID (SID)**, **Client number (Wallet number)**, **Key index**, **RSA private key (PEM)**, and **myPOS public certificate (PEM)**. Fill in **Private key passphrase** only if your key file has one.
-6. To take in-person payments, tick **Terminal** and enter your **Merchant client ID** and **Merchant client secret**.
-7. Click **Save**. The page shows **Active** and the mode, **Test** or **Live**, next to the title.
-8. Click **Validate configuration** to check your settings (see [Validate configuration](#validate-configuration)). The button is available once myPOS is saved.
+6. To take in-person payments, tick **Terminal**. Enter your **Merchant client ID** and **Merchant client secret** only if you use cloud terminals.
+7. To print fiscal receipts on a Carbon Fiscal, tick **Fiscal**.
+8. Click **Save**. The page shows **Active** and the mode, **Test** or **Live**, next to the title.
+9. Click **Validate configuration** to check your settings (see [Validate configuration](#validate-configuration)). The button is available once myPOS is saved.
 
 <Note>
   The private key, public certificate, and merchant client secret are stored
@@ -127,7 +144,7 @@ The Checkout Store credentials above cover hosted checkout only. In-person card 
 | Field                                | Shown when              | Notes                                                                                                                                  |
 | ------------------------------------ | ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
 | **Mode**                             | Always                  | **Test** or **Live**.                                                                                                                  |
-| **Capabilities**                     | Always                  | **Online** and **Terminal**. See [Capabilities](#capabilities).                                                                        |
+| **Capabilities**                     | Always                  | **Online**, **Terminal**, and **Fiscal**. See [Capabilities](#capabilities).                                                           |
 | **Checkout form**                    | **Online** is on        | **Minimal - card details only**, or **Full - collect name, address & contact details**. Defaults to **Minimal**.                       |
 | **Charge renewals to saved cards**   | **Online** is on        | Off by default. Saves the member's card when they pay for a renewing membership, and charges renewals to it. myPOS must enable card tokens for your account first. |
 | **Configuration Pack (recommended)** | **Live** and **Online** | Base64 string from myPOS Easy Setup. Supplies all five credentials and disables the manual fields.                                     |
@@ -137,8 +154,8 @@ The Checkout Store credentials above cover hosted checkout only. In-person card 
 | **RSA private key (PEM)**            | **Live** and **Online** | Stored encrypted. Leave blank when editing to keep the current key.                                                                    |
 | **Private key passphrase**           | **Live** and **Online** | Only if your key file is passphrase-protected. Used once to decrypt the key and never stored.                                          |
 | **myPOS public certificate (PEM)**   | **Live** and **Online** | Downloaded from your Checkout Store's Integration tab. Unique to that store. Leave blank when editing to keep the current certificate. |
-| **Merchant client ID**               | **Terminal** is on      | From the application you created in your myPOS account.                                                                                |
-| **Merchant client secret**           | **Terminal** is on      | Stored encrypted and never shown again. Leave blank when editing to keep the saved secret.                                             |
+| **Merchant client ID**               | **Terminal** is on      | Cloud terminals only. From the application you created in your myPOS account.                                                          |
+| **Merchant client secret**           | **Terminal** is on      | Cloud terminals only. Stored encrypted and never shown again. Leave blank when editing to keep the saved secret.                       |
 
 ## Test mode vs. live mode
 
@@ -188,15 +205,149 @@ To recover:
 The **Capabilities** section controls which payment surfaces the integration serves:
 
 - **Online - hosted checkout for members on the web** - hosted checkout for the member portal, the member app, your website, the kiosk, signup forms, and payment links. On by default. Under it, **Checkout form** sets how much the myPOS checkout page asks for, **Charge renewals to saved cards** turns on saved cards, and in **Live** mode your Checkout Store credentials go here.
-- **Terminal - in-person payment terminals at clubs** - myPOS card terminals at your gyms. Off by default. Turning it on reveals the **Merchant client ID** and **Merchant client secret** fields (see [Terminal credentials](#terminal-credentials)). Add and manage the devices themselves under **Settings** > **Sales** > **Payment terminals**, which the **Manage** button opens, alongside any other providers you use.
+- **Terminal - in-person payment terminals at clubs** - myPOS card terminals at your gyms, cloud or cabled. Off by default. Turning it on reveals the **Merchant client ID** and **Merchant client secret** fields, which only cloud terminals need (see [Terminal credentials](#terminal-credentials)). You add the devices under **Settings** > **Sales** > **Payment terminals**, which the **Manage** button opens. See [In-person devices](#in-person-devices).
+- **Fiscal - fiscal receipts on a myPOS Carbon Fiscal** - the Carbon Fiscal prints the fiscal receipt for the company's cash and card sales at the desk. Off by default, and needs no credentials. You add the device under **Settings** > **Sales** > **Fiscal** (see [Set up a Carbon Fiscal](#set-up-a-carbon-fiscal)), and set up fiscal rules there as for any fiscal device (see [Fiscal receipts](/settings/fiscal)).
 
-You can untick **Online** and use myPOS for terminals only. A terminal-only setup needs no Checkout Store credentials, even in **Live** mode, and can run next to Stripe or DatecsPay taking your online payments.
+You can untick **Online** and use myPOS for terminals, fiscal receipts, or both. Such a setup needs no Checkout Store credentials, even in **Live** mode, and can run next to Stripe or DatecsPay taking your online payments.
 
 ### One online card provider per company
 
 Stripe, myPOS **Online**, and DatecsPay all put the same "pay by card" in front of a member, so only one of them can take a company's online card payments. Whichever is switched on first holds them. While another provider holds them, the **Online** checkbox is greyed out and hovering it names that provider. A save that switches **Online** on anyway is refused with "... already takes online card payments for this company".
 
 To move a company to myPOS, untick **Online** under **Use Stripe for** on the [Stripe](/settings/integrations/stripe#use-stripe-for) page, or deactivate [DatecsPay](/settings/integrations/datecspay), then tick **Online** here. **Terminal** is not affected: a company can run myPOS terminals beside any online provider, and two companies in the same organization can each use a different online provider.
+
+## In-person devices
+
+myPOS devices reach 1club in one of two ways:
+
+| Device | How it connects | Takes cards | Prints fiscal receipts | Cancel a payment from the till |
+| --- | --- | --- | --- | --- |
+| **Cloud terminal** (an Android myPOS terminal) | Over the internet, through the myPOS API Gateway | Yes | No | Yes |
+| **Go 2** | A USB cable to the reception computer, through the **myPOS Connector** app | Yes | No (its receipts print on the till's fiscal device) | Yes, until the card is read |
+| **Carbon Fiscal** | A USB cable to the reception computer, through the **myPOS Connector** app | Yes | Yes, on the same device | No, cancel it on the device |
+
+A cabled device has no connection to 1club of its own. The **myPOS Connector** app on the computer it is plugged into talks to it over the cable and to 1club over the internet. The computer only needs internet: your gym opens no ports and changes nothing on the router. One computer can run several devices, for example a Carbon Fiscal and a Go 2, with one pairing.
+
+### Add a cloud terminal
+
+1. Tick **Terminal** above and enter your [terminal credentials](#terminal-credentials).
+2. Go to **Settings** > **Sales** > **Payment terminals** and click **Add payment terminal**.
+3. Give it a **Name**, choose **myPOS terminal** as the **Provider**, choose the **Club**, and choose **Cloud terminal** if 1club asks how it connects.
+4. Enter the terminal ID (TID) or the serial number printed on the device. The device must already be on your myPOS account.
+5. Click **Register**.
+
+## Install the myPOS Connector app
+
+Install the app on the computer your Go 2 or Carbon Fiscal is plugged into, usually the reception computer. It runs on Windows 10 or 11, macOS 12 or later, and Linux (beta), and installs without an administrator password.
+
+1. In 1club, go to **Settings** > **Sales** > **Payment terminals**, click **Add payment terminal**, choose **myPOS terminal** and the **Club**, choose **Cabled terminal** if 1club asks how it connects, then click **Get a pairing code**. Keep the dialog open: it has the download links for each computer, and the code.
+2. Download and install the app for your computer. It opens on **Connect this computer to 1club**.
+3. Type the pairing code under **Pairing code** and press **Connect**. The code works once, until the time shown.
+4. On **Connect your myPOS device**, the app lists the devices it finds on USB. Check that it is the device on your desk and press **Use this device**. If it finds nothing, see [Set up a Go 2](#set-up-a-go-2) or [Set up a Carbon Fiscal](#set-up-a-carbon-fiscal), then press **Search again**.
+
+The window then shows the device and its parts, the **POS terminal** and, on a Carbon Fiscal, the **Fiscal device**, each **Connected** or **Not responding**, and the **1club connection**. While the window is open on the devices, the app checks every second that each idle device still answers, so a device that is unplugged or switched off shows **Not responding** within a few seconds.
+
+You can close the window. The app keeps running in the system tray (the menu bar on a Mac), starts by itself when someone logs in to the computer, and updates itself between payments.
+
+To add a second device to the same computer, plug it in and click **+ Add device** in the app. It needs no new pairing code.
+
+<Note>
+  Get the pairing code under **Payment terminals** when the computer's devices take cards. To use a Carbon Fiscal only as a fiscal printer, get it under **Add fiscal device** instead (see [Set up a Carbon Fiscal](#set-up-a-carbon-fiscal)).
+</Note>
+
+## Set up a Go 2
+
+The Go 2 takes card payments from the till while it is cabled to the reception computer. It has no fiscal module: with [fiscal receipts](/settings/fiscal) on, its sales print on the till's fiscal device, for example a Carbon Fiscal.
+
+On the Go 2, open **F2-Settings** and set:
+
+| Setting | Value | Why |
+| --- | --- | --- |
+| **Change Profile** | **ECR/ERP** | The terminal takes its amounts from the till instead of its keypad. |
+| **Host Type** | **USB cable** | The till reaches the terminal over its USB cable. Until this is set, the terminal answers nothing on its cable. |
+| **myPOS host connection** | **WiFi**, **SIM card**, or **myPOS DATA card** | How the terminal reaches myPOS to authorize the card. Never choose **USB cable** here: the terminal then waits for the computer to relay its traffic to myPOS, and 1club does not find it. |
+
+The terminal needs its own connection to myPOS. A SIM card with data is the most reliable, because it does not depend on the gym's Wi-Fi. When the terminal is set up, its screen no longer asks for a connection.
+
+Then connect it to the reception computer with a USB data cable (a charging-only cable carries no data), add it in the myPOS Connector app, and confirm it in 1club:
+
+1. In the app, the Go 2 is listed as **myPOS Go 2** with its terminal ID and merchant ID. Check that the merchant ID is your myPOS account, then press **Use this device**.
+2. In 1club, confirm it. If you are pairing the computer now, the pairing dialog shows **Confirm the terminal**. If the computer was paired before, go to **Settings** > **Sales** > **Payment terminals**, click **Add payment terminal**, and find it under **Waiting to be added**.
+3. Check the **Merchant ID (MID)** and **Terminal ID (TID)**: card payments on this terminal go to that merchant account. Click **Confirm and add**.
+
+The Go 2 then appears under **Payment terminals** as **myPOS Go 2** and its terminal ID, and the till can send it sales.
+
+<Note>
+  In the **ECR/ERP** profile, the Go 2 takes amounts from the till only. You cannot type a sale on its keypad. A payment you take on another device or terminal is recorded in 1club by hand.
+</Note>
+
+A payment cancelled in the till before the customer presents the card also stops on the Go 2.
+
+## Set up a Carbon Fiscal
+
+The Carbon Fiscal is a card terminal and a fiscal device in one box, for gyms in Bulgaria. Cabled to the reception computer, it charges the card and prints the sale's fiscal receipt in one step, and prints the receipt for cash sales too.
+
+On the Carbon Fiscal, open the **AndroidFiscalService** app. Each mode there is a button that switches the mode on or off:
+
+- Switch **USB Принтер** (USB Printer) **on**. The device answers the computer only while it is on.
+- Switch **WiFi Принтер** (WiFi Printer) **off**. While it is on, the device offers no USB connection at all, even with USB Printer on, and the app cannot find it. Its Wi-Fi mode has no password either, so anything on your network could send it receipts or payments.
+
+Connect it to the computer with a USB data cable, straight into the computer rather than through a hub or dock. Then add it in the myPOS Connector app, where it is listed as **myPOS Carbon Fiscal** and its device number, and press **Use this device**.
+
+1club checks that the device belongs to your company: the company number it reports must match the **registration number** of the [billing entity](/settings/billing-entities) that bills for the gym. If the billing entity has no registration number yet, 1club asks you to confirm the one the device reports, under **Confirm the billing entity**, and saves it. A device registered to another company is not added.
+
+### Take cards on it
+
+Get the pairing code from **Payment terminals** (see [Install the myPOS Connector app](#install-the-mypos-connector-app)). The Carbon Fiscal joins at once, with no confirmation, and appears under **Payment terminals**.
+
+### Print fiscal receipts on it
+
+Tick **Fiscal** under [Capabilities](#capabilities), and set up a [fiscal rule](/settings/fiscal#set-up-a-fiscal-rule) for the company. Then go to **Settings** > **Sales** > **Fiscal** and click **Add fiscal device**:
+
+1. Choose **myPOS Carbon Fiscal** as the **Model**.
+2. Choose how to add it:
+   - **A payment terminal** - for a Carbon Fiscal you already take cards on. Pick it under **Payment terminal**. No second pairing.
+   - **A new device** - for a Carbon Fiscal you use only to print receipts. Choose the **Club** and click **Get a pairing code**, then pair the myPOS Connector app with it.
+3. Enter the operator the receipts name:
+   - **Operator name** - the cashier's name, 1 to 21 characters.
+   - **Operator number** - 1 to 9999. It also forms part of each receipt's sale number (УНП).
+   - **Cash desk** - 1 to 9999, the till's number on the receipt.
+4. Click **Save**.
+
+The Carbon Fiscal keeps no operators of its own, so there is nothing to check on the device: it prints with these values. Keep the operator number fixed for a till.
+
+### When it stops answering
+
+The Carbon Fiscal sometimes stops answering over USB while its cable is still in: after the cable is pulled out and plugged back in, and sometimes after a card payment fails. myPOS knows the problem. Nothing the computer sends brings it back, so the myPOS Connector app shows it as **Not responding**.
+
+To bring it back, open **AndroidFiscalService** on the device and switch **USB Принтер** off and on. The app finds it again within a few seconds.
+
+### Cancelling a payment
+
+The Carbon Fiscal has no way for the till to stop a payment once it has started. While a payment is on the device, the till shows no **Cancel** and says to cancel it on the terminal. Press **X** on the device: the payment ends as not charged, and the sale stays open for another payment.
+
+Any error the device answers with ends the payment as not charged, whether the customer cancelled, the bank declined, or the device refused it. Only a payment the device never answered, for example because the cable came out mid-payment, needs a person to check it (see [Payments that did not finish](#payments-that-did-not-finish)).
+
+## Remove a device and add it back
+
+- **In the myPOS Connector app**, open the device and press **Disconnect device**. 1club removes its payment terminal and fiscal device, and the app forgets it. The computer stays paired, so you can add another device without a new code.
+- **In 1club**, retire the payment terminal under [Payment terminals](/settings/payment-terminals#retire-a-reader) or remove the fiscal device under [Fiscal receipts](/settings/fiscal#remove-a-fiscal-device). The app keeps the device and shows it as **Removed in 1club**, and it gets no payments or receipts.
+
+To add back a device you removed in 1club, click **Add payment terminal**. It is listed under **Waiting to be added**, marked **Removed in 1club**. Check its IDs and click **Confirm and add**: it comes back as the same terminal, with its payment history.
+
+To disconnect the computer itself from 1club, open **1club connection** in the app and press **Disconnect from 1club**. 1club removes every device the computer runs. Neither removal goes through while a payment on the device is still open or a fiscal receipt is still owed: the app or 1club says why.
+
+## Payments that did not finish
+
+When the device answers, the payment ends by itself, paid or not. When it never answers, for example because the cable came out or the device stopped answering mid-payment, nobody can tell whether the bank charged the card. 1club then keeps the payment pending, and the terminal takes no other payment until someone decides it. A Carbon Fiscal also prints no other fiscal receipt meanwhile.
+
+If staff send a new sale to that terminal, the till shows **This terminal is waiting on an earlier payment** with the payment's number, amount, and time, and what can end it:
+
+- **Not on the terminal yet** - **Cancel that payment**. No card was touched.
+- **On the terminal now** - finish or cancel it on the terminal, then send the sale again.
+- **The terminal did not report how it ended** - check the terminal's screen and slip, and your myPOS account. Then choose **It was charged** and enter the authorization code from the slip, or **It was not charged** and say what you checked. Only staff who can close card payments, with full billing access, see these buttons. Others are asked to get a manager.
+
+A payment on a Carbon Fiscal can be closed this way 15 minutes after it was sent. The same choices are on the payment itself under [Payments](/sales/payments#writing-off-a-stuck-card-reader-payment).
 
 ## Where members pay by card
 
@@ -266,6 +417,12 @@ You stay on the myPOS page afterwards, with the form reset. Your saved credentia
 - **myPOS refused the terminal credentials and 1club stopped trying** - see [Terminal credential lockout](#terminal-credential-lockout). Fix the client ID or secret, and use **Allow another attempt** only after myPOS confirms your account is not locked.
 - **Save or Deactivate is refused because a payment is in progress on a card reader** - finish or cancel that payment on the reader, then try again.
 - **Live payments fail but test mode works** - double-check you are in **Live** mode and that you entered live credentials (a Configuration Pack from your real store, not the sandbox).
+- **The myPOS Connector app finds no device** - check that the cable is a data cable and goes straight into the computer. On a Go 2, check **Change Profile**, **Host Type**, and **myPOS host connection** (see [Set up a Go 2](#set-up-a-go-2)). On a Carbon Fiscal, check that **USB Принтер** is on and **WiFi Принтер** is off. Then press **Search again**.
+- **A Carbon Fiscal shows Not responding although it is on and plugged in** - switch **USB Принтер** off and on in **AndroidFiscalService**. See [When it stops answering](#when-it-stops-answering).
+- **A Go 2 shows Not responding** - check that it is on, that its cable is in, and that it is still in the **ECR/ERP** profile with **Host Type** set to **USB cable**.
+- **The till says the terminal is waiting on an earlier payment** - an earlier payment on it never finished. See [Payments that did not finish](#payments-that-did-not-finish).
+- **A Carbon Fiscal prints no fiscal receipts** - an earlier card payment on it has not been decided yet, so it holds every other receipt. Decide that payment first (see [Payments that did not finish](#payments-that-did-not-finish)).
+- **A Go 2 is not under Payment terminals** - it waits to be confirmed. Click **Add payment terminal** and confirm it under **Waiting to be added**.
 
 ## Worked examples
 
@@ -291,3 +448,6 @@ You stay on the myPOS page afterwards, with the form reset. Your saved credentia
 - [DatecsPay](/settings/integrations/datecspay) - the other hosted-checkout provider, which can't run alongside myPOS **Online** for the same company.
 - [Charges](/sales/charges) - where payable charges live and where you send a payment link.
 - [Payments](/sales/payments) - the payment records myPOS settles.
+- [Payment terminals](/settings/payment-terminals) - the readers at your front desks, from every provider.
+- [Fiscal receipts](/settings/fiscal) - fiscal rules, and what prints where.
+- [Tills](/settings/tills) - which terminals and fiscal device each counter uses.

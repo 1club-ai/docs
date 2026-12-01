@@ -83,6 +83,7 @@ Scopes use the format `resource:action`. Each token is a set of these strings. T
 | **Notification settings** | Read, Write             |
 | **Competitors**           | Read, Write             |
 | **Promotions**            | Read                    |
+| **Webhooks**              | Read, Write             |
 
 A few resources are worth reading closely before you grant them:
 
@@ -92,6 +93,7 @@ A few resources are worth reading closely before you grant them:
 - **Clubs: Write** edits a gym's profile, such as its description, address, and opening hours. Renaming a gym's booking cards needs **Organization settings: Write**.
 - **Revenue accounts** and **Payment methods** are write-only, because reading them is already allowed by the plan, product, or transaction scopes that show them.
 - **Staff and roles: Write** is refused to every API key, whatever it holds: a role change is checked against the person making it, and a key is nobody. Use it only through an [AI assistant connected over OAuth](/mcp/connect).
+- **Webhooks** lets a key subscribe to events and unsubscribe, for an integration such as a Zapier app. A key sees and deletes only the endpoints it made. It works with an API key only, never through an assistant connected over OAuth. See [Manage webhooks over the API](/api-reference/channel-integration/webhooks#manage-webhooks-over-the-api).
 
 - **Read** allows fetching data (GET requests).
 - **Write** allows creating and updating data where that resource exposes those operations.
@@ -125,11 +127,11 @@ For a token that already has an expiry, **Expires** starts on **Keep current exp
 2. Open its actions menu and choose **Revoke Token**.
 3. Confirm.
 
-Revoking is immediate and permanent. Any integration using that token stops working at once. Create a new token if the integration needs to continue.
+Revoking is immediate and permanent. Any integration using that token stops working at once. Create a new token if the integration needs to continue. Revoking a token also deletes the webhook endpoints it created over the API.
 
 ## Webhooks and MCP
 
-- **Webhooks** remain on this page, in the **Webhooks** section. Click **Add endpoint** and enter an HTTPS **Endpoint URL**, an optional **Description**, and the **Events** to receive. 1club sends signed POST requests when availability changes. Copy the **Signing secret** when it is shown, because it is shown only once. The endpoint's edit dialog has an **Enabled** switch to pause delivery and **Rotate signing secret**, which stops the old secret at once. See the [Webhooks reference](/api-reference/channel-integration/webhooks).
+- **Webhooks** remain on this page, in the **Webhooks** section. Click **Add endpoint** and enter an HTTPS **Endpoint URL**, an optional **Description**, and the **Events** to receive. 1club sends signed POST requests when availability changes, and for the contact, membership and charge events you tick. An organization can have up to 50 endpoints. Copy the **Signing secret** when it is shown, because it is shown only once. The endpoint's edit dialog has an **Enabled** switch to pause delivery and **Rotate signing secret**, which stops the old secret at once. See the [Webhooks reference](/api-reference/channel-integration/webhooks).
 - **MCP** is separate from API tokens. Open **Settings** > **Integrations** > **AI assistants (MCP)** to copy the endpoint, review connected assistants, and revoke OAuth grants. See [Connect an assistant](/mcp/connect).
 
 ## Worked examples

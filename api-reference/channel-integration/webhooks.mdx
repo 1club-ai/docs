@@ -35,17 +35,145 @@ In the admin dashboard under **Settings** > **Integrations** > **APIs & webhooks
 an HTTPS URL to receive events, and the event types it receives. On creation you get a **signing secret**
 (`whsec_...`) shown **once** - store it securely; you'll use it to verify every
 delivery. You can rotate the secret, change its event types or disable the endpoint
-at any time. An organization can have up to 10 endpoints, and managing them requires
-the **settings.manage.extended** permission.
+at any time. An organization can have up to 50 endpoints.
+
+Managing endpoints needs these permissions: **settings.read.extended** to see the list,
+**settings.create.extended** to add one, **settings.update.extended** to edit one or
+rotate its secret, and **settings.delete.extended** to delete one.
 
 A new endpoint starts with `availability.changed` only. Tick each record type you
 want: subscribe only to the types your integration handles, because
 a type your endpoint keeps rejecting counts as failed deliveries and can get the
 endpoint disabled (see [Reliability](#reliability)).
 
+An integration can also register its own endpoints over the API. See
+[Manage webhooks over the API](#manage-webhooks-over-the-api).
+
 <Note>
   Webhooks are part of the paid API feature. Endpoints must use `https`.
 </Note>
+
+## Manage webhooks over the API
+
+An integration that subscribes on behalf of a gym, such as a Zapier app that
+subscribes when a Zap is switched on and unsubscribes when it is switched off, can
+create and delete its own endpoints with an API key. No one has to open the admin.
+
+The endpoints an API key makes **belong to that key**. The key lists, reads and
+deletes only its own. Endpoints made in the admin, and endpoints made by other keys,
+are not visible to it (they answer `404`). When you revoke the key, the endpoints it
+made are deleted with it, along with their pending deliveries.
+
+The key needs the `webhooks:read` scope to list and read, and `webhooks:write` to
+create and delete. A key with **Full access** has both. These calls are for API keys
+only: an assistant connected over OAuth is refused with `403` and the code
+`WEBHOOKS_REQUIRE_API_KEY`, and manages endpoints in the admin instead. The one
+exception is `GET /v1/platform/webhooks/event-types`, which any caller with
+`webhooks:read` can read.
+
+A webhook tells you that a named member's charge failed or that a contact was
+created, so subscribing also needs the **read scope of what each event reports**,
+the same scope that reads that object:
+
+| Event types | Also needs |
+| --- | --- |
+| `contact.*` | `contacts:read` |
+| `membership.*` | `memberships:read` |
+| `charge.*` | `transactions:read` |
+| `booking.*` | `bookings:read` |
+| `checkin.*` | `checkins:read` |
+| `availability.changed` | `areas:read` |
+
+A key that lacks one is refused with `403` and the code `WEBHOOK_EVENT_SCOPE_MISSING`,
+which names the missing scopes in `details.requiredScopes`. The check is made again for
+every event, and once more just before each delivery is sent: a key that has expired,
+that no longer holds the read scope of an event, or that holds neither `webhooks:read`
+nor `webhooks:write`, stops receiving that event, even though its endpoints still exist.
+Deliveries already waiting to be sent to it, retries included, are dropped, not sent. An
+endpoint made in the admin is not held to a key's scopes.
+
+| Method and path | Scope | Does |
+| --- | --- | --- |
+| `POST /v1/platform/webhooks` | `webhooks:write` | Subscribes an address to events. Answers `201`. |
+| `GET /v1/platform/webhooks` | `webhooks:read` | Lists the endpoints this key made. |
+| `GET /v1/platform/webhooks/{id}` | `webhooks:read` | Reads one of them. |
+| `DELETE /v1/platform/webhooks/{id}` | `webhooks:write` | Unsubscribes: deletes one. Answers `204`. |
+| `GET /v1/platform/webhooks/event-types` | `webhooks:read` | Lists the event types you can subscribe to. |
+
+### Subscribe
+
+```bash
+curl -X POST https://api.1club.ai/v1/platform/webhooks \
+  -H "Authorization: Bearer $ONECLUB_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "url": "https://hooks.example.com/1club/abc123",
+    "eventTypes": ["membership.created", "membership.cancelled"],
+    "clubIds": [8],
+    "description": "Zap: new memberships"
+  }'
+```
+
+- **`url`** - where to send the events. It must use `https` and be a public address. A private, loopback, internal or reserved host (such as `10.0.0.5`, `localhost` or `db.internal`), a name with no dot (such as `metadata`), and an address that carries a username and password are refused with `400`. Creating the endpoint looks up no name. The address is checked again on every delivery, and an attempt to a name that resolves to a private address fails like any other failed attempt: nothing is sent, it is retried, and the endpoint is disabled if it keeps failing.
+- **`eventTypes`** - at least one of the types from `GET /v1/platform/webhooks/event-types`: `availability.changed` and the contact, membership, charge, booking and check-in types.
+- **`clubIds`** - optional. Limits the endpoint to the events of these gyms, each one of your organization's. Leave it out, or send `[]`, for every gym. See [Limit an endpoint to some gyms](#limit-an-endpoint-to-some-gyms).
+- **`description`** - optional, up to 500 characters.
+
+The response is `201` with the endpoint and its signing secret:
+
+```json
+{
+  "id": "6c0f6b0e-3c1d-4f43-9d2d-0f7a2a1f5b11",
+  "url": "https://hooks.example.com/1club/abc123",
+  "description": "Zap: new memberships",
+  "enabled": true,
+  "eventTypes": ["membership.created", "membership.cancelled"],
+  "clubIds": [8],
+  "signingSecretPrefix": "whsec_1a2b3c",
+  "disabledReason": null,
+  "createdByApiTokenId": "0b2d6f3e-5a11-4c76-8f0e-6d8a4d2c9e10",
+  "createdAt": "2026-12-01T09:30:00.000Z",
+  "updatedAt": "2026-12-01T09:30:00.000Z",
+  "signingSecret": "whsec_1a2b3c4d5e6f..."
+}
+```
+
+Store `signingSecret` now: it is shown **once**, in this response, and cannot be read
+again (use it to [verify the signature](#verify-the-signature) of every delivery).
+
+This call is the one exception to [Idempotency](/api-reference/channel-integration/idempotency):
+the response is never stored for replay, so the secret is never kept, and an
+`Idempotency-Key` cannot replay it. A retry after you got an answer creates a **second
+endpoint**. Do not retry a create that got an answer, and delete the extra endpoint if
+you did (`DELETE /v1/platform/webhooks/{id}`). A retry while the first request is still
+running, or just after it answered, or after the connection dropped before the answer,
+answers `409`, and so does a key that was already used for a different request. The key
+stays claimed for 24 hours when the connection dropped, so list your endpoints
+(`GET /v1/platform/webhooks`) to see whether the create landed, then subscribe again
+with a new key if it did not.
+
+An unknown event type, a club that is not your organization's, an address that is not
+`https`, or an address that is not allowed (see the `url` bullet above) answers `400`.
+Subscribing past the limit of 50 endpoints answers `400` with the code
+`WEBHOOK_ENDPOINT_LIMIT`.
+
+### Unsubscribe
+
+`DELETE /v1/platform/webhooks/{id}` deletes the endpoint, with its pending deliveries,
+and answers `204`. An id that is not one of this key's endpoints answers `404`.
+
+### Limit an endpoint to some gyms
+
+An organization with several gyms often wants an endpoint to hear about one of them.
+Set `clubIds` on the endpoint:
+
+- An event that names a gym (`data.clubId`: a membership, a charge, a booking, a check-in) is sent only if its gym is in the list.
+- An event that belongs to no gym, such as a contact or a tag, is always sent.
+- An `availability.changed` event follows the same rule through its `data.clubId`; when that is `null` it is always sent.
+- With no `clubIds`, or an empty list, the endpoint receives every gym's events.
+
+The admin can set `clubIds` too, when it creates or updates an endpoint over
+`/v1/admin/webhook-endpoints`.
 
 ## The `availability.changed` event
 
@@ -344,10 +472,11 @@ be what stops a double-booking.
 
 ### Reliability
 
-- **Respond within 10 seconds.** Any `2xx` marks the delivery successful. A non-`2xx`, a connection error, or a response slower than the **10-second** timeout counts as a failure. Do the minimum synchronously (verify, enqueue, ack) and re-pull availability or the changed record asynchronously.
+- **Respond within 10 seconds.** Any `2xx` marks the delivery successful. A non-`2xx`, a connection error, or a response slower than the **10-second** timeout counts as a failure. A redirect (`3xx`) is a failure too: 1club does not follow redirects, so give the final address when you subscribe. Do the minimum synchronously (verify, enqueue, ack) and re-pull availability or the changed record asynchronously.
 - **At-least-once.** You may receive the same `id` more than once. Deduplicate on `id` and make handling idempotent (re-reading availability or a record already is).
 - **Retries with backoff.** A failed delivery is retried up to **7 attempts total** - the first immediately, then after roughly 1m, 5m, 30m, 2h, 6h, and 24h (about **33 hours** end to end). Each attempt runs on the next tick of the 30-second dispatch worker, so it can arrive up to about half a minute after its scheduled time.
-- **Auto-disable.** After the 7th attempt fails, the endpoint is **disabled automatically** and the reason is shown under **Settings** > **Integrations** > **APIs & webhooks**. While an endpoint is disabled, new changes are not queued for it. Re-enable it (and rotate the secret if needed) once healthy, then catch up on everything that changed while it was down: availability from the change feed, contacts, memberships, charges, bookings and check-ins by re-reading them (see [Reconcile after downtime](#reconcile-after-downtime)).
+- **`410 Gone` ends it.** A receiver that answers `410` is saying it will never want these events again, so 1club does not retry. An endpoint made over the API with a key is **deleted at once**, with its pending deliveries. An endpoint made in the admin is **disabled** with the reason "The receiver answered 410 Gone", so you can switch it back on. Zapier answers `410` for the hook of a Zap that is off.
+- **Auto-disable.** After the 7th attempt fails, the endpoint is **disabled automatically** and the reason is shown under **Settings** > **Integrations** > **APIs & webhooks**. While an endpoint is disabled, new changes are not queued for it. An endpoint made over the API with a key stays disabled: the key cannot re-enable it, because the API has no update call. Delete it and subscribe again, or switch it back on in the admin. Re-enable it (and rotate the secret if needed) once healthy, then catch up on everything that changed while it was down: availability from the change feed, contacts, memberships, charges, bookings and check-ins by re-reading them (see [Reconcile after downtime](#reconcile-after-downtime)).
 - **Ordering is not guaranteed.** Use `sequence` if you need to order events: for availability it also detects gaps, and for record events it orders one record's events. Because every event is an invalidation you re-read for, exact order rarely matters.
 
 ## Reconcile after downtime
@@ -375,6 +504,8 @@ for about 33 hours, so a short outage loses nothing.
 ## Troubleshooting
 
 - **Deliveries stopped arriving.** The endpoint was likely auto-disabled after repeated failures - check **Settings** > **Integrations** > **APIs & webhooks** for the disable reason, fix your endpoint, re-enable it, then reconcile from your last `cursor` and re-read the records you keep.
-- **A record event never arrives.** Check that its type is ticked on the endpoint, and that the change touched a field the event covers (see [Event types](#event-types)). Changes made before you ticked the type are never sent.
+- **A record event never arrives.** Check that its type is ticked on the endpoint, and that the change touched a field the event covers (see [Event types](#event-types)). Changes made before you ticked the type are never sent. If the endpoint is limited to some gyms with `clubIds`, an event of another gym is not sent to it (see [Limit an endpoint to some gyms](#limit-an-endpoint-to-some-gyms)).
+- **An endpoint made over the API receives nothing.** Check that its key has not expired and still holds a webhooks scope and the read scope of each event (see [Manage webhooks over the API](#manage-webhooks-over-the-api)), and whether the endpoint was disabled after repeated failures: a key cannot re-enable it, so delete it and subscribe again, or switch it on in the admin.
+- **An endpoint made over the API is gone.** Either the API key that made it was revoked, which deletes its endpoints, or your receiver answered `410 Gone` (see [Reliability](#reliability)). Subscribe again with a key that is still active.
 - **Signature always fails.** You're almost certainly hashing a re-serialized body - verify against the exact bytes received (see the note above), and confirm you're using the current secret (rotating it invalidates the old one immediately).
 - **Correlate and dedupe on your side.** Log the `1Club-Event-Id` and `1Club-Delivery-Attempt` headers: the event id lets you dedupe, and the attempt number tells first deliveries apart from retries.

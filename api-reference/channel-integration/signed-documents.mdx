@@ -90,9 +90,9 @@ Rendering a PDF is heavier than a read, so it is limited to 30 downloads a minut
 
 ## Contracts accepted at checkout
 
-A gym that asks for a contract for each membership has the customer accept it at online checkout. The contract is written before the membership exists, and linked to the membership afterwards. So the `document.signed` event for it carries `membershipId: null`, and the link is not an event of its own.
+A gym that asks for a contract for each membership has the customer accept it at online checkout. The contract is written before the membership exists, and linked to the membership when it is created. 1club sends `document.signed` for it at that point, not before, so the event carries the membership and its gym and an endpoint limited to some gyms receives only its own gyms' contracts. A checkout that is abandoned, so that no membership is ever created, sends nothing.
 
-To get a membership's contract, subscribe to `membership.created`, and when it arrives list the signatures with `?membershipId=`:
+To fetch a membership's contract yourself, for example when you reconcile, list the signatures with `?membershipId=`:
 
 ```bash
 curl "https://api.1club.ai/v1/platform/signed-documents?membershipId=7412" \
@@ -103,8 +103,8 @@ curl "https://api.1club.ai/v1/platform/signed-documents?membershipId=7412" \
 
 | Event | Sent when |
 | --- | --- |
-| `document.signed` | A document is signed and counts, or staff approve a signature that was held. Not sent for a signature that is already lapsed. |
-| `document.withdrawn` | A customer withdraws a document they had accepted. |
+| `document.signed` | A document is signed and counts, staff approve a signature that was held, a checkout contract is linked to its new membership, or a lapsed signature starts counting again because a birthdate was corrected. Not sent for a signature that is already lapsed. |
+| `document.withdrawn` | A customer withdraws a document that counted. A signature that was held, lapsed or still waiting for its membership sends nothing. |
 
 The event carries `clubId`, the gym of the membership, so an endpoint limited to some gyms receives only the contracts of those gyms. A document signed once per person has no gym and always goes. A signature that lapses sends no event, because nothing is written when a date passes. If you need to know, read `status` on the signatures you keep, or list `status=lapsed`.
 

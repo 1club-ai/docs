@@ -307,8 +307,8 @@ app, the check-in desk, the door, imports, scheduled renewals and the platform A
 | `checkin.created` | A member is checked in. |
 | `checkin.updated` | The check-in's member, gym, booking, class, membership or entrance method changes. |
 | `checkin.deleted` | A check-in is undone. |
-| `document.signed` | A document is signed and counts, or staff approve a signature that was held. |
-| `document.withdrawn` | A member withdraws a document they had accepted. |
+| `document.signed` | A document is signed and counts, staff approve a signature that was held, a checkout contract is linked to its new membership, or a lapsed signature starts counting again because a birthdate was corrected. |
+| `document.withdrawn` | A member withdraws a document that counted. |
 
 A change sends one event. A record created already in a named status sends two: a
 sale paid at the till sends `charge.created`, then `charge.paid`, and a booking made
@@ -321,7 +321,7 @@ three players in one go sends one event. The apps seat a booking's players right
 the booking is made, so a booking made with players sends `booking.created`, then
 `booking.confirmed` if it is confirmed at once, then one `booking.updated` for all of them.
 
-A signature that waits for staff approval, because a form could not verify who signed it, sends nothing until it is approved. A signature that is already lapsed sends nothing, and one that lapses later, because it was a guardian's for a child who has since turned 18, sends nothing either: it is a date passing, not a change. Read `status` on the [signed document](/api-reference/channel-integration/signed-documents) to see it.
+A signature that waits for staff approval, because a form could not verify who signed it, sends nothing until it is approved. A checkout contract sends nothing until its membership claims it. A signature that is already lapsed sends nothing, and one that lapses later, because it was a guardian's for a child who has since turned 18, sends nothing either: it is a date passing, not a change. Read `status` on the [signed document](/api-reference/channel-integration/signed-documents) to see it.
 
 Some changes are left out on purpose:
 
@@ -388,7 +388,7 @@ A booking event looks the same, with the booking's ids:
 - **Charges** also carry `contactId`, `membershipId`, `bookingId`, `clubId`, `paymentStatus` and, when the status changed, `previousPaymentStatus` (`null` when the charge was created in that status).
 - **Bookings** also carry `contactId`, `clubId`, `areaId`, `classId`, `eventId`, `instructorId` and `status`, and on a change `changedFields` and, when the status changed, `previousStatus` (`null` when the booking was created in that status). A field the booking has no value for is `null`.
 - **Check-ins** also carry `contactId`, `clubId`, `bookingId`, `classId`, `membershipId` and `source`, the surface that recorded it (`admin`, `instructor`, `checkin_app`, `kiosk`, `portal`, `mobile`, `website`, `pos`, `api`, `assistant`, `system` or `door`, and `null` when unknown). An update also carries `changedFields`.
-- **Document events** (`document_signature`) carry `contactId`, `documentId`, `membershipId` and `clubId`: the person the document is about, the document, the membership a contract was signed for, and that membership's gym. `data.id` is the signature. Never the signature itself. A document signed once per person belongs to no membership and no gym, so both are `null`, and an event with no gym is always sent to every endpoint, whatever its gym filter. A contract accepted at online checkout is written before its membership exists, so its event also has `membershipId: null`; see [Signed documents](/api-reference/channel-integration/signed-documents#contracts-accepted-at-checkout).
+- **Document events** (`document_signature`) carry `contactId`, `documentId`, `membershipId` and `clubId`: the person the document is about, the document, the membership a contract was signed for, and that membership's gym. `data.id` is the signature. Never the signature itself. A document signed once per person belongs to no membership and no gym, so both are `null`, and an event with no gym is always sent to every endpoint, whatever its gym filter. A contract accepted at online checkout is sent when its membership is created, and so carries that membership and its gym; see [Signed documents](/api-reference/channel-integration/signed-documents#contracts-accepted-at-checkout).
 
 <Note>
   A partial refund leaves the charge partly paid, so it arrives as `charge.updated`

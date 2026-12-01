@@ -23,7 +23,7 @@ Nothing here is specific to one CRM. It is a thin trigger and a read, so your si
 | Past memberships, with the cancellation reason | `membership.cancelled`, and `membership.updated` for one that ends at the end of the period | [`GET /v1/platform/memberships?contactId=...`](/api-reference/channel-integration/memberships#list-memberships) with no `status`. Each carries `cancellation`, whose `reason` can be `null` when none was given. |
 | The discount codes used | `membership.created` | The membership's `promotions`, one entry for each, with the promotion's `code` and how many times it was redeemed. |
 | The join channel | `membership.created` | The membership's `source`: `website`, `app`, `portal`, `admin`, and so on. |
-| The signed membership agreement | `document.signed`, then `membership.created` for a contract accepted at checkout | [`GET /v1/platform/signed-documents/{id}`](/api-reference/channel-integration/signed-documents) for the record, `?membershipId=` to find a membership's contract, and `/pdf` for a copy. Needs `signed-documents:read`. |
+| The signed membership agreement | `document.signed` | [`GET /v1/platform/signed-documents/{id}`](/api-reference/channel-integration/signed-documents) for the record, `?membershipId=` to find a membership's contract, and `/pdf` for a copy. Needs `signed-documents:read`. |
 | Click ids and campaign tags | `contact.created`, then `membership.created` | [`GET /v1/platform/contacts/{id}/marketing-touches`](/api-reference/channel-integration/contacts#marketing-touches), oldest first. |
 
 ## What you can write
@@ -46,7 +46,7 @@ Nothing here is specific to one CRM. It is a thin trigger and a read, so your si
     Check the `1Club-Signature` header against the raw body, then answer `2xx` quickly. Store the event `id` so a retry does not run twice.
   </Step>
   <Step title="Read">
-    On `membership.created`, read the membership, then the contact's marketing touches, and list the signed documents with `?membershipId=` to get its contract: a contract accepted at checkout is written before the membership exists, so its `document.signed` event has no membership. On `document.signed`, read the signed document and, if you keep a copy, download its PDF.
+    On `membership.created`, read the membership, then the contact's marketing touches. On `document.signed`, read the signed document and, if you keep a copy, download its PDF.
   </Step>
   <Step title="Write">
     Update your record. Send a salesperson's note back with `POST /v1/platform/contact-notes`.
@@ -60,6 +60,13 @@ Nothing here is specific to one CRM. It is a thin trigger and a read, so your si
 </Note>
 
 A cancellation recorded for the end of the period keeps the membership `active` until then, so it arrives as `membership.updated` (with `cancelsAt` in `changedFields`), not as `membership.cancelled`. Read the membership's `cancellation` on either event.
+
+<Note>
+  A contract accepted at online checkout is written before its membership exists,
+  so `document.signed` for it is sent when the membership is created, and carries
+  the membership and its gym. To fetch a membership's contract yourself, list the
+  signed documents with `?membershipId=`.
+</Note>
 
 ## Staying correct
 

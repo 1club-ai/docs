@@ -105,7 +105,7 @@
               "automations:read": "View your automations - what starts each one, its steps and the messages it sends",
               "automations:write": "Create automations - what starts each one and the messages it sends. A new automation is off until you switch it on in 1club.",
               "webhooks:read": "View the webhook subscriptions an API key made, and which events can be subscribed to. An assistant connected over OAuth can see only the list of events.",
-              "webhooks:write": "Subscribe to events and delete subscriptions, for an integration such as Zapier: a signed notification is sent to an address you give each time something changes. Only an API key can do this, never an assistant connected over OAuth, and each event also needs read access to what it reports (contacts, memberships, transactions, bookings, check-ins or areas)."
+              "webhooks:write": "Subscribe to events and delete subscriptions, for an integration such as Zapier: a signed notification is sent to an address you give each time something changes. Only an API key can do this, never an assistant connected over OAuth, and each event also needs read access to what it reports (contacts, memberships, transactions, bookings, check-ins, signed documents or areas)."
             }
           }
         }
@@ -41522,7 +41522,7 @@
       "get": {
         "operationId": "getSignedDocumentPdf",
         "summary": "Download a signed document",
-        "description": "The Signed Copy of one signature as a PDF: the document as it was signed, with the signature, who signed and when, as the member's own download shows it. Only that signature, never the rest of the household's. That copy is what the customer receives and can download only for a signature that counts. One that was `withdrawn` or has `lapsed` is history: the record of what was signed, but not a signature that holds, so check `status`. One that is `awaiting_approval` has no copy yet and answers `409` with the code `SIGNATURE_AWAITING_APPROVAL`: it records that somebody signed, not who. The answer is the file, not JSON. Rate limited to 30 downloads a minute for the organization, across all its keys; only a download that was served counts. Requires `signed-documents:read`.\n",
+        "description": "The Signed Copy of one signature as a PDF: the document as it was signed, with the signature, who signed and when, as the member's own download shows it. Only that signature, never the rest of the household's. It is served for a signature whose `status` is `counted`, and also for one that is `withdrawn` or has `lapsed`: those are history, the record of what was signed but not a signature that holds, so check `status` before relying on the copy. Only a signature that is `awaiting_approval` answers `409` with the code `SIGNATURE_AWAITING_APPROVAL`, because it records that somebody signed, not who. The answer is the file, not JSON. Rate limited to 30 downloads a minute for the organization, across all its keys; only a download that was served counts. Requires `signed-documents:read`.\n",
         "tags": ["Signed documents"],
         "security": [
           {

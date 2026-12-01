@@ -233,6 +233,58 @@ Only members can be invited this way. Staff are invited in 1club.
 | `409` | `PHONE_NOT_VERIFIED_ON_ACCOUNT` | The contact has only a phone, and it is not the number verified on their existing 1club account. Add their email first. |
 | `429` | `INVITE_LIMIT_REACHED` | The organization's daily invitation limit is reached. Try again tomorrow. |
 
+## Marketing touches
+
+Requires the `contacts:read` scope. Lists where a customer came from: the tagged arrivals that led somewhere, such as a sign-up, a form, a booking, an order, a membership or an ad lead. They come oldest first, so the first one is the first touch.
+
+```bash
+curl "https://api.1club.ai/v1/platform/contacts/300/marketing-touches" \
+  -H "Authorization: Bearer 1club_sk_live_..."
+```
+
+Each touch has:
+
+- `at` and `kind` - when it happened and what it led to: `signup`, `form`, `contact_form`, `newsletter`, `booking`, `order`, `membership` or `lead_ad`.
+- `entityId` - the record it led to, read by `kind`: a booking, an order, a membership, a form submission or an ad lead. It is `null` when there is none.
+- `utmSource`, `utmMedium`, `utmCampaign`, `utmContent` and `utmTerm` - the campaign tags on the link.
+- `clickId` and `clickIdType` - the ad click id (`gclid`, `fbclid`, `ttclid`) and which ad platform it belongs to.
+- `landingPath` and `referrer` - the page the person landed on and the site they came from.
+- `ad` - for an ad lead, the `campaignName`, `adSetName` and `adName` as the ad platform reports them. It is `null` for any other arrival.
+
+The usual paging applies (`limit`, `offset`). A contact that is not in the gym is a `404`.
+
+<Note>
+  A sign-up's touch can be written just after the `contact.created` event is sent.
+  To attribute a sale, read the touches again when the contact's first
+  `membership.created` event arrives, rather than only when the contact is created.
+</Note>
+
+## Notes
+
+Requires the `contacts:read` scope to list and `contacts:write` to add. Notes are what the gym's team writes about a person: an injury, a preference, what was agreed on the phone. They are personal data and can hold health details.
+
+```bash
+curl "https://api.1club.ai/v1/platform/contact-notes?contactId=300" \
+  -H "Authorization: Bearer 1club_sk_live_..."
+```
+
+Query parameters: `contactId` (only this customer's notes), `search` (every word must appear, accents are ignored and word starts match), `limit` and `offset`. Notes come newest note date first. Each has `id`, `contactId`, `contactName`, `note`, `noteDate`, `createdAt`, `createdBy` and `updatedBy`. `createdBy` is the member of staff who wrote it, and `null` when nobody is recorded: older notes, imported notes, and every note an API key adds.
+
+### Add a note
+
+```bash
+curl -X POST "https://api.1club.ai/v1/platform/contact-notes" \
+  -H "Authorization: Bearer 1club_sk_live_..." \
+  -H "Content-Type: application/json" \
+  -d '{ "contactId": 300, "note": "Wants the annual plan from March", "noteDate": "2027-02-01T10:00:00Z" }'
+```
+
+- `contactId` (required) - the customer. An archived customer, or one that is not in the gym, is refused with `400`.
+- `note` (required) - the words of the note, up to 10,000 characters. Leading and trailing spaces are trimmed.
+- `noteDate` (optional) - the date the note is about, as an ISO 8601 date-time with its offset. It defaults to now.
+
+Answers `201` with the note as the list shows it. A note an API key adds has `createdBy: null`, as an imported note does, so it never reads as a colleague's. It shows on the customer's profile in 1club like any other note. The call accepts an `Idempotency-Key` header.
+
 ## Pipeline stages and contact sources
 
 Requires the `contacts:read` scope. These list the values `pipelineStageId` and `sourceId` refer to. Each returns `{ "data": [...] }` with no paging.
@@ -268,5 +320,6 @@ curl "https://api.1club.ai/v1/platform/pipeline-stages" \
 
 - **No hard deletes.** Archiving retires a contact and keeps their history. Restoring an archived contact is done in 1club.
 - **No merging.** If duplicates appear, they are resolved inside 1club.
+- **No editing or deleting a note.** You can add one. Changing or removing it is done in 1club.
 - **One-way sync.** 1club never pushes contact changes back to you.
 - **Archived contacts cannot be booked.** Archiving is how a gym retires a contact. An archived contact is hidden from search and rejected as the person a booking is for, or as a player on one.

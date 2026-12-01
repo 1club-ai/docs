@@ -1,6 +1,6 @@
 ---
 title: "Webhooks"
-description: "Get notified when availability, contacts, bookings, check-ins, memberships or charges change."
+description: "Get notified when availability, contacts, bookings, check-ins, memberships, charges or signed documents change."
 ---
 
 Webhooks push changes to your app in near real time. 1club sends a signed HTTP
@@ -10,7 +10,7 @@ made the change: your app, the gym's own tools, another partner, a job or an imp
 There are two kinds of webhook events:
 
 - **Availability** (`availability.changed`): a court's bookable availability changed. Use it to show a live calendar instead of discovering conflicts only when a booking is rejected.
-- **Records** (`contact.updated`, `membership.paused`, `charge.paid`, `booking.cancelled`, `checkin.created`, ...): a contact, membership, charge, booking or check-in was created, changed or deleted, a tag went on or off a contact, or a duplicate was merged. Use them to keep a CRM, an automation tool, a data warehouse or a billing system in step with the gym. See [Record events](#record-events).
+- **Records** (`contact.updated`, `membership.paused`, `charge.paid`, `booking.cancelled`, `checkin.created`, `document.signed`, ...): a contact, membership, charge, booking or check-in was created, changed or deleted, a tag went on or off a contact, a duplicate was merged, or a document was signed or withdrawn. Use them to keep a CRM, an automation tool, a data warehouse or a billing system in step with the gym. See [Record events](#record-events).
 
 For availability, webhooks are the low-latency signal and the [change feed](/api-reference/channel-integration/areas-and-availability#availability-change-feed)
 is the correctness backstop. Build for both (see [Staying in sync](/api-reference/channel-integration/overview#staying-in-sync)).
@@ -82,6 +82,7 @@ the same scope that reads that object:
 | `charge.*` | `transactions:read` |
 | `booking.*` | `bookings:read` |
 | `checkin.*` | `checkins:read` |
+| `document.*` | `signed-documents:read` |
 | `availability.changed` | `areas:read` |
 
 A key that lacks one is refused with `403` and the code `WEBHOOK_EVENT_SCOPE_MISSING`,
@@ -246,6 +247,7 @@ read the record itself with your API key:
 | `charge` | `GET /v1/platform/transactions/{id}`. Charges are called transactions in the API. | `transactions:read` |
 | `booking` | [`GET /v1/platform/bookings/{id}`](/api-reference/channel-integration/bookings#look-up-a-booking) | `bookings:read` |
 | `checkin` | [`GET /v1/platform/checkins/{id}`](/api-reference/channel-integration/checkins#get-a-check-in) | `checkins:read` |
+| `document_signature` | [`GET /v1/platform/signed-documents/{id}`](/api-reference/channel-integration/signed-documents#get-a-signed-document), and its PDF at `/pdf` | `signed-documents:read` |
 
 The other ids in `data` point at records you read the same way, with the scope that record needs:
 
@@ -305,6 +307,8 @@ app, the check-in desk, the door, imports, scheduled renewals and the platform A
 | `checkin.created` | A member is checked in. |
 | `checkin.updated` | The check-in's member, gym, booking, class, membership or entrance method changes. |
 | `checkin.deleted` | A check-in is undone. |
+| `document.signed` | A document is signed and counts, staff approve a signature that was held, a checkout contract is linked to its new membership, or a lapsed signature starts counting again because a birthdate was corrected. |
+| `document.withdrawn` | A member withdraws a document that counted. |
 
 A change sends one event. A record created already in a named status sends two: a
 sale paid at the till sends `charge.created`, then `charge.paid`, and a booking made
@@ -316,6 +320,10 @@ status, 1club sends `booking.updated` with `changedFields` set to `["players"]`.
 three players in one go sends one event. The apps seat a booking's players right after
 the booking is made, so a booking made with players sends `booking.created`, then
 `booking.confirmed` if it is confirmed at once, then one `booking.updated` for all of them.
+
+A signature that waits for staff approval, because a form could not verify who signed it, sends nothing until it is approved. A checkout contract sends nothing until its membership claims it, and one held for staff approval is claimed too, so approving it sends `document.signed` with its membership and gym. A signature that is already lapsed sends nothing, and one that lapses later, because it was a guardian's for a child who has since turned 18, sends nothing either: it is a date passing, not a change. Read `status` on the [signed document](/api-reference/channel-integration/signed-documents) to see it.
+
+`document.signed` can arrive more than once for one signature, in rare cases: a customer's birthdate is mistyped and then corrected, so the signature lapses and counts again, or a contract's membership is deleted and a new membership on the same plan claims it. Upsert by `data.id`, the signature, rather than treating each event as a new signing. `status` on the [signed document](/api-reference/channel-integration/signed-documents) says where it stands now.
 
 Some changes are left out on purpose:
 
@@ -375,13 +383,14 @@ A booking event looks the same, with the booking's ids:
 
 - **`id`** - unique per event, and the same on every endpoint the event goes to. Deduplicate on it.
 - **`sequence`** - orders the events of one record: a later change to the same record always has a higher `sequence`, whatever order retries deliver them in. It is not a change-feed cursor. Like availability's, it is an integer sent as a string.
-- **`data.object`** and **`data.id`** - the record: `contact`, `membership`, `charge`, `booking` or `checkin`, and its id.
+- **`data.object`** and **`data.id`** - the record: `contact`, `membership`, `charge`, `booking`, `checkin` or `document_signature`, and its id.
 - **`data.changedFields`** - on an update, the names of the fields that changed. Never their values.
 - **Contacts** carry `type` (`contact`, `member`, `staff`, `lead`, `lapsed`, `drop_in` or `archived`) on `contact.created`, `contact.updated`, `contact.suspended`, `contact.reinstated` and `contact.deleted`, and `previousType` when it changed, so you can tell a new lead from a new member without reading the contact. The created, updated, suspended and reinstated events also carry `pipelineStageId` and `sourceId`, and `previousPipelineStageId` when the stage changed. `contact.merged` carries only `mergedIntoId`, and the tag events carry only `tagId`.
 - **Memberships** also carry `contactId`, `planId`, `clubId`, `status` and, when the status changed, `previousStatus` (`null` when the membership was created in that status).
 - **Charges** also carry `contactId`, `membershipId`, `bookingId`, `clubId`, `paymentStatus` and, when the status changed, `previousPaymentStatus` (`null` when the charge was created in that status).
 - **Bookings** also carry `contactId`, `clubId`, `areaId`, `classId`, `eventId`, `instructorId` and `status`, and on a change `changedFields` and, when the status changed, `previousStatus` (`null` when the booking was created in that status). A field the booking has no value for is `null`.
 - **Check-ins** also carry `contactId`, `clubId`, `bookingId`, `classId`, `membershipId` and `source`, the surface that recorded it (`admin`, `instructor`, `checkin_app`, `kiosk`, `portal`, `mobile`, `website`, `pos`, `api`, `assistant`, `system` or `door`, and `null` when unknown). An update also carries `changedFields`.
+- **Document events** (`document_signature`) carry `contactId`, `documentId`, `membershipId` and `clubId`: the person the document is about, the document, the membership a contract was signed for, and that membership's gym. `data.id` is the signature. Never the signature itself. A document signed once per person belongs to no membership and no gym, so both are `null`, and an event with no gym is always sent to every endpoint, whatever its gym filter. A contract accepted at online checkout is sent when its membership is created, and so carries that membership and its gym; see [Signed documents](/api-reference/channel-integration/signed-documents#contracts-accepted-at-checkout).
 
 <Note>
   A partial refund leaves the charge partly paid, so it arrives as `charge.updated`

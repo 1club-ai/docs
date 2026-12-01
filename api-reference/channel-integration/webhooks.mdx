@@ -321,7 +321,9 @@ three players in one go sends one event. The apps seat a booking's players right
 the booking is made, so a booking made with players sends `booking.created`, then
 `booking.confirmed` if it is confirmed at once, then one `booking.updated` for all of them.
 
-A signature that waits for staff approval, because a form could not verify who signed it, sends nothing until it is approved. A checkout contract sends nothing until its membership claims it. A signature that is already lapsed sends nothing, and one that lapses later, because it was a guardian's for a child who has since turned 18, sends nothing either: it is a date passing, not a change. Read `status` on the [signed document](/api-reference/channel-integration/signed-documents) to see it.
+A signature that waits for staff approval, because a form could not verify who signed it, sends nothing until it is approved. A checkout contract sends nothing until its membership claims it, and one held for staff approval is claimed too, so approving it sends `document.signed` with its membership and gym. A signature that is already lapsed sends nothing, and one that lapses later, because it was a guardian's for a child who has since turned 18, sends nothing either: it is a date passing, not a change. Read `status` on the [signed document](/api-reference/channel-integration/signed-documents) to see it.
+
+`document.signed` can arrive more than once for one signature, in rare cases: a customer's birthdate is mistyped and then corrected, so the signature lapses and counts again, or a contract's membership is deleted and a new membership on the same plan claims it. Upsert by `data.id`, the signature, rather than treating each event as a new signing. `status` on the [signed document](/api-reference/channel-integration/signed-documents) says where it stands now.
 
 Some changes are left out on purpose:
 

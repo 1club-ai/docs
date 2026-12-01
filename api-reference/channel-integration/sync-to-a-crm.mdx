@@ -70,7 +70,7 @@ A cancellation recorded for the end of the period keeps the membership `active` 
 
 ## Staying correct
 
-Webhooks are delivered at least once and can arrive in any order. Deduplicate on the event `id`, and order one record's events by `sequence`. Events are recorded only while an endpoint subscribes to the type, so after downtime longer than the retry window, list the memberships and signed documents you keep to catch up. See [Delivery, retries, and idempotency](/api-reference/channel-integration/webhooks#delivery-timing).
+Webhooks are delivered at least once and can arrive in any order. Deduplicate on the event `id`, and order one record's events by `sequence`. `document.signed` can also arrive more than once for the same signature in rare cases, such as a birthdate that was mistyped and then corrected, so upsert the signed document by `data.id` instead of adding a row for each event. Events are recorded only while an endpoint subscribes to the type, so after downtime longer than the retry window, list the memberships and signed documents you keep to catch up. See [Delivery, retries, and idempotency](/api-reference/channel-integration/webhooks#delivery-timing).
 
 ## What stays out of this API
 

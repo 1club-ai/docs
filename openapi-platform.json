@@ -48,6 +48,7 @@
               "transactions:read": "View transactions, who owes you and for how long, the sales behind your tax report and your chart of accounts",
               "transactions:write": "Record revenue collected outside 1club, such as a marketplace payout for your bookings, and refunds of it. Nothing is charged to anyone.",
               "transactions:delete": "Void unpaid charges so they are no longer owed, and delete ones raised by mistake. A never-paid pass whose last charge goes is cancelled with it. Paid charges cannot be voided or deleted, and an API key reaches only the charges of bookings it made.",
+              "payments:read": "View payments - who paid, how much, when, with which payment method and to which company - the charges each one paid, and what was refunded",
               "payments:write": "Record a payment against what a member owes, with one of your own payment methods such as cash or a bank transfer, and charge a member's saved card for a charge. An API key reaches only the charges of bookings it made.",
               "invoices:read": "View your invoices - who they were issued to, their amounts and status - and how much was invoiced over a period",
               "areas:read": "View areas, area types, blocks and availability",
@@ -19493,6 +19494,196 @@
           }
         }
       },
+      "PlatformPayment": {
+        "type": "object",
+        "description": "Money that came in against charges. A charge (a transaction) is what a member owes; a payment is what they paid, when, with which payment method and to which company. One payment can pay several charges, and one charge can be paid by several payments.",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string",
+            "enum": ["pending", "processing", "succeeded", "failed", "refunded", "partially_refunded", "cancelled"]
+          },
+          "amount": {
+            "type": "number",
+            "description": "What was paid. A refunded payment keeps its full amount; what went back is in `refunds`."
+          },
+          "currency": {
+            "type": "string"
+          },
+          "paymentDate": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "When the money was taken; null for a payment whose money was not taken (pending, processing, failed or cancelled)"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "contact": {
+            "type": "object",
+            "nullable": true,
+            "description": "Who paid",
+            "properties": {
+              "id": {
+                "type": "integer"
+              },
+              "name": {
+                "type": "string",
+                "nullable": true
+              }
+            }
+          },
+          "paymentMethod": {
+            "type": "object",
+            "description": "How it was paid: an online card, the Wallet, or one of the payment methods staff record by hand, such as cash or a bank transfer",
+            "properties": {
+              "id": {
+                "type": "integer"
+              },
+              "name": {
+                "type": "string"
+              },
+              "code": {
+                "type": "string"
+              },
+              "channel": {
+                "type": "string",
+                "enum": ["stripe", "manual", "wallet", "mypos", "datecspay", "hype"]
+              }
+            }
+          },
+          "source": {
+            "type": "string",
+            "nullable": true,
+            "enum": ["admin_portal", "member_portal", "public_marketplace", "kiosk", "system", "webhook", "api", null],
+            "description": "Where the payment was taken"
+          },
+          "providerMode": {
+            "type": "string",
+            "nullable": true,
+            "enum": ["test", "live", null],
+            "description": "`test`: taken in a payment provider's test mode, so no money moved. Leave these out when adding up what came in."
+          },
+          "reference": {
+            "type": "string",
+            "nullable": true,
+            "description": "What to find the payment by where the money is held: the reference it was recorded with (such as a bank transfer's) or a partner reported, else the payment provider's own id: myPOS's transaction reference or order id, DatecsPay's or the card reader's RRN, or Stripe's charge (`ch_…`) or, before one exists, PaymentIntent (`pi_…`). `paymentMethod.channel` says which provider it belongs to."
+          },
+          "billingEntityId": {
+            "type": "integer",
+            "description": "The company that sold it and received the money"
+          },
+          "clubId": {
+            "type": "integer",
+            "nullable": true
+          },
+          "invoiceId": {
+            "type": "integer",
+            "nullable": true,
+            "description": "The invoice it was taken against, if any"
+          },
+          "charges": {
+            "type": "array",
+            "description": "The charges it paid, with how much of the payment went to each",
+            "items": {
+              "type": "object",
+              "properties": {
+                "transactionId": {
+                  "type": "integer"
+                },
+                "amount": {
+                  "type": "number"
+                }
+              }
+            }
+          },
+          "refunds": {
+            "type": "array",
+            "description": "What was given back from it: succeeded refunds, and card refunds still pending with the provider",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer"
+                },
+                "amount": {
+                  "type": "number"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": ["pending", "succeeded"]
+                },
+                "destination": {
+                  "type": "string",
+                  "enum": ["stripe", "wallet", "cash", "manual"],
+                  "description": "Where the money went back to: the card (`stripe`), the Wallet, cash, or another way recorded by hand"
+                },
+                "transactionId": {
+                  "type": "integer",
+                  "nullable": true,
+                  "description": "The charge the refund was for"
+                },
+                "createdAt": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
+            }
+          },
+          "refundedAmount": {
+            "type": "number",
+            "description": "The succeeded refunds, added up"
+          }
+        }
+      },
+      "PlatformPaymentPage": {
+        "allOf": [
+          {
+            "type": "object",
+            "properties": {
+              "data": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/PlatformPayment"
+                }
+              },
+              "total": {
+                "type": "integer",
+                "description": "Total payments matching the filters, ignoring pagination"
+              },
+              "limit": {
+                "type": "integer"
+              },
+              "offset": {
+                "type": "integer"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "properties": {
+              "timezone": {
+                "type": "string",
+                "description": "The organization's clock the days are read on"
+              },
+              "startDate": {
+                "type": "string",
+                "format": "date",
+                "nullable": true,
+                "description": "Null when the list is narrowed to one record and no days were given"
+              },
+              "endDate": {
+                "type": "string",
+                "format": "date",
+                "nullable": true
+              }
+            }
+          }
+        ]
+      },
       "PlatformBrandBook": {
         "type": "object",
         "properties": {
@@ -35102,6 +35293,204 @@
                 }
               }
             }
+          },
+          "429": {
+            "$ref": "#/components/responses/PlatformRateLimited"
+          }
+        }
+      }
+    },
+    "/v1/platform/payments": {
+      "get": {
+        "operationId": "listPayments",
+        "summary": "List payments",
+        "description": "Lists the money that came in, most recently created first: who paid, how much, when, with which payment method and to which company, the charges each payment paid, and what was refunded from it. A transaction (charge) is what a member owes; a payment is what they paid, and one can pay several charges. A payment with `providerMode: test` was taken in a payment provider's test mode: no money moved.\n\nDays are whole calendar days on the organization's clock, both included, at most 93. A payment is filed on the day it was taken, or the day it was started for one that never succeeded. With no days given the list is today, unless it is narrowed to one contact, transaction, booking, membership or invoice: then it is every payment of that record.\n\nRead-only. Taking money is `POST /transactions/{id}/record-payment` and `POST /transactions/{id}/charge-saved-card`, which need `payments:write`.\n",
+        "tags": ["Payments"],
+        "security": [
+          {
+            "customerApiAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "startDate",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "First day, inclusive. Defaults to endDate, or today."
+          },
+          {
+            "in": "query",
+            "name": "endDate",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Last day, inclusive. Defaults to startDate."
+          },
+          {
+            "in": "query",
+            "name": "contactId",
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Only payments made by this contact"
+          },
+          {
+            "in": "query",
+            "name": "transactionId",
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Only payments that paid this transaction"
+          },
+          {
+            "in": "query",
+            "name": "bookingId",
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Only payments that paid this booking's charges"
+          },
+          {
+            "in": "query",
+            "name": "membershipId",
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Only payments that paid this membership's charges"
+          },
+          {
+            "in": "query",
+            "name": "invoiceId",
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Only payments taken against this invoice"
+          },
+          {
+            "in": "query",
+            "name": "clubId",
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Only payments for this club's charges"
+          },
+          {
+            "in": "query",
+            "name": "billingEntityId",
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Only payments received by this company"
+          },
+          {
+            "in": "query",
+            "name": "paymentMethodDefinitionId",
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Only payments made with this payment method"
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string",
+              "enum": ["pending", "processing", "succeeded", "failed", "refunded", "partially_refunded", "cancelled"]
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page of payments",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformPaymentPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/PlatformBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/PlatformUnauthorized"
+          },
+          "403": {
+            "description": "Missing `payments:read` scope"
+          },
+          "429": {
+            "$ref": "#/components/responses/PlatformRateLimited"
+          }
+        }
+      }
+    },
+    "/v1/platform/payments/{id}": {
+      "get": {
+        "operationId": "getPayment",
+        "summary": "Get a payment",
+        "description": "One payment, with the charges it paid and what was refunded from it.",
+        "tags": ["Payments"],
+        "security": [
+          {
+            "customerApiAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Payment",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformPayment"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/PlatformBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/PlatformUnauthorized"
+          },
+          "403": {
+            "description": "Missing `payments:read` scope"
+          },
+          "404": {
+            "$ref": "#/components/responses/PlatformNotFound"
           },
           "429": {
             "$ref": "#/components/responses/PlatformRateLimited"

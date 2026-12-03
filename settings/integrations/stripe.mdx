@@ -1,10 +1,16 @@
 ---
 title: Stripe
-description: Accept card and digital wallet payments through Stripe, starting in a test sandbox and going live with your own Stripe Connect account
+description: Accept card and digital wallet payments through Stripe by connecting the Stripe account you already have, on every plan, or by letting 1club open one for you on a paid plan
 keywords:
   [
     stripe,
+    connect your own stripe account,
+    existing stripe account,
+    stripe oauth,
+    stripe standard account,
+    platform fee,
     stripe connect,
+    free plan,
     test mode,
     live mode,
     payments,
@@ -22,10 +28,12 @@ keywords:
 
 Stripe powers card and digital wallet payments across 1club: member checkout in the portal, the member app, and the kiosk, admin-initiated charges, payment links, automatic membership renewals, and card readers at the front desk. An owner or admin sets it up once, and members pay through it wherever they check out.
 
+You can take payments with Stripe in two ways. Connect the Stripe account your gym already has, which works on every plan including Free and the free trial. Or let 1club open a Stripe account for you, which needs a paid plan.
+
 <Note>
   If your organization trades through more than one company, each company
   connects its own Stripe account. Pick the company under **Billing entity** at
-  the top of the Stripe page before you activate, go live, or deactivate. The
+  the top of the Stripe page before you connect, go live, or deactivate. The
   line under the picker reminds you that payments for that company's gyms settle
   to the account you are setting up. The picker only appears when you have more
   than one billing entity. See [Billing entities](/settings/billing-entities).
@@ -33,42 +41,82 @@ Stripe powers card and digital wallet payments across 1club: member checkout in 
 
 ## When to use it
 
-Stripe lets you rehearse payments in a sandbox, then take real money through your own Stripe account. You start in **test mode** against the 1club sandbox, then turn on **Live mode** to onboard your own Stripe Connect account. Payment status flows back to 1club automatically through webhooks, with no webhook setup on your side.
+Which way to choose depends on whether your gym already has Stripe:
+
+- **You already have a Stripe account** - connect it. Members pay at the same 1club checkout and the money goes straight into your own account. You keep running payouts, disputes, and payment methods in your own Stripe Dashboard. This works on every plan.
+- **You are new to Stripe** - let 1club open a Stripe account for you. You start with test payments in a sandbox and go live when you are ready. This needs a paid plan.
 
 Typical uses:
 
-- **Validating checkout before going live** - book a couple of areas in the portal with Stripe test cards, check the checkout, receipt, and booking confirmation, then turn on **Live mode** and complete onboarding.
+- **Taking card payments from day one on Free** - a gym that already uses Stripe for its door sales connects that account, and members can pay online without upgrading.
+- **Validating checkout before going live** - book a couple of areas in the portal with Stripe test cards, check the checkout, receipt, and booking confirmation, then turn on **Live mode**.
 - **Memberships and drop-ins** - members pay recurring dues at checkout and drop-in visitors pay per session, while you watch the **Payouts** capability to confirm money is landing in your bank account.
 - **Two companies, two payouts** - a group runs its gyms through two companies, and each company connects its own Stripe account so its sales pay out to its own bank account.
 
+## How the two ways compare
+
+| | **Connect your Stripe account** | **Set up Stripe with 1club** |
+| --- | --- | --- |
+| Whose account | Your own existing Stripe account | A Stripe account 1club opens for your business |
+| Plan needed | Every plan, Free and the free trial included | A paid plan. A trial on a real subscription counts as paid |
+| Where you manage it | Your own Stripe Dashboard | 1club's onboarding, plus **View dashboard** |
+| Stripe fees | Stripe charges them to you directly | Included in the price on the **Pricing** card |
+| 1club fee | A share of each live payment made through 1club: 1% on the Free plan, 0.3% on paid plans and during the free trial | The price on the **Pricing** card |
+| Going live | On any plan, once Stripe says the account can take card payments with nothing due | On a paid plan |
+
 ## Before you start
 
-- Stripe is a **paid-plan** integration. On the Free plan and during the free trial, **Activate** is greyed out until you upgrade.
-- Configuring Stripe requires the **settings.manage.organization** permission.
+- Configuring Stripe requires the **settings.update.extended** permission. Deactivating it requires **settings.delete.extended**.
 - You don't need a Stripe account to try test mode. 1club ships a sandbox you can use immediately.
-- To go live you need a Stripe account (you can create one during onboarding) with the business details, bank account, and identity documents Stripe requires for your country.
-- 1club opens your Stripe account under your business details, so fill them in first: your organization's email, phone number, and website under **Settings** > **Organization** > **Details**, and the company's legal name and registered address under [Billing entities](/settings/billing-entities). Until they are complete, a warning names what is missing and **Live mode** stays greyed out.
+- To connect your own account, you need a live Stripe account that you sign in to yourself. Add your company's registered address under [Billing entities](/settings/billing-entities) first, because the account must be in the same country as that address.
+- To let 1club open an account for you, you need a paid plan, plus the business details, bank account, and identity documents Stripe requires for your country.
+- 1club opens that account under your business details, so fill them in first: your organization's email, phone number, and website under **Settings** > **Organization** > **Details**, and the company's legal name and registered address under [Billing entities](/settings/billing-entities). Until they are complete, a warning names what is missing and **Live mode** stays greyed out.
 - Each company takes online card payments through one provider. If [myPOS](/settings/integrations/mypos) or [DatecsPay](/settings/integrations/datecspay) already takes them, Stripe can still run your card readers (see [Use Stripe for](#use-stripe-for)).
 
-## Activate Stripe (test mode)
+## Connect your own Stripe account
 
-Activating Stripe puts you straight into test mode against the 1club sandbox. No Stripe account is created yet.
+1. Go to **Settings** > **Integrations**. Under **Payments**, click **Activate** next to Stripe, or **Configure** if Stripe is already listed. 1club opens the Stripe page.
+2. Pick the company under **Billing entity**, if you have more than one.
+3. Click **Connect your Stripe account**. The button says "Use the Stripe account your business already has."
+4. 1club takes you to Stripe's website in the same tab. Sign in to your Stripe account, choose the account to connect if you have several, and approve access for 1club.
+5. Stripe sends you back to the Stripe page in 1club, and a notice tells you the result. On success it reads "Your Stripe account is connected." If you were in test mode, it adds "Turn on live mode when you're ready to take payments."
 
-1. Go to **Settings** > **Integrations**.
-2. Under **Payments**, click **Activate** next to Stripe. 1club opens the Stripe page.
-3. The **Stripe status** card shows **Active** and says test payments use the 1club sandbox. No real cards are charged.
-4. Run a checkout in the member portal or kiosk using Stripe's [test card numbers](https://stripe.com/docs/testing) to confirm the flow end to end.
+Approve the connection in the same browser you started it from, and do it soon after you click. The link expires, and if it does, start again from the Stripe page.
 
-When you activate Stripe, **Online** is ticked unless another provider already takes the company's online card payments, and **Terminal** is unticked. Change either under [Use Stripe for](#use-stripe-for).
+Your **Stripe status** card then shows **Your own Stripe account: acct\_...**. Payments still run in the 1club sandbox until you go live, so you can rehearse checkout first.
 
-**Activate** on the Integrations list sets up Stripe for your default company. To activate it for another company, open the Stripe page, pick the company under **Billing entity**, and click **Activate** in the **Stripe status** card.
+To be connected, the account must meet these conditions:
 
-## Go live (Stripe Connect onboarding)
+- **A live account.** A test account is refused. Connect your live Stripe account instead.
+- **An account you sign in to yourself.** Stripe calls this a Standard account. An account that someone else manages for you can't be connected.
+- **The same country as your registered address.** The company's address is set under [Billing entities](/settings/billing-entities).
+- **Not in use by another business on 1club.**
 
-Real payments require your own Stripe Connect account. The **Live mode** toggle drives the whole transition:
+### Go live with your own account
+
+1. Make sure the **Account capabilities** show **Charges** as **Active** and **Setup** as **Completed**. If Stripe still needs something, finish it in your Stripe Dashboard with **Open Stripe Dashboard**. 1club has no onboarding form for your own account.
+2. Turn **Live mode** on. A banner says "Live mode is on. Real charges will be processed."
+
+Your own account goes live on any plan, as soon as Stripe says it can take card payments and nothing is due. If it isn't ready yet, you see "Finish setting up your account in your Stripe Dashboard before turning on live mode."
+
+## Set up Stripe with 1club (paid plans)
+
+On a paid plan, **Set up Stripe with 1club** opens a Stripe account for your business. The button says "1club opens a Stripe account for your business. Start with test payments." On Free and during the self-serve free trial the button is greyed out. It shows "Available on paid plans" and an **Upgrade** link. A trial on a real subscription counts as a paid plan.
+
+1. Go to **Settings** > **Integrations** and click **Activate** next to Stripe. 1club opens the Stripe page.
+2. Pick the company under **Billing entity**, if you have more than one.
+3. Click **Set up Stripe with 1club**. You go straight into test mode against the 1club sandbox. No Stripe account is created yet.
+4. The **Stripe status** card shows **Active** and says test payments use the 1club sandbox. No real cards are charged.
+5. Run a checkout in the member portal or kiosk using Stripe's [test card numbers](https://stripe.com/docs/testing) to confirm the flow end to end.
+
+When you set up Stripe, **Online** is ticked unless another provider already takes the company's online card payments, and **Terminal** is unticked. Change either under [Use Stripe for](#use-stripe-for).
+
+### Go live with a 1club-opened account
+
+Real payments on this kind of account require a Stripe account of its own. The **Live mode** toggle drives the whole transition:
 
 1. Turn the **Live mode** toggle on.
-2. If you have no Stripe account yet, 1club creates a Stripe Connect (Express) account and opens Stripe's onboarding in a new tab. You stay in test mode until onboarding is complete.
+2. If you have no Stripe account yet, 1club creates one and opens Stripe's onboarding in a new tab. You stay in test mode until onboarding is complete.
 3. Complete Stripe's onboarding form: business details, representative, bank account, and any identity documents Stripe asks for.
 4. Return to 1club. The page refreshes your account status automatically after a couple of seconds.
 5. Once Stripe reports that card payments are active and nothing blocking is due, turn **Live mode** on again. This time it switches, and real charges start processing.
@@ -76,10 +124,10 @@ Real payments require your own Stripe Connect account. The **Live mode** toggle 
 If you close the onboarding tab early, click **Complete setup** in the **Stripe status** card to reopen the same flow. Until you have a Stripe account, the page reminds you that turning on live mode is how you set one up.
 
 <Note>
-  Stripe Connect accounts always live on the live side of Stripe. Test mode only
-  changes which Stripe keys process your payments (the platform sandbox), not
-  which account exists. That is why you can activate Stripe and take test
-  payments long before you create a Connect account.
+  Stripe accounts always live on the live side of Stripe. Test mode only changes
+  which Stripe keys process your payments (the platform sandbox), not which
+  account exists. That is why you can start with test payments long before an
+  account exists.
 </Note>
 
 ## Use Stripe for
@@ -97,33 +145,40 @@ With **Online** off and no other online card provider, members can't pay by card
 
 The **Live mode** toggle on the Stripe page controls where payments go:
 
-- **Test mode (off)** uses the 1club sandbox on the platform's Stripe account. Real cards are not charged. Use Stripe's test card numbers to simulate payments. No Connect account is required.
-- **Live mode (on)** uses your own Stripe Connect account. Customers are charged for real and payouts go to your bank account.
+- **Test mode (off)** uses the 1club sandbox on the platform's Stripe account. Real cards are not charged. Use Stripe's test card numbers to simulate payments.
+- **Live mode (on)** uses your Stripe account, your own or the one 1club opened. Customers are charged for real and payouts go to your bank account.
 
 A banner at the bottom of the page always says which mode you are in.
 
-If your Stripe account still needs information, turning on live mode is refused with "Complete Stripe onboarding before enabling live mode." and a **Complete setup** button. Switching back to test mode is always allowed.
+If your Stripe account still needs information, turning on live mode is refused and a notice says what to do. For an account 1club opened it reads "Complete Stripe onboarding before enabling live mode." with a **Complete setup** button. For your own account it points you to your Stripe Dashboard. Switching back to test mode is always allowed.
 
 Saved cards belong to the Stripe account they were saved on. After you switch modes, cards saved in the other mode can't be charged until you switch back.
 
 <Warning>
-  Live mode is restricted to organizations on a paid plan. If your plan doesn't
-  allow live payments, switching to live mode fails. Upgrade to a paid plan, or
-  contact support, to accept live payments.
+  Live mode on an account 1club opened needs a paid plan. If you are on Free or
+  the free trial, **Live mode** is shown off with "Available on paid plans" and
+  an **Upgrade** link. Your own Stripe account is not affected: it goes live on
+  every plan.
 </Warning>
+
+### If you move down from a paid plan
+
+If your organization had a 1club-opened account on a paid plan and then drops to Free or the free trial, that account keeps taking payments, and **Complete setup** still works. The only thing that changes is that you can't turn **Live mode** on again after switching it off until you are on a paid plan. The same applies when it is already in test mode.
 
 ## Stripe status
 
 The **Stripe status** card at the top of the page shows a status chip:
 
-- **Not activated** - Stripe isn't set up for this company. Click **Activate**.
+- **Not activated** - Stripe isn't set up for this company. Choose **Connect your Stripe account** or **Set up Stripe with 1club**.
 - **Active** - you are taking payments, either in test mode with the sandbox or through a Stripe account that is fully set up.
-- **Pending** or **Restricted** - you have a Stripe account, but Stripe still needs information or has limited it. Click **Complete setup**.
+- **Pending** or **Restricted** - you have a Stripe account, but Stripe still needs information or has limited it. For an account 1club opened, click **Complete setup**. For your own account, click **Open Stripe Dashboard** and finish what Stripe asks for there.
+- **Disconnected** - your own Stripe account removed 1club's access in Stripe. See [If you remove 1club's access in Stripe](#if-you-remove-1clubs-access-in-stripe).
 
-Once you have a Stripe account, the card also shows your **Account ID: acct\_...** and these buttons:
+Once you have a Stripe account, the card also shows its ID: **Account ID: acct\_...** for an account 1club opened, or **Your own Stripe account: acct\_...** for yours. These buttons appear:
 
-- **Complete setup** - reopens Stripe's onboarding. Shown until the account status is **Active**.
-- **View dashboard** - opens the Stripe Dashboard in a new tab.
+- **Complete setup** - for an account 1club opened. Reopens Stripe's onboarding. Shown until the account status is **Active**.
+- **View dashboard** - for an account 1club opened. Opens the Stripe Dashboard in a new tab.
+- **Open Stripe Dashboard** - for your own account. Opens your Stripe Dashboard in a new tab, where you manage the account.
 - **Refresh status** - pulls the latest account status from Stripe right away. The page also re-reads it every 30 seconds while it is open.
 
 ### Account capabilities
@@ -132,7 +187,7 @@ Once you have a Stripe account, the card lists what Stripe allows the account to
 
 - **Charges** - whether Stripe will accept card payments on this account.
 - **Payouts** - whether Stripe will send money from your Stripe balance to your bank.
-- **Transfers** - whether the account can receive the money 1club passes on to it from your sales.
+- **Transfers** - whether the account can receive the money 1club passes on to it from your sales. Shown for an account 1club opened only.
 - **Setup** - **Completed** when Stripe needs nothing more from you, including documents it will only ask for later. Otherwise **Incomplete**.
 
 Below them, **Other capabilities** lists everything else Stripe has turned on or requested for your account, such as extra payment methods, grouped by status.
@@ -141,17 +196,33 @@ Below them, **Other capabilities** lists everything else Stripe has turned on or
 
 If Stripe still needs information before you can take payments, a **Setup progress** card appears below the status card:
 
-- A warning says Stripe needs more information and asks you to select **Complete setup**.
+- A warning says what is needed. For an account 1club opened, it asks you to select **Complete setup**. For your own account, it says "This Stripe account can't take payments yet. Finish what Stripe asks for in your Stripe Dashboard.", or "Stripe needs more information about your business. Add it in your Stripe Dashboard." when card payments already work.
 - A progress bar tracks the two money capabilities, **Charges** and **Payouts**, with a caption such as "1 of 2 capabilities enabled".
 - If Stripe has disabled the account, a **Disabled reason** line says why.
 - **Currently due** lists items that block payments until you submit them.
 - **Pending verification** lists documents you have already submitted that Stripe is still reviewing.
 
-Once the account can take payments but Stripe will still want more documents later, a separate **Pending verification** card appears instead. It says payments work but Stripe will ask for more documents, lists them, and has a **Complete verification** button that reopens onboarding.
+Once the account can take payments but Stripe will still want more documents later, a separate **Pending verification** card appears instead. It says payments work but Stripe will ask for more documents, and lists them. For an account 1club opened it has a **Complete verification** button that reopens onboarding. For your own account it has **Open Stripe Dashboard**.
+
+## If you remove 1club's access in Stripe
+
+Your own Stripe account stays yours. If you remove 1club's access from your Stripe Dashboard, or Stripe ends it, the status chip changes to **Disconnected** and a red notice says "Your Stripe account was disconnected from 1club in Stripe, so it can't take card payments here. Until you connect it again, refund earlier card payments in your Stripe Dashboard."
+
+While it is disconnected, **Live mode** can't be turned on and **Refresh status** isn't offered. To connect it again:
+
+1. Click **Deactivate** at the top of the page and confirm.
+2. Click **Connect your Stripe account** and approve access on Stripe again.
+
+Connect the same account. A company that has already taken payments through one Stripe account on 1club can't switch to a different one by itself. See [Troubleshooting](#troubleshooting). If connecting isn't available right now, the notice shows **Email support** instead. Contact support before you deactivate.
 
 ## Pricing
 
 A **Pricing** card beside the settings shows what Stripe card payments cost through 1club, for the online and in-person payments you use it for. In test mode it is titled **Live mode pricing**, showing what you will pay once you go live. Fees can change and vary by payment method and country.
+
+- **On your own account**, the card reads "Stripe's fees + 0.3%" on a paid plan or during the free trial, and "Stripe's fees + 1%" on the Free plan. Stripe charges you its fees directly. 1club adds that share of each successful live payment made through 1club. The rate follows your plan from the next payment, so upgrading lowers it straight away. If 1club has agreed a different rate with your business, that rate applies instead; the card always shows the rate that applies to you. 1club's fee isn't returned when a payment is refunded.
+- **On an account 1club opens**, the card shows the card rate that applies to you, with no separate fee for payouts, refunds, or chargebacks.
+
+Before you connect anything, the card shows both ways under the name of each button.
 
 ## Payment terminals
 
@@ -164,41 +235,75 @@ When Stripe takes a company's online card payments, its auto-renewing membership
 ## Deactivate
 
 1. Pick the company under **Billing entity**, if you have more than one.
-2. Click **Deactivate** at the top of the Stripe page.
-3. Confirm in the **Deactivate Stripe?** dialog. It says Stripe stops working and its settings are deleted. With more than one billing entity, it also says the change applies to the selected company only, and your other companies stay connected.
+2. Click **Deactivate** at the top of the Stripe page. It requires the **settings.delete.extended** permission.
+3. Confirm in the **Deactivate Stripe?** dialog. With more than one billing entity, it also says the change applies to the selected company only, and your other companies stay connected.
 
 You stay on the Stripe page afterwards. If 1club can't deactivate Stripe, the reason shows in the dialog.
 
-Deactivating stops 1club from creating new charges on that Stripe account. Your Stripe account itself is not closed. Existing payments and payouts are unaffected on Stripe's side, so manage refunds and disputes from the Stripe Dashboard. If you activate Stripe again later, you start over in test mode, and going live runs Stripe onboarding again.
+What happens next depends on the kind of account:
+
+- **Your own account** - 1club asks Stripe to end its access, so it loses access to your account. The dialog says "1club loses access to your Stripe account, and refunds of earlier card payments are then made in your Stripe Dashboard. You can connect the same account again later." Your Stripe account is not closed. Existing payments and payouts are unaffected on Stripe's side. If you connect again, connect the same account.
+- **An account 1club opened** - 1club stops creating new charges on it. Your Stripe account is not closed. Existing payments and payouts are unaffected on Stripe's side, so manage refunds and disputes from the Stripe Dashboard. If you set up Stripe again later, you start over in test mode, and going live runs Stripe onboarding again.
+
+If connecting your own account isn't available right now, the dialog says to contact support before you deactivate, because you could not connect it again yourself.
 
 ## What syncs
 
 - Charges and refunds made in 1club appear in your Stripe Dashboard.
-- Payment status updates from Stripe (succeeded, failed, refunded, disputed) flow back to 1club through webhooks, with no setup needed on your side.
-- Payouts go from Stripe to the bank account you configured during onboarding. Schedule and currency are controlled in the Stripe Dashboard.
+- Payment status updates from Stripe (succeeded, failed, refunded, disputed) flow back to 1club through webhooks. There is nothing to set up on your side, not even for your own account.
+- Payouts go from Stripe to the bank account you configured on Stripe. Schedule and currency are controlled in the Stripe Dashboard.
+- On your own account, sales you make outside 1club stay in your Stripe Dashboard. 1club doesn't record them.
 
 ## Worked examples
 
-**Padel gym validating checkout before going live.** A racket-sports gym activates Stripe, leaves **Live mode** off, and books a couple of areas in the portal using Stripe test cards. Once the checkout, receipt, and booking confirmation all look right, it turns on **Live mode**, completes Stripe onboarding with its bank details, turns **Live mode** on again, and starts collecting real area fees.
+**Gym on the Free plan that already uses Stripe.** A yoga studio has taken payments with Stripe for years. On the Free plan it goes to **Settings** > **Integrations** > Stripe and clicks **Connect your Stripe account**, signs in on Stripe, and approves. Back in 1club it checks **Account capabilities**, then turns on **Live mode**. Members now pay at checkout, the money lands in the studio's own Stripe account, and 1club adds its 1% Free-plan fee on each payment. When the studio later upgrades, the fee drops to 0.3% from the next payment.
 
-**Martial-arts gym selling memberships and drop-ins.** A jiu-jitsu gym runs live Stripe. Members pay recurring dues at checkout and drop-in visitors pay per session. The gym watches **Payouts** show **Active** to confirm money is landing in its bank account, and opens **View dashboard** to handle a disputed charge.
+**Padel gym new to Stripe.** A racket-sports gym on a paid plan clicks **Set up Stripe with 1club** and books a couple of areas in the portal using Stripe test cards. Once the checkout, receipt, and booking confirmation all look right, it turns on **Live mode**, completes Stripe onboarding with its bank details, turns **Live mode** on again, and starts collecting real area fees.
 
-**A group trading through two companies.** A fitness group runs its city-centre gyms through one company and its suburban gyms through another. On the Stripe page it picks the first company under **Billing entity**, activates Stripe and goes live, then picks the second company and does the same. The Integrations list shows Stripe as connected for 2 of 2 billing entities, and each company's sales pay out to its own bank account.
+**Martial-arts gym selling memberships and drop-ins.** A jiu-jitsu gym runs live Stripe. Members pay recurring dues at checkout and drop-in visitors pay per session. The gym watches **Payouts** show **Active** to confirm money is landing in its bank account, and opens its Stripe Dashboard to handle a disputed charge.
+
+**A group trading through two companies.** A fitness group runs its city-centre gyms through one company and its suburban gyms through another. On the Stripe page it picks the first company under **Billing entity**, connects that company's Stripe account and goes live, then picks the second company and does the same. The Integrations list shows Stripe as connected for 2 of 2 billing entities, and each company's sales pay out to its own bank account.
 
 ## Tips & best practices
 
 - Do all your rehearsal in test mode. A successful test-card payment through the real portal checkout is the cleanest proof your setup works before real money is involved.
+- Connect the account you want to keep. Once a company has taken payments through a Stripe account on 1club, it can only come back to that same account.
 - Clear **Currently due** items promptly. They block payments, so the sooner they are submitted the sooner you can go live.
 - Treat items in the **Pending verification** card as a checklist. They don't block payments today, but leaving them unresolved risks a later Stripe restriction.
-- After returning from Stripe onboarding, give the page a moment, or click **Refresh status** to pull the latest capabilities.
+- After returning from Stripe, give the page a moment, or click **Refresh status** to pull the latest capabilities.
 
 ## Troubleshooting
 
-- **Activate is greyed out** - your organization is on the Free plan or the free trial. Upgrade to a paid plan to activate payments.
-- **Live mode is greyed out with a warning about business details** - Stripe opens your account under your organization's email, phone, and website and the company's legal name and registered address. Use the buttons on the warning to fill in what is missing, then come back.
+**Choosing a way to start**
+
+- **Set up Stripe with 1club is greyed out and says "Available on paid plans"** - your organization is on the Free plan or the self-serve free trial. Click **Upgrade**, or click **Connect your Stripe account** to use the account you already have.
+- **Only Activate shows, not Connect your Stripe account** - connecting your own account isn't available in 1club right now ("Connecting your own Stripe account isn't available right now."). Opening an account with 1club still works on a paid plan.
+- **Live mode is greyed out with "Available on paid plans"** - the account is one 1club opened and you are on Free or the free trial. Upgrade to turn it on.
+- **Live mode is greyed out with a warning about business details** - 1club opens an account under your organization's email, phone, and website and the company's legal name and registered address. Use the buttons on the warning to fill in what is missing, then come back.
 - **Online is greyed out under Use Stripe for** - another provider already takes this company's online card payments. Turn its **Online** off first, or keep Stripe for **Terminal** only.
-- **"Stripe needs more information before you can take payments"** - open the **Setup progress** card and submit everything under **Currently due** through **Complete setup**.
-- **Live mode doesn't turn on** - either your Stripe account is not ready (click **Complete setup** to finish onboarding) or your plan doesn't allow live payments (upgrade to a paid plan).
+
+**After you click Connect your Stripe account**
+
+- **"Your Stripe account wasn't connected: access was declined on Stripe."** - you declined access. Connect again when you are ready.
+- **"This connection expired or was already used."** - start again from the Stripe page.
+- **"The connection was approved in a different browser from the one that started it."** - connect again, and approve on Stripe in the browser where you clicked the button.
+- **"Stripe connected a test account. Connect your live Stripe account instead."** - choose your live account on Stripe.
+- **"Only a Stripe account your business signs in to itself can be connected."** - choose an account you sign in to yourself, or set up Stripe with 1club on a paid plan.
+- **"That Stripe account is in a different country from your registered address."** - connect an account from the same country, or correct the address under **Billing entities**, which the **Billing entities** button on the notice opens.
+- **"Add your registered address before connecting Stripe."** - add it under **Billing entities**, then try again.
+- **"That Stripe account is already connected to another business on 1club."** - each Stripe account belongs to one business. If you didn't expect this, click **Email support**.
+- **"A Stripe account is already set up here, so another one can't be connected."** - this company already has a Stripe account. Deactivate it first if you want to connect a different one.
+- **"Your business is already tied to another Stripe account here, so a different one can't be connected."** - a company that has taken payments through one Stripe account on 1club can't switch to another by itself. Click **Email support**.
+- **"You don't have permission to change payment settings for this business."** - ask someone with the **settings.update.extended** permission to connect it.
+- **"Stripe didn't answer in time."** or **"Something went wrong connecting your Stripe account."** - try again in a few minutes.
+
+**Going live and payments**
+
+- **"Stripe needs more information before you can take payments"** - open the **Setup progress** card and submit everything under **Currently due**. For an account 1club opened, use **Complete setup**. For your own account, use your Stripe Dashboard.
+- **"This Stripe account was connected in test mode and can't take live payments."** - deactivate Stripe, then connect your live account. If connecting isn't available right now, contact support before you deactivate.
+- **"Your Stripe account was disconnected from 1club in Stripe, so live mode can't be turned on."** - see [If you remove 1club's access in Stripe](#if-you-remove-1clubs-access-in-stripe).
+- **"Your business already used its own Stripe account here, so 1club can't open a new one."** - once a company has used its own account on 1club, it can't open a 1club account instead. Reconnect the same account, or contact support to change it.
+- **"Your Stripe settings changed while this was saving."** - reload the page and try again.
 - **Payments succeed in test mode but fail live** - confirm **Live mode** is on and that **Charges** shows **Active**.
 - **Charge succeeded in Stripe but not visible in 1club** - payment status arrives through Stripe's webhooks, usually within seconds. If it doesn't appear, contact support with the Stripe PaymentIntent ID.
 
@@ -206,6 +311,7 @@ Deactivating stops 1club from creating new charges on that Stripe account. Your 
 
 - [Integrations](/settings/integrations) - the full integration catalog and how activation works.
 - [Billing entities](/settings/billing-entities) - the companies you trade through, each with its own payment accounts.
+- [Platform subscription](/settings/platform-subscription) - your 1club plan and what each plan includes.
 - [myPOS](/settings/integrations/mypos) - an alternative card payment provider with hosted checkout and in-person terminals.
 - [DatecsPay](/settings/integrations/datecspay) - hosted card checkout through BORICA.
 - [Charges](/sales/charges) - where individual charges are recorded.

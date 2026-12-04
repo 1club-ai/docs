@@ -6188,7 +6188,7 @@
       },
       "PlatformContactCreate": {
         "type": "object",
-        "description": "Fields accepted when creating a contact. At least one of `email` or `phone` is required so the person stays reachable and findable.",
+        "description": "Fields accepted when creating a contact. At least one of `email` or `phone` is required, unless the organization makes both optional for staff.",
         "required": ["firstName"],
         "properties": {
           "firstName": {
@@ -6253,7 +6253,7 @@
       },
       "PlatformContactUpdate": {
         "type": "object",
-        "description": "Fields accepted when updating a contact. Send only what changes; an omitted field is left alone, and `null` clears `lastName`, `email` or `phone`. At least one field is required, and the contact must keep at least one of `email` or `phone`. Clearing the family name stores it as an empty string rather than null, so a cleared `lastName` reads back as `\"\"`.",
+        "description": "Fields accepted when updating a contact. Send only what changes; an omitted field is left alone, and `null` clears `lastName`, `email` or `phone`. At least one field is required, and the contact must keep at least one of `email` or `phone` unless the organization makes both optional for staff. Clearing the family name stores it as an empty string rather than null, so a cleared `lastName` reads back as `\"\"`.",
         "minProperties": 1,
         "properties": {
           "firstName": {
@@ -26393,7 +26393,7 @@
       "post": {
         "operationId": "createContact",
         "summary": "Create a contact",
-        "description": "Creates a contact in the organization. At least one of `email` or `phone` is required so the person stays reachable and findable. Creating a contact whose email already exists returns 409 (`code` CONFLICT), and so does one whose phone number already belongs to a contact with the same name (`code` CONTACT_EXISTS; a shared number under a different name - a household - is accepted). Both name the existing contact in `details.contactId`. Search first, then reference the existing id. A `phone` is stored in international form (`+359877762016`) when it is a valid number for the organization's country, and as given otherwise. Supports the `Idempotency-Key` header.\n",
+        "description": "Creates a contact in the organization. At least one of `email` or `phone` is required, unless the organization's contact fields (Settings → Contacts) make both optional for staff. Creating a contact whose email already exists returns 409 (`code` CONFLICT), and so does one whose phone number already belongs to a contact with the same name (`code` CONTACT_EXISTS; a shared number under a different name - a household - is accepted). Both name the existing contact in `details.contactId`. Search first, then reference the existing id. A `phone` is stored in international form (`+359877762016`) when it is a valid number for the organization's country, and as given otherwise. Supports the `Idempotency-Key` header.\n",
         "tags": ["Contacts"],
         "security": [
           {
@@ -26526,7 +26526,7 @@
       "patch": {
         "operationId": "updateContact",
         "summary": "Update a contact",
-        "description": "Edits a contact's name and contact details. Send only what changes - `null` clears `lastName`, `email` or `phone`, and an omitted field is left alone. The display name is always recomputed from `firstName` and `lastName`, the phone is canonicalized, and a contact must keep at least one of `email` or `phone`, so an edit cannot leave the person unreachable. Clearing `lastName` stores an empty string rather than null, so it reads back as `\"\"`.\n\nRefused edits: an `email` already used by another contact in the organization (409); any change to the `email` of a contact whose address is also their 1club login (400) - that address is changed by the person themselves; and clearing a field the organization has marked required for staff (400, naming the `field`). An archived contact cannot be edited. `pipelineStageId` moves the contact in the sales pipeline (from `GET /v1/platform/pipeline-stages`); `null` takes them out of it. A contact who has never been a customer is a Lead while they are in the pipeline, so this can change `type`. Moving them to the Lost stage takes an optional `pipelineLostReason` (and `pipelineLostNote`, required for `other`); a reason sent with any other stage is refused (400). On a contact already in Lost, the reason replaces the recorded one. `sourceId` and `assignedToId` set where they came from and which staff member follows them up.\n",
+        "description": "Edits a contact's name and contact details. Send only what changes - `null` clears `lastName`, `email` or `phone`, and an omitted field is left alone. The display name is always recomputed from `firstName` and `lastName`, the phone is canonicalized, and a contact must keep at least one of `email` or `phone`, unless the organization's contact fields make both optional for staff. Clearing `lastName` stores an empty string rather than null, so it reads back as `\"\"`.\n\nRefused edits: an `email` already used by another contact in the organization (409); any change to the `email` of a contact whose address is also their 1club login (400) - that address is changed by the person themselves; and clearing a field the organization has marked required for staff (400, naming the `field`). An archived contact cannot be edited. `pipelineStageId` moves the contact in the sales pipeline (from `GET /v1/platform/pipeline-stages`); `null` takes them out of it. A contact who has never been a customer is a Lead while they are in the pipeline, so this can change `type`. Moving them to the Lost stage takes an optional `pipelineLostReason` (and `pipelineLostNote`, required for `other`); a reason sent with any other stage is refused (400). On a contact already in Lost, the reason replaces the recorded one. `sourceId` and `assignedToId` set where they came from and which staff member follows them up.\n",
         "tags": ["Contacts"],
         "security": [
           {
@@ -26679,7 +26679,7 @@
       "post": {
         "operationId": "createContactInvitationLink",
         "summary": "Get a member invitation link",
-        "description": "Invites the contact to the club as a member and returns the invitation's link instead of sending it, so you can deliver it in your own emails and flows. 1club sends nothing. The link opens the club's own accept page, where the person sets a password (or signs in, if the email already has a 1club account) and becomes a member. It works once and expires after 7 days.\n\nCalling it again while the link is still live returns the **same** link, so one you have already sent keeps working. Once it has expired, or after the club has sent the person an invitation from 1club, a new link is issued and the earlier one stops working. Each new link counts against the organization's daily invitation limit.\n\nBecause 1club cannot tell where the link went, accepting it proves nothing about the person's email or phone: it sets a password only on an account nobody has signed into yet, and someone who already has a 1club account joins by signing in to it. A contact with no email accepts with a code sent to their phone, which needs phone sign-in to be on for the organization. Member invitations only: staff are invited in 1club.\n",
+        "description": "Invites the contact to the club as a member and returns the invitation's link instead of sending it, so you can deliver it in your own emails and flows. 1club sends nothing. The link opens the club's own accept page, where the person sets a password (or signs in, if the email already has a 1club account) and becomes a member. It works once and expires after 7 days.\n\nCalling it again while the link is still live returns the **same** link, so one you have already sent keeps working. Once it has expired, or after the club has sent the person an invitation from 1club, a new link is issued and the earlier one stops working. Each new link counts against the organization's daily invitation limit.\n\nA contact with **no email** also gets a link, when the organization's contact fields make email optional for staff. The page then asks the person for their email, confirms it with a code, and puts it on this contact before they make their account. If the email already belongs to a contact with the same name (a returning guest), this contact is merged into that one and `contact.merged` is sent. Each call returns a new such link, the earlier ones keep working until they expire, and none of them counts against the daily limit.\n\nBecause 1club cannot tell where the link went, accepting it proves nothing about the person's email or phone: it sets a password only on an account nobody has signed into yet, and someone who already has a 1club account joins by signing in to it. A contact with a phone and no email accepts with a code sent to that phone, when phone sign-in is on for the organization. Member invitations only: staff are invited in 1club.\n",
         "tags": ["Contacts"],
         "security": [
           {
@@ -26725,7 +26725,7 @@
             }
           },
           "400": {
-            "description": "The contact cannot be reached (`CONTACT_NOT_REACHABLE`): it has neither an email nor a phone, or only a phone while phone sign-in is off for the organization.\n",
+            "description": "The contact cannot be reached (`CONTACT_NOT_REACHABLE`): the organization requires an email, and the contact has neither an email nor a phone, or only a phone while phone sign-in is off.\n",
             "content": {
               "application/json": {
                 "schema": {

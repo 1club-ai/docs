@@ -125,8 +125,13 @@ Body fields:
 - `sourceId` (optional) - where the contact came from
 - `assignedToId` (optional) - the staff member following them up
 
-At least one of `email` or `phone` is required, so the person stays reachable and
-findable. Email is normalized to lower case.
+Whether you must send an `email` or a `phone` follows the organization's
+[contact fields](/settings/contacts#standard-fields), in the **Admin** column of the gym's settings:
+
+- **Email or phone is required for staff** - send at least one of the two. Either one is enough. This is the default, because email starts out required.
+- **Both are optional for staff** - you can create a contact with neither. Use this for guests whose details you don't have, such as reservations from a booking site that hides them. Leave `email` out rather than sending a made-up address.
+
+Email is normalized to lower case.
 
 Response (`201 Created`) is the created contact.
 
@@ -156,7 +161,7 @@ curl -X PATCH "https://api.1club.ai/v1/platform/contacts/300" \
 Returns the updated contact.
 
 - The display `name` is always recomputed from `firstName` and `lastName`, and the phone is canonicalized as on create.
-- A contact must keep at least one of `email` or `phone`.
+- A contact must keep at least one of `email` or `phone` when the organization's [contact fields](/settings/contacts#standard-fields) mark either one as required for staff. Where both are optional, you can clear both.
 - An `email` already used by another contact in the organization is a `409`.
 - The `email` of a contact whose address is also their 1club login cannot be changed (`400`). The person changes it themselves.
 - Clearing a field the organization marks as required for staff is a `400` naming the field.
@@ -213,6 +218,8 @@ Calling again while the link is still live returns the same link and expiry, so 
 
 A new link is issued when the earlier one has expired, or when the gym has since sent the person an invitation from 1club. The earlier link then stops working. Each new link counts against the organization's daily invitation limit.
 
+A [link that asks for an email](#contacts-with-no-email) is different. Each call returns a new link, and none of them counts against the daily invitation limit. The earlier ones keep working until they expire, or until the gym invites the contact on their phone. If the person has already made their account, opening such a link takes them to sign in.
+
 ### What the person sees
 
 1club can't tell where you sent the link, so opening it proves nothing about who the person is. Their path depends on whether they already have a 1club account:
@@ -220,14 +227,33 @@ A new link is issued when the earlier one has expired, or when the gym has since
 - **New to 1club** - they set a password on the gym's page and become a member.
 - **Already has a 1club account** - they sign in to it, with their password or the Google or Apple account they use. The link never opens an existing account on its own.
 - **A phone number but no email** - they accept with a code sent to that phone. This needs phone sign-in to be on for the gym.
+- **No email, and no phone they can sign in with** - the page asks for their email first. See [Contacts with no email](#contacts-with-no-email).
 
 Only members can be invited this way. Staff are invited in 1club.
+
+When the person accepts the invitation, the **Account activated** [automation trigger](/marketing/automations#contact-lifecycle) fires. Use it to send a welcome message or start an onboarding flow.
+
+### Contacts with no email
+
+You can get a link for a contact with no email or phone when the organization's [contact fields](/settings/contacts#standard-fields) leave email optional for staff. The same goes for a contact with only a phone while phone sign-in is off.
+
+1. The person opens the link and enters their email.
+2. 1club emails them a code, and they type it on the page.
+3. The confirmed email is saved on that same contact, so their bookings and memberships stay in one place.
+4. They finish creating their account.
+
+If the email already belongs to another contact in the gym, the names decide what happens:
+
+- **Same name** - this is a returning guest. The contact you invited is merged into the one that already has the email, and the [`contact.merged`](/api-reference/channel-integration/webhooks#event-types) webhook event is sent. Use `data.mergedIntoId` as their `contactId` from then on. If they already have an account at the gym, they sign in instead of creating one.
+- **Different name** - the email is refused, and the person is asked to use another one or contact the gym.
+
+Where email is required for staff, the call answers `CONTACT_NOT_REACHABLE` for such a contact. Where email is optional, it does so only when the contact already has a login without an email, such as one the gym invited on their phone.
 
 ### Errors
 
 | Status | `code` | Meaning |
 | --- | --- | --- |
-| `400` | `CONTACT_NOT_REACHABLE` | The contact has no email or phone, or only a phone while phone sign-in is off. Add an email first. |
+| `400` | `CONTACT_NOT_REACHABLE` | The contact has no email, and their phone cannot be used because they have none or phone sign-in is off. Where the organization makes email optional, this happens only to a contact who already has a login without an email, such as one invited on their phone. Add an email first. |
 | `404` | `NOT_FOUND` | No contact with that id exists in your organization. |
 | `409` | `NOT_INVITABLE` | The contact is archived, already a member or staff, or their 1club account belongs to another contact in the gym. |
 | `409` | `PHONE_NOT_VERIFIED_ON_ACCOUNT` | The contact has only a phone, and it is not the number verified on their existing 1club account. Add their email first. |
@@ -308,7 +334,8 @@ curl "https://api.1club.ai/v1/platform/pipeline-stages" \
     means they are new.
   </Step>
   <Step title="Create when new">
-    Call **Create a contact** with at least an email or a phone.
+    Call **Create a contact** with an email or a phone. Where the organization
+    makes both optional for staff, you can create the contact with neither.
   </Step>
   <Step title="Book with the id">
     Pass the resolved `contactId` on [Create a

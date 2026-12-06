@@ -235,20 +235,21 @@ Only members can be invited this way. Staff are invited in 1club.
 
 ## Marketing consent
 
-Every contact carries `marketingConsent`: whether they agreed to the gym's marketing, per channel. It is read-only on the contact, and the same object comes with the customer on a booking.
+Every contact carries `marketingConsent`: whether they agreed to the gym's marketing. One answer covers email and texts. It is read-only on the contact, and the same object comes with the customer on a booking.
 
 ```json
 "marketingConsent": {
-  "email": { "status": "granted", "answeredAt": "2026-11-02T18:40:00.000Z", "source": "signup" },
-  "sms": { "status": "unanswered", "answeredAt": null, "source": null }
+  "status": "granted",
+  "answeredAt": "2026-11-02T18:40:00.000Z",
+  "source": "signup"
 }
 ```
 
-- `status` - `granted` (they said yes), `refused` (they said no) or `unanswered`. Where the gym needs a yes first (in the EU, the EEA, the UK and Switzerland, or by its own choice), an `unanswered` contact gets no marketing on that channel. Elsewhere they get it until they say no.
+- `status` - `granted` (they said yes), `refused` (they said no) or `unanswered`. Where the gym needs a yes first (in the EU, the EEA, the UK and Switzerland), an `unanswered` contact gets no marketing. Elsewhere they get it until they say no. A `refused` contact gets no marketing email or texts.
 - `answeredAt` - when they gave the current answer, or `null`.
-- `source` - where the current answer came from: `signup`, `portal`, `email_settings_link`, `unsubscribe_link`, `newsletter`, `form`, `document`, `staff`, `api`, `account_deletion`, `existing_customer` or `migration`. It is `null` when unanswered, or when the answer predates the history.
+- `source` - where the current answer came from: `signup`, `portal`, `email_settings_link`, `unsubscribe_link`, `newsletter`, `form`, `document`, `staff`, `api`, `account_deletion`, `existing_contact` (a contact the gym already had when opt-in began, or imported) or `migration`. It is `null` when unanswered, or when the answer predates the history.
 
-A `refused` text answer is separate from a STOP reply, which blocks every text and is not shown here. See [Marketing consent](/members/marketing-consent) for how answers are collected.
+A STOP reply is separate: it blocks every text, whatever the answer, and is not shown here. See [Marketing consent](/members/marketing-consent) for how answers are collected.
 
 ### Record an answer
 
@@ -259,14 +260,12 @@ curl -X POST "https://api.1club.ai/v1/platform/contacts/300/marketing-consent" \
   -H "Authorization: Bearer 1club_sk_live_..." \
   -H "Content-Type: application/json" \
   -d '{
-    "channel": "email",
     "granted": true,
     "evidence": "Ticked the newsletter box on our booking site, 3 March"
   }'
 ```
 
-- `channel` - `email` or `sms`.
-- `granted` - `true` for a yes, `false` for a no.
+- `granted` - `true` for a yes, `false` for a no. The answer covers email and texts; there is no per-channel answer, and a `channel` field is refused.
 - `evidence` - how they agreed, up to 1,000 characters. Required with a yes, because the gym has to be able to show it. Optional with a no.
 
 The answer is filed with the source `api` and your API key as the one who recorded it, and appears in the contact's consent history in 1club. The response is the contact with its updated `marketingConsent`. A yes without `evidence`, or a contact that is archived, is a `400`. A contact that is not in the gym is a `404`.

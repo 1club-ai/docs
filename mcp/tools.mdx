@@ -8,6 +8,11 @@ keywords:
     scopes,
     get_account,
     list_classes,
+    search_operations,
+    get_operation,
+    read_operation,
+    write_operation,
+    operations,
     create_booking,
     record_payment,
     search_clubs,
@@ -46,6 +51,22 @@ This is the complete tool list for both 1club MCP servers. An assistant sees onl
 
 Over OAuth, the scope is only half of it: the assistant acts as the person who connected it, so a call also needs the permission their role holds in that gym, exactly as the same action would in the admin. A front desk login with `bookings:delete` still cannot delete a booking their role cannot delete.
 
+### Listed tools and operations
+
+An assistant reads the description of every tool a server lists before each answer, so a server that listed all 300-odd admin tools would fill much of the assistant's context before you asked anything. The admin server lists the daily work by name and reaches everything else as an **operation**:
+
+- **Listed by name:** `get_account`, `get_report_theme`, `search_contacts`, `get_contact`, `create_contact`, `list_bookings`, `get_booking`, `create_booking`, `cancel_booking`, `list_classes`, `get_class`, `list_class_bookings`, `book_class`, `list_checkins`, `create_checkin`, `list_memberships`, `list_transactions`, `search_instructors`, `search_plans`, `get_club_availability`, `create_message_draft`, and the reports `get_revenue_report`, `get_members_report`, `get_activity_report`, `get_at_risk_report`, `get_renewals_report`, `get_promotion_eligibility_report`, and `get_cancellations_report`.
+- **Every other tool on this page is an operation.** The assistant finds it with the four tools below, then runs it with the same arguments, scope, and permission checks as if it were listed.
+
+| Tool | What it does | Scope required |
+| --- | --- | --- |
+| `search_operations` | Finds the operations closest to a task described in a few words, with what each does and whether it reads or changes data; with no words, lists every operation | None |
+| `get_operation` | Reads one operation's full description and its arguments | None |
+| `read_operation` | Runs an operation that only reads | The operation's own scope |
+| `write_operation` | Runs an operation that changes data. An assistant that asks before a destructive action asks before every call of this tool | The operation's own scope |
+
+You don't need to name operations yourself. Ask for what you want, such as "extend Maria's membership by a week", and the assistant searches for the operation that does it. An operation can also be called directly by its own name, so a client that connected before this change keeps working.
+
 ### Account
 
 | Tool | What it does | Scope required |
@@ -76,6 +97,8 @@ Over OAuth, the scope is only half of it: the assistant acts as the person who c
 | `update_class` | Updates one class occurrence | `classes:write` |
 | `delete_class` | Deletes one class, or this and the future occurrences of a series | `classes:write` |
 | `list_class_bookings` | Lists a class roster, with each attendee's status and what they paid | `bookings:read` |
+| `get_class_spots` | Shows the room of a class with numbered spots, such as a reformer studio: each spot, where it is, and whether it is free, taken, or out of service | `bookings:read` |
+| `import_schedule` | Writes a gym's weekly timetable as repeating classes in one call, matching class types and coaches by name | `classes:write` |
 | `book_class` | Enrols a customer in a class occurrence, through the same capacity, booking-policy, and waitlist checks staff use | `bookings:write` |
 | `list_class_types` | Lists your class types, with sport, age group, level, and the track each counts toward | `classes:read` |
 | `get_class_type` | Opens one class type by id | `classes:read` |
@@ -124,6 +147,8 @@ Over OAuth, the scope is only half of it: the assistant acts as the person who c
 | `cancel_booking` | Cancels a booking | `bookings:write` |
 | `delete_booking` | Permanently deletes a booking entered by mistake, with its unpaid charges; for staff, needs the Extended level of booking delete, which only admins hold by default | `bookings:delete` |
 | `waive_cancellation_charge` | Waives what a cancelled or no-show booking owes under its cancellation terms | `bookings:write` |
+| `set_booking_entrance_method` | Changes how one booking is paid for: puts it on a membership or pass, takes it off one, or moves it to an external program | `bookings:write` |
+| `list_booking_audit` | Lists every booking of a period and where its money stands, still owing first, as on the **Booking audit** page | `bookings:read`, plus `transactions:read` for the amounts and `contacts:read` for the customer |
 | `list_booking_participants` | Lists the extra players on a booking | `bookings:read` |
 | `add_booking_participant` | Adds a player to a booking | `bookings:write` |
 | `remove_booking_participant` | Removes a player from a booking | `bookings:write` |
@@ -183,6 +208,8 @@ Over OAuth, the scope is only half of it: the assistant acts as the person who c
 | `update_member_account_member` | Changes a member's role in an account | `contacts:write` |
 | `remove_member_account_member` | Takes a contact out of an account | `contacts:write` |
 | `list_contact_notes` | Lists the notes your team wrote on contacts, newest first, for one contact or by searching their text | `contacts:read` |
+| `create_contact_note` | Adds a note to a contact, written as the member of staff the assistant acts for | `contacts:write` |
+| `list_contact_marketing_touches` | Shows where a contact came from: each tracked arrival that led to a sign-up, form, booking, order, or membership, oldest first, with its campaign tags | `contacts:read` |
 
 ### Instructors, pay, and the staff roster
 
@@ -260,6 +287,11 @@ Over OAuth, the scope is only half of it: the assistant acts as the person who c
 | `create_membership` | Puts a customer on a plan | `memberships:write` |
 | `update_membership` | Pauses, resumes, or cancels a membership, or changes what it covers and counts, such as its class types, session allowance, and session unit | `memberships:write` |
 | `adjust_membership_sessions` | Gives a membership sessions or takes some back, with a reason | `memberships:write` |
+| `extend_membership` | Moves a membership's end, or its next billing date, by whole days with a reason; a negative number takes back an earlier extension | `memberships:write` |
+| `list_plan_changes` | Lists plan changes: by default the members' requests to move to another plan that wait for staff, or the ones scheduled for a renewal | `memberships:read` |
+| `preview_plan_change` | Shows what applying a plan change would do, now or at the next renewal, without changing anything | `memberships:read` |
+| `apply_plan_change` | Moves a membership to the plan asked for, now or at its next renewal, and tells the member | `memberships:write` |
+| `decline_plan_change` | Declines a member's plan change request with a reason, and tells the member | `memberships:write` |
 
 ### Products
 
@@ -285,6 +317,8 @@ Over OAuth, the scope is only half of it: the assistant acts as the person who c
 | `refund_transaction` | Records money given back out of a settlement | `transactions:write` |
 | `void_transaction` | Voids an unpaid charge, so it is no longer owed | `transactions:delete` |
 | `delete_transaction` | Deletes an unpaid charge raised by mistake that nothing refers to | `transactions:delete` |
+| `list_orders` | Lists your orders, each sale made in one checkout, with its lines, the bookings they made, and the charges each line billed | `orders:read` |
+| `get_order` | Opens one order with its customer, lines, and charges | `orders:read` |
 | `list_payments` | Lists the payments that came in over a range of days, today by default, with the charges each paid, its refunds and the payment provider's reference | `payments:read` |
 | `get_payment` | Opens one payment by id | `payments:read` |
 | `record_payment` | Records that a member paid what a charge owes with one of your own payment methods, such as cash at the desk; nothing is charged to a card | `payments:write` |
@@ -309,6 +343,13 @@ Over OAuth, the scope is only half of it: the assistant acts as the person who c
 | `get_activity_report` | Reports how busy a period was: bookings, check-ins, and attendance | `analytics:read` |
 | `get_memberships_report` | Reports how memberships, passes, and drop-ins moved over a period | `analytics:read` |
 | `get_members_report` | Reports your customers over a period: how many, new, and active | `analytics:read` |
+| `get_at_risk_report` | Lists the customers at risk of leaving, as the **At-risk customers** report does | `analytics:read`, plus `contacts:read` for the people |
+| `get_renewals_report` | Lists the memberships that end or renew soon, as the **Renewals** report does | `analytics:read`, plus `contacts:read` for the people |
+| `get_promotion_eligibility_report` | Lists who is ready for their next rank, as the **Progression** report does | `analytics:read`, plus `contacts:read` for the people |
+| `get_cancellations_report` | Reports late cancellations and no-shows, and who makes them | `analytics:read`, plus `contacts:read` for the people |
+| `get_amount_due_report` | Lists who owes you money today, how much, and for how long, as the **Amount due** report does | `transactions:read` |
+| `get_web_traffic_report` | Reports a period's visits to your website and member portal, by source, event, and day | `analytics:read`, plus `contacts:read` for the most active members |
+| `get_external_program_earnings` | Reports what a gym earns from an external program for one month of visits, which is what you bill the program | `analytics:read` |
 | `get_tax_report` | Reports the tax a period's sales carried, by revenue account, tax rate, or gym | `analytics:read` |
 | `list_tax_charges` | Lists every sale behind the tax report, one line each | `transactions:read` |
 | `explain_metric` | Explains what a figure on your analytics reports counts and what it leaves out | `analytics:read` |
@@ -334,6 +375,8 @@ Over OAuth, the scope is only half of it: the assistant acts as the person who c
 | `create_document_rule` | Asks matching members to read and accept one or more documents | `document-rules:write` |
 | `update_document_rule` | Edits a document rule | `document-rules:write` |
 | `delete_document_rule` | Deletes a document rule | `document-rules:write` |
+| `list_signed_documents` | Lists the waivers, agreements, and consents contacts signed, newest first, by contact, membership, or document | `signed-documents:read` |
+| `get_signed_document` | Opens one signed document, whatever its status | `signed-documents:read` |
 | `list_external_programs` | Lists your external programs, such as MultiSport, and what each pays per visit | `external-programs:read` |
 | `get_external_program` | Opens one external program | `external-programs:read` |
 | `create_external_program` | Adds an external program members can use to pay for visits | `external-programs:write` |
@@ -375,6 +418,8 @@ Email addresses on a gift card also need `contacts:read`. Over OAuth, reading gi
 | --- | --- | --- |
 | `list_automations` | Lists your automations and whether each is on | `automations:read` |
 | `get_automation` | Opens one automation with what starts it and its steps | `automations:read` |
+| `list_automation_variables` | Lists the variables an automation step's message may use under a trigger | `automations:read` |
+| `create_automation` | Creates a custom automation, switched off; you read it in the automation builder and switch it on there | `automations:write` |
 
 ### Forms
 
@@ -432,6 +477,8 @@ Email addresses on a gift card also need `contacts:read`. Over OAuth, reading gi
 | `apply_website_template_look` | Gives the website a template's fonts, palette, shape, and motion, in the draft | `website:write` |
 | `get_website_css` | Reads the website's custom stylesheet | `website:read` |
 | `set_website_css` | Replaces the website's custom stylesheet | `website:write` |
+| `get_website_redirects` | Lists the website's redirects: old addresses sent on to new ones | `website:read` |
+| `set_website_redirects` | Replaces the website's redirects, so an old site's links and search rankings survive the move to 1club | `website:write` |
 | `publish_website` | Publishes the draft, making every pending edit public | `website:publish`, and the Website Plan Addon |
 | `list_website_releases` | Lists the publish history, newest first | `website:read` |
 | `rollback_website` | Restores an earlier published version and puts it live | `website:publish`, and the Website Plan Addon |
@@ -450,6 +497,19 @@ Email addresses on a gift card also need `contacts:read`. Over OAuth, reading gi
 | `create_media` | Registers an already-hosted image or video in the library | `media:write` |
 | `update_media` | Updates a media item's name, alt text, or caption | `media:write` |
 | `delete_media` | Permanently deletes a file from the library | `media:delete` |
+
+### Social posts
+
+| Tool | What it does | Scope required |
+| --- | --- | --- |
+| `list_social_posts` | Lists your social posts, drafts and posted ones, with where each went | `social-posts:read` |
+| `get_social_post` | Opens one social post with its words, design, and photo | `social-posts:read` |
+| `get_social_post_image` | Shows a post's picture, drawn in your brand | `social-posts:read` |
+| `create_social_post` | Writes a draft post in your gym's voice, from its own facts and photos | `social-posts:write` |
+| `update_social_post` | Edits a draft post's words, design, shape, or photo | `social-posts:write` |
+| `rewrite_social_post` | Writes a draft post again | `social-posts:write` |
+| `delete_social_post` | Deletes a post from 1club; a posted one stays on Instagram and Facebook | `social-posts:write` |
+| `publish_social_post` | Posts a draft to your gym's Instagram, as a feed post or a story, and your Facebook Page | `social-posts:publish` |
 
 ### Competitors
 
@@ -623,10 +683,11 @@ The admin server is built strictly on the documented Platform API, so anything t
 Some areas are covered only in part:
 
 - **Payments** can be recorded but never taken: `record_payment` records money the desk already collected with one of your own payment methods, such as cash or a bank transfer, and the member gets a receipt. Charging a saved card and card payments stay in 1club.
-- **Automations** and **reviews** are read-only. Turning an automation on or off, and replying to a review, stay in 1club.
+- **Automations** can be read and created, but an assistant creates one switched off. Switching it on stays in 1club, after someone reads it in the automation builder.
+- **Reviews** are read-only. Replying to a review stays in 1club.
 - **Messages** can be drafted, edited, and read, but not sent. A draft created with `create_message_draft` is sent from the 1club inbox.
 - **Invoices** are read-only. Issuing, sending, charging, and voiding invoices stay in the 1club dashboard.
-- **Reports** are summaries for a period (`get_revenue_report`, `get_activity_report`, `get_memberships_report`, `get_members_report`, `get_tax_report`), not the full analytics screens.
+- **Reports** cover the reports in the [Reports](#reports) table, not every analytics screen.
 - **Contacts** can be created, edited, and archived, but not deleted. **Memberships** are readable, creatable, and editable, but not deletable.
 - **Forms** go live as soon as they are created or edited, and can't be deleted here, because deleting a form deletes every submission made through it.
 - **Staff**: an assistant can list your staff, change someone's role, and edit what a role may do, but inviting someone and giving a coach a login stay in 1club. `create_instructor` makes a bookable coach with no login.

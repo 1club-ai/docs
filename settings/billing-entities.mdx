@@ -1,7 +1,7 @@
 ---
 title: Billing entities
 description: Run more than one company from a single 1club organization, each with its own legal details, invoice numbering, and payment accounts.
-keywords: ["billing entity", "company", "legal entity", "second company", "invoice numbering", "legal name", "tax number", "VAT", "IBAN", "bank details", "merchant account", "Stripe account", "myPOS", "multi-company", "separate company", "pay 1club", "paid by"]
+keywords: ["billing entity", "company", "legal entity", "second company", "invoice numbering", "legal name", "tax number", "VAT", "IBAN", "bank details", "merchant account", "Stripe account", "myPOS", "multi-company", "separate company", "pay 1club", "paid by", "1club invoice", "invoice email", "VAT number on 1club invoice"]
 ---
 
 A **billing entity** is a company you invoice and take money through. Owners and admins set these up so each sale is invoiced and paid under the right legal name. Every organization has one from the day it is created, holding the legal name, tax number, registered address, bank details, and invoice numbering that appear on your documents, and nothing changes until you add a second one.
@@ -25,7 +25,7 @@ If you only want to see what each venue earns, you do not need a second company 
 1. Go to **Settings** > **Billing** > **General**. The **Billing entities** section lists your companies with their **Name**, **Legal Business Name**, **Tax Number**, a **Default** chip on the default one, the **Clubs** that bill through each ("Every club that names no other" for the default), and the **Payment providers** each has connected (or "None connected").
 2. Click **Add billing entity**.
 3. Give it a **Name**. This is an internal label - members never see it.
-4. Fill in what should print on its documents: **Legal Business Name**, **Tax Number**, **Registration Number**, and **Registered Address**.
+4. Fill in what should print on its documents: **Legal Business Name**, **Tax Number**, **Registration Number**, and **Registered Address**. If this company pays 1club, set **Email for 1club Invoices** to where 1club should send its invoices.
 5. Set its **Invoice Numbering Template** and **Pro-forma Numbering Template**. Use `[id]` for the number. Each company numbers its own documents, so give each a distinct prefix - `INV-[id]` for one and, say, `BAR-[id]` for another - or both companies will produce a document numbered `INV-1`.
 6. Fill in its bank details: **Bank**, **Account Holder**, **Account number** with the **Routing number**, **Sort code**, or **BSB** your country uses, and **IBAN** and **BIC / SWIFT**.
 7. Save. To edit a company later, click its row. The row menu also has **Edit**, **Make default**, and **Delete**.
@@ -78,7 +78,16 @@ Re-pointing a gym at a different company is refused while that gym still has car
 
 Each company can also pay 1club for its own gyms, with its own card and its own 1club invoices. You choose the company under **Paid by** when a gym on Free gets its first paid plan. See [Locations paid by different companies](/settings/platform-subscription#locations-paid-by-different-companies).
 
-Adding a billing entity creates nothing with 1club's billing. A company's 1club billing account is created the first time it pays, from its legal name and registered address.
+Adding a billing entity creates nothing with 1club's billing. A company's 1club billing account is created the first time it pays, and its 1club invoices are addressed from the billing entity:
+
+- **Legal Business Name** is the name on the invoice.
+- **Registered Address** is the invoice address. It is used once it has a street and a country.
+- **Tax Number** is added as the company's VAT number when it starts with its country prefix, such as `BG204123456`. A number without a prefix, such as a Bulgarian EIK, is not sent as a VAT number.
+- **Registration Number** is added as the company number in countries that have one on invoices: Bulgaria (EIK), France (SIREN), Switzerland and Liechtenstein (UID).
+- **Email for 1club Invoices** receives the invoices. Left empty, they go to your organization's owner, or else an admin.
+- Each invoice lists the gyms that company pays for under **Clubs**, kept up to date as gyms join or leave its subscription.
+
+Saving the billing entity updates the company's 1club billing account straight away. Invoices already issued keep the details they were issued with; the change applies from the next invoice. If a different name is entered at checkout, the first invoice carries it, and 1club puts the legal name back for every invoice after it.
 
 ## What each company issues
 

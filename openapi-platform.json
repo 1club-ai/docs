@@ -437,6 +437,12 @@
             "type": "boolean",
             "description": "Mark the plan as an intro offer for first-time customers. It is counted in the First visits report."
           },
+          "guestPassAllowance": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "Guest Passes a member on this plan is granted each membership year, to bring a friend who is not a member for one free visit (a class or a day at the club); 0 for none. Members reserve them from the member portal and the app."
+          },
           "chargesPerSession": {
             "type": "boolean",
             "description": "Bill each period for the class bookings the membership covers: the plan price is the price of one session, and every class booking it covers in the period is billed at it. Selling it takes over the class bookings of the member it covers, and their series, from its start. Renews monthly, has no session limit and covers classes only (validFor.scopes includes classes; narrow it with classTypes). A booking cancelled by the club or for injury or illness is not billed."
@@ -639,6 +645,12 @@
           "isIntroOffer": {
             "type": "boolean",
             "description": "Mark the plan as an intro offer for first-time customers. It is counted in the First visits report."
+          },
+          "guestPassAllowance": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "Guest Passes a member on this plan is granted each membership year, to bring a friend who is not a member for one free visit (a class or a day at the club); 0 for none. Members reserve them from the member portal and the app."
           },
           "chargesPerSession": {
             "type": "boolean",
@@ -8326,6 +8338,10 @@
           "isIntroOffer": {
             "type": "boolean",
             "description": "Whether the plan is an intro offer for first-time customers, as the First visits report counts it."
+          },
+          "guestPassAllowance": {
+            "type": "integer",
+            "description": "Guest Passes a member on this plan is granted each membership year, each one free visit for a friend who is not a member; 0 for none."
           },
           "customPeriod": {
             "type": "integer",
@@ -18602,6 +18618,138 @@
           }
         }
       },
+      "PlatformGuestPass": {
+        "type": "object",
+        "description": "One Guest Pass: a member's entitlement to bring one friend who is not a member for one free visit, a class or a day at the club. It belongs to the member (the contact), not to a membership, so a plan change neither grants nor removes one.",
+        "properties": {
+          "guestPassId": {
+            "type": "integer"
+          },
+          "contactId": {
+            "type": "integer",
+            "description": "The member who holds the pass."
+          },
+          "source": {
+            "type": "string",
+            "enum": ["plan", "staff"],
+            "description": "`plan`: granted by the member's plan, each membership year. `staff`: issued by hand."
+          },
+          "membershipId": {
+            "type": "integer",
+            "nullable": true,
+            "description": "The membership that granted it; null for a pass staff issued."
+          },
+          "status": {
+            "type": "string",
+            "enum": ["available", "reserved", "used", "revoked", "expired"],
+            "description": "`available`: unused and still valid. `reserved`: set aside for a visit; once the visit is over the hourly job records it as used, so a reserved pass can read as such for up to an hour after its visit. `used`: the visit happened (or was missed: a no-show spends the pass). `revoked`: staff took an unused pass back (`revokeReason` says why). `expired`: it ran out unused. An unused pass past `expiresAt` reads as `expired` before the hourly job records it."
+          },
+          "grantedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the pass stops being usable: midnight after its last day, on the clock that granted it (see `lastDay`)."
+          },
+          "lastDay": {
+            "type": "string",
+            "format": "date",
+            "description": "The last day the pass can be used on (yyyy-MM-dd): the day before the midnight `expiresAt` falls on, on the clock that cut it. That is the granting membership's club for a pass the plan granted, and the organization for one staff issued."
+          },
+          "reservedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "usedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "revokedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "revokeReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "visit": {
+            "type": "object",
+            "nullable": true,
+            "description": "The visit the pass was reserved for; null while it is unused, and kept once the pass is used. A revoked pass keeps the visit it was reserved for, so `status` says whether it happened. A class visit whose booking has been deleted since still names the guest and the club.",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": ["class", "day"],
+                "description": "`class`: a booking in the guest's name. `day`: a day at the club, a check-in."
+              },
+              "guestContactId": {
+                "type": "integer",
+                "nullable": true,
+                "description": "The guest, a contact of their own."
+              },
+              "guestName": {
+                "type": "string",
+                "nullable": true
+              },
+              "clubId": {
+                "type": "integer",
+                "nullable": true
+              },
+              "bookingId": {
+                "type": "integer",
+                "nullable": true,
+                "description": "A class visit: the guest's booking. Null for a day visit, or once the booking has been deleted."
+              },
+              "classId": {
+                "type": "integer",
+                "nullable": true
+              },
+              "className": {
+                "type": "string",
+                "nullable": true
+              },
+              "startTime": {
+                "type": "string",
+                "format": "date-time",
+                "nullable": true,
+                "description": "A class visit: when the class starts. Null for a day visit, or once the booking has been deleted."
+              },
+              "visitDate": {
+                "type": "string",
+                "format": "date",
+                "nullable": true,
+                "description": "A day visit: the club's day (yyyy-MM-dd). Null for a class visit."
+              }
+            }
+          }
+        }
+      },
+      "PlatformGuestPassPage": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlatformGuestPass"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "description": "Total guest passes matching the filters, ignoring pagination"
+          },
+          "limit": {
+            "type": "integer"
+          },
+          "offset": {
+            "type": "integer"
+          }
+        }
+      },
       "PlatformExternalProgramEarnings": {
         "type": "object",
         "description": "What the club earns from an external program for one month of visits, per club. Apart from what the program covers for members.",
@@ -26017,6 +26165,91 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/v1/platform/contacts/{contactId}/guest-passes": {
+      "get": {
+        "operationId": "listContactGuestPasses",
+        "summary": "List a contact's guest passes",
+        "description": "The Guest Passes a member holds, newest grant first: each is one free visit for a friend who is not a member, a class or a day at the club. A pass carries its status (`available`, `reserved` for a visit, `used`, `revoked` or `expired`), when it was granted and when it expires, whether the member's plan or staff granted it, and, once it is reserved, the visit: the guest, the club, and the class or the day.\n\nA pass belongs to the member, not to a membership, so a plan change neither grants nor removes one. How many a plan grants each membership year is `guestPassAllowance` on the plan. An unused pass past its expiry reads as `expired` at once, before the hourly job records it. To count what a member has left, filter `status=available` and read `total`. Requires `contacts:read`.\n",
+        "tags": ["Contacts"],
+        "security": [
+          {
+            "customerApiAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "contactId",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string",
+              "enum": ["available", "reserved", "used", "revoked", "expired"]
+            },
+            "description": "Only passes in this status. `available` is unused and not yet expired"
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of guest passes, newest grant first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformGuestPassPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/PlatformBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/PlatformUnauthorized"
+          },
+          "403": {
+            "description": "API key is missing the required `contacts:read` scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformError"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/PlatformNotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/PlatformRateLimited"
           }
         }
       }

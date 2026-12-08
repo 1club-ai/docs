@@ -1,6 +1,6 @@
 ---
 title: DatecsPay
-description: Connect Datecs and BORICA to 1club with three modules - online card payments through BORICA hosted checkout, card charges on Datecs terminals at the desk, and fiscal receipts on Datecs fiscal devices. Everything about setting up Datecs devices is on this page.
+description: Connect Datecs and BORICA to 1club with three modules - online card payments through BORICA hosted checkout, card charges on Datecs terminals and BluePad pinpads at the desk, and fiscal receipts on Datecs fiscal devices. Everything about setting up Datecs devices is on this page.
 keywords:
   [
     datecspay,
@@ -34,6 +34,10 @@ keywords:
     fiscal operator,
     operator password,
     bluepad,
+    bluepad-50,
+    datecs connector,
+    pinpad,
+    usb,
   ]
 ---
 
@@ -60,6 +64,7 @@ Typical uses:
 
 - **A gym already banking with BORICA** - take card payments online through the BORICA terminal your bank issued, with no Stripe or myPOS account.
 - **A BlueCash-50 at reception** - charge cards on the Datecs terminal from the till, and print each sale's fiscal receipt on the same box. Turn on **POS Terminals** and **Fiscal**.
+- **A BluePad at reception** - plug the pinpad into the reception computer, and the till sends it each amount. Turn on **POS Terminals**, and install the **Datecs Connector** app on the computer.
 - **Fiscal receipts beside a Stripe reader** - keep taking cards on Stripe and use a BlueCash-50 only to print fiscal receipts for cash and card sales. Turn on **Fiscal** alone, with no BORICA credentials.
 - **Rehearsing checkout before going live** - run the full checkout against BORICA's test gateway with your test terminal, where no real money moves, then switch to **Live**.
 - **A member who closes the tab mid-payment** - the membership still settles, because the reconciliation job confirms the charge with BORICA within a few minutes, with no staff action.
@@ -71,10 +76,10 @@ Each module is a checkbox on the DatecsPay page, switched on per company. Any on
 | Module            | What it does                                                                                                                                                       | What it needs                                                                                                                                          |
 | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Online**        | Members pay by card on BORICA's hosted checkout, wherever they buy online.                                                                                         | Your BORICA credentials, entered under the checkbox. No other online card provider for the company.                                                    |
-| **POS Terminals** | Staff charge cards on Datecs terminals, such as the BlueCash-50, from the till. The terminals close their card batch once a day.                                    | A **Daily card batch close** time. See [Pair a Datecs terminal](#pair-a-datecs-terminal).                                                                |
+| **POS Terminals** | Staff charge cards on Datecs terminals, such as the BlueCash-50, or on a BluePad pinpad, from the till. The terminals close their card batch once a day.                | A **Daily card batch close** time. See [Pair a Datecs terminal](#pair-a-datecs-terminal).                                                                |
 | **Fiscal**        | Datecs fiscal devices print the fiscal receipt for every cash and card sale at the desk, whichever provider's reader took the card.                                | Nothing on this page. See [Add a Datecs fiscal device](#add-a-datecs-fiscal-device).                                                                     |
 
-Datecs terminals and fiscal devices reach 1club through the **Payment Bridge** app that runs on the device, which you pair with a one-time code. See [Datecs devices](#datecs-devices).
+Datecs terminals and fiscal devices reach 1club through the **Payment Bridge** app that runs on the device. A BluePad reaches it through the **Datecs Connector** app on the computer it is plugged into. You pair either with a one-time code. See [Datecs devices](#datecs-devices).
 
 ## Before you start
 
@@ -156,13 +161,15 @@ The card batch close is not the fiscal day: 1club doesn't run X or Z reports on 
 
 ## Datecs devices
 
-Datecs terminals and fiscal devices have no cloud connection of their own. They reach 1club through the **Payment Bridge** app running on the device, which connects out over the device's own network: your gym opens no ports and changes nothing on the router.
+Datecs devices reach 1club in one of two ways:
 
-| Device | Takes cards | Prints fiscal receipts | Supported |
-| --- | --- | --- | --- |
-| **BlueCash-50** (an Android terminal with a card reader and a fiscal module) | Yes, with **POS Terminals** on | Yes, with **Fiscal** on, also for cash and other readers' card sales | Yes |
-| **BluePad-50 Plus** (a pinpad driven from a computer) | - | - | Not yet |
-| **External Datecs fiscal printers** (X-series) | - | - | Not yet |
+| Device | How it connects | Takes cards | Prints fiscal receipts | Supported |
+| --- | --- | --- | --- | --- |
+| **BlueCash-50** (an Android terminal with a card reader and a fiscal module) | Over the device's own network, through the **Payment Bridge** app on the terminal | Yes, with **POS Terminals** on | Yes, with **Fiscal** on, also for cash and other readers' card sales | Yes |
+| **BluePad** (a pinpad: BluePad-50 or BluePad-50 Plus) | A USB cable to the reception computer, through the **Datecs Connector** app | Yes, with **POS Terminals** on | No | Yes |
+| **External Datecs fiscal printers** (X-series) | - | - | - | Not yet |
+
+A BlueCash-50 runs its own app and connects out over its own network. A BluePad has no connection to 1club of its own: the **Datecs Connector** app on the computer it is plugged into talks to it over the cable and to 1club over the internet. The computer only needs internet: your gym opens no ports and changes nothing on the router. 
 
 ## Set up a BlueCash-50
 
@@ -179,9 +186,11 @@ You pair a Datecs terminal the other way round from a cloud reader: 1club gives 
 
 1. Tick **POS Terminals** above and save.
 2. Go to **Settings** > **Sales** > **Payment terminals** and click **Add payment terminal**.
-3. Give it a **Name**, choose **Datecs terminal** as the **Provider**, and choose the **Club** it sits at.
+3. Give it a **Name**, choose **DatecsPay** as the **Provider**, choose **BlueCash** as the **Device**, and choose the **Club** it sits at.
 4. Click **Get a pairing code**.
 5. Open the Payment Bridge app on the terminal, enter the code, and press **Pair**. The code works once, until the time shown. The dialog shows when the terminal has paired.
+
+For a BluePad, choose **BluePad** as the **Device** and follow [Datecs devices](#datecs-devices) instead: you enter the code on the computer.
 
 If the code expires before you use it, close the dialog and get a new one. If the device still asks for a code after the dialog says it paired, someone else used your code: remove what it added and get a new code.
 

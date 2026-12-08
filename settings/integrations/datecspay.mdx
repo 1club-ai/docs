@@ -169,7 +169,7 @@ Datecs devices reach 1club in one of two ways:
 | **BluePad** (a pinpad: BluePad-50 or BluePad-50 Plus) | A USB cable to the reception computer, through the **Datecs Connector** app | Yes, with **POS Terminals** on | No | Yes |
 | **External Datecs fiscal printers** (X-series) | - | - | - | Not yet |
 
-A BlueCash-50 runs its own app and connects out over its own network. A BluePad has no connection to 1club of its own: the **Datecs Connector** app on the computer it is plugged into talks to it over the cable and to 1club over the internet. The computer only needs internet: your gym opens no ports and changes nothing on the router. 
+A BlueCash-50 runs its own app and connects out over its own network. A BluePad has no connection to 1club of its own: the **Datecs Connector** app on the computer it is plugged into talks to it over the cable and to 1club over the internet. The computer only needs internet: your gym opens no ports and changes nothing on the router. If the gym's network limits outgoing connections, see [What the network must allow](#what-the-network-must-allow).
 
 ## Set up a BlueCash-50
 
@@ -190,7 +190,7 @@ You pair a Datecs terminal the other way round from a cloud reader: 1club gives 
 4. Click **Get a pairing code**.
 5. Open the Payment Bridge app on the terminal, enter the code, and press **Pair**. The code works once, until the time shown. The dialog shows when the terminal has paired.
 
-For a BluePad, choose **BluePad** as the **Device** and follow [Datecs devices](#datecs-devices) instead: you enter the code on the computer.
+For a BluePad, choose **BluePad** as the **Device** and follow [Install the Datecs Connector app](#install-the-datecs-connector-app) instead: you enter the code on the computer.
 
 If the code expires before you use it, close the dialog and get a new one. If the device still asks for a code after the dialog says it paired, someone else used your code: remove what it added and get a new code.
 
@@ -199,6 +199,109 @@ When a BlueCash-50 is already one of your fiscal devices, **Add payment terminal
 On the terminal, the Payment Bridge app shows a screen that waits for the next payment. Card charges on a BlueCash-50 print their fiscal receipt on the same box, as part of the charge. Each Datecs terminal closes its card batch once a day at the time set under [Daily card batch close](#daily-card-batch-close).
 
 A payment cancelled in the till before the customer presents the card also stops on the terminal. Once the card is read, the bank decides.
+
+## Install the Datecs Connector app
+
+Install the app on the computer your BluePad is plugged into, usually the reception computer. It runs on Windows 10 or 11, macOS 12 or later, and Linux (beta), and installs without an administrator password. It takes about five minutes. You need a BluePad-50 or BluePad-50 Plus from your bank, with its USB cable.
+
+<Steps>
+  <Step title="Download the Datecs Connector">
+    Download the installer for the reception computer. Each link always gives the newest version.
+
+    | Computer | Download |
+    | --- | --- |
+    | Windows (most PCs) | [Datecs Connector for Windows](https://downloads.1club.ai/payment-bridge/datecs/1club-payment-bridge-datecs-windows-x64-setup.exe) |
+    | Windows on Arm (Surface Pro X, Copilot+ PCs with Snapdragon) | [Datecs Connector for Windows on Arm](https://downloads.1club.ai/payment-bridge/datecs/1club-payment-bridge-datecs-windows-arm64-setup.exe) |
+    | Mac with Apple silicon (M1 or later) | [Datecs Connector for Mac, Apple silicon](https://downloads.1club.ai/payment-bridge/datecs/1club-payment-bridge-datecs-macos-arm64.pkg) |
+    | Mac with Intel | [Datecs Connector for Mac, Intel](https://downloads.1club.ai/payment-bridge/datecs/1club-payment-bridge-datecs-macos-x64.pkg) |
+    | Linux, 64-bit PC (beta) | [Datecs Connector for Linux](https://downloads.1club.ai/payment-bridge/datecs/1club-payment-bridge-datecs-linux-x64-beta.AppImage) |
+
+    Not sure which Mac you have? Open the Apple menu > **About This Mac**: **Chip** means Apple silicon, **Processor** means Intel. The pairing dialog in 1club (next steps) offers the same downloads too.
+
+  </Step>
+  <Step title="Install it">
+    <Warning>
+      The installers aren't signed yet, so the computer warns you before it installs them. The app is safe to install.
+      - **Windows** shows **Windows protected your PC**: click **More info**, then **Run anyway**.
+      - **Mac** says the installer can't be opened: click **Done**, open **System Settings** > **Privacy & Security**, and click **Open Anyway** next to the message about the installer.
+    </Warning>
+
+    - **Windows** - double-click the downloaded `-setup.exe` file. It installs for the logged-in user and opens the app when it is done.
+    - **Mac** - double-click the downloaded `.pkg` file and choose **Continue**, then **Install**. To install without an administrator password, choose **Install for me only** when the installer asks where.
+    - **Linux** - make the `.AppImage` file executable (right-click it, **Properties** > **Permissions** > **Allow executing file as program**) and double-click it. To reach a BluePad on a USB cable, your user must be in the `dialout` group: run `sudo usermod -aG dialout $USER`, then log out and back in.
+
+    The app opens on **Connect this computer to 1club**.
+  </Step>
+  <Step title="Plug in the BluePad">
+    Plug the BluePad's USB cable into the computer and wait for the pinpad's idle screen. Nothing needs setting on the pinpad, and no driver needs installing. Close any other program that talks to the pinpad, such as Datecs' own demo: only one program can use it at a time.
+  </Step>
+  <Step title="Get a pairing code in 1club">
+    In 1club, go to **Settings** > **Sales** > **Payment terminals**, click **Add payment terminal**, choose **DatecsPay** as the **Provider**, **BluePad** as the **Device**, and the **Club**, then click **Get a pairing code**. Keep the dialog open.
+  </Step>
+  <Step title="Connect the app to 1club">
+    In the app, type the pairing code under **Pairing code** and press **Connect**. The code works once, until the time shown.
+  </Step>
+  <Step title="Choose your device">
+    On **Connect your Datecs BluePad**, the app lists the pinpad it finds, by model and serial number. Check the serial number against the label on the pinpad and press **Use this device**. If it finds nothing, see [Set up a BluePad](#set-up-a-bluepad), then press **Search again**.
+  </Step>
+</Steps>
+
+The window then says **Ready to take payments**, with the BluePad and 1club each **Connected**. If 1club asks you to confirm the terminal, check its terminal ID and click **Confirm and add**. The BluePad then appears under **Payment terminals**, where the till can send it sales.
+
+You can close the window. The app keeps running in the system tray (the menu bar on a Mac), starts by itself when someone logs in to the computer, and offers new versions in its window: choose **Update** when you are ready. A payment in progress finishes first.
+
+The Datecs Connector and the [myPOS Connector](/settings/integrations/mypos#install-the-mypos-connector-app) are separate apps. You can install both on one computer: each keeps its own pairing and device, and installing or removing one leaves the other as it is.
+
+## Set up a BluePad
+
+The BluePad takes card payments from the till while it is cabled to the reception computer. This first version covers a BluePad on a USB cable and card payments only: there is no Bluetooth connection, and the BluePad prints no fiscal receipt. With [fiscal receipts](/settings/fiscal) on, its sales need the receipt issued another way, for example on a BlueCash-50 or a fiscal device at the desk.
+
+Connect it to the reception computer with a USB data cable (a charging-only cable carries no data), then add it in the Datecs Connector app (see [Install the Datecs Connector app](#install-the-datecs-connector-app)):
+
+- **Windows** lists the pinpad as a `COM` port under **Device Manager** > **Ports**. Windows' own driver handles it, so there is nothing to install.
+- **Mac** needs nothing.
+- **Linux** needs your user in the `dialout` group, as in the install steps.
+
+The app lists the pinpad by model and serial number, for example `BluePad-55 3526900054`: a BluePad-50 Plus can report itself as a BluePad-55. The cable can later move to another socket, because the app finds the BluePad by its serial number.
+
+A payment cancelled in the till before the customer presents the card also stops on the BluePad.
+
+### What the network must allow
+
+The BluePad has no internet connection of its own. For each payment, and for its end of day, it connects to BORICA, the Bulgarian card network, **through the reception computer**. The pinpad encrypts everything end to end: the app only passes the bytes on. Most networks need nothing. If your network limits outgoing connections, ask your IT person to allow these from the reception computer. Nothing incoming is needed.
+
+| To | Port (TCP, outgoing) | For |
+| --- | --- | --- |
+| `193.41.190.208` | `20205` | BORICA: payments, voids and end of day |
+| `193.41.190.174` | `20205` | BORICA's host in Datecs' default settings |
+| `193.41.190.173` | `1801` | BORICA key loading |
+| `193.41.190.169` | `8000` | Datecs' terminal management |
+| `api.1club.ai` | `443` | 1club |
+| `downloads.1club.ai` | `443` | The app's updates |
+
+Allow all four BORICA and Datecs addresses: which of them your bank's pinpad uses can differ. If the pinpad can't reach BORICA, the app says **This computer cannot reach BORICA** under the BluePad, with the address and port it was refused. Allow that address too.
+
+### When something is wrong
+
+| What you see | What to do |
+| --- | --- |
+| **No connection to 1club** | Check the computer's internet connection. Payments wait in 1club meanwhile. |
+| **The POS terminal is not responding** | Check the BluePad's USB cable and that the pinpad shows its idle screen. Close any other program using the pinpad. On Windows, **Device Manager** > **Ports** should list a `COM` port while it is plugged in. If it doesn't, try another cable (some carry power only) or another socket. |
+| The device step finds nothing | The same checks. On Linux, also check your user is in the `dialout` group and has logged in again since. |
+| **This computer cannot reach BORICA** | The network blocks the pinpad's connection to the bank. Allow the address the app names. See [What the network must allow](#what-the-network-must-allow). |
+| A payment stays pending in 1club | The cable or the network dropped mid-payment, and the app can't yet tell how it ended. It reads the BluePad's own log and reports the result once it can. Don't charge the customer again before 1club shows it. |
+| The app is back on **Connect this computer to 1club** | Someone removed this connection in 1club. Pair it again with a new code. |
+
+If you contact support, they ask for the app's version and log, both under **Details** in its window. The log holds no card numbers.
+
+### Remove a BluePad and add it back
+
+- **In the Datecs Connector app**, press **Disconnect device** and confirm. 1club removes the payment terminal and the app forgets the pinpad. If a payment is running, the app waits for it to end first. If 1club still has a payment open on it, or can't be reached, nothing changes and the app says why. The computer stays paired, so you can choose another pinpad without a new code.
+- **In 1club**, retire the payment terminal under [Payment terminals](/settings/payment-terminals#retire-a-reader).
+
+To disconnect the computer itself from 1club, press **Disconnect from 1club** in the app. 1club then removes the BluePad it runs, and you pair again with a new code to use it.
+
+To uninstall the app: on Windows, go to **Settings** > **Apps** > **Installed apps** > **1club Datecs Connector** > **Uninstall**. On a Mac, quit it from the menu bar and drag **1club Datecs Connector** from **Applications** to the Bin. On Linux, quit it from the tray and delete the `.AppImage` file.
 
 ## Add a Datecs fiscal device
 
@@ -311,6 +414,7 @@ Deactivating switches off all three modules at once: the company's Datecs termin
 - **Save is greyed out** - no module is ticked. Tick at least one, or click **Deactivate** to switch DatecsPay off.
 - **Switching Fiscal off is refused** - a fiscal device still owes a receipt. Wait for it to print, or waive it on the payment once you have issued it by hand, then save again.
 - **A fiscal device shows No operator or Operator rejected** - edit it under **Fiscal** and enter the operator code and password set on the device. See [The device checks its operator](#the-device-checks-its-operator).
+- **A BluePad shows no result, or the app can't find it** - see [When something is wrong](#when-something-is-wrong).
 - **A Datecs charge says the fiscal device didn't answer or is busy** - a BlueCash-50 prints the fiscal receipt as part of the charge, and its fiscal side couldn't. Nothing was charged. Check that the device is on and not printing another receipt, then try again.
 - **The fiscal device is offline** - check that the BlueCash-50 is on and connected to the network, and that the Payment Bridge app is running.
 

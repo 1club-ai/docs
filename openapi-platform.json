@@ -4723,6 +4723,23 @@
           "totals": {
             "type": "object",
             "properties": {
+              "visitors": {
+                "type": "integer",
+                "description": "Everyone who opened the website or the portal: the first step of `funnel`. Follows `source`, not `eventName`."
+              },
+              "booked": {
+                "type": "integer",
+                "description": "Of them, who booked or paid: the last step of `funnel`."
+              },
+              "conversionRate": {
+                "type": "number",
+                "nullable": true,
+                "description": "`booked` out of `visitors`, in percent to one decimal; null without visitors."
+              },
+              "peopleBookingInApp": {
+                "type": "integer",
+                "description": "The people who booked with the organization in an app (the 1club App, or its own Branded App), each counted once. Bookings, not events: neither `source` nor `eventName` narrows them."
+              },
               "events": {
                 "type": "integer"
               },
@@ -4732,6 +4749,96 @@
               },
               "signedInMembers": {
                 "type": "integer"
+              }
+            }
+          },
+          "comparison": {
+            "type": "object",
+            "nullable": true,
+            "description": "The headline figures of the compared days; null with `compare=none` or while the period's first day is not over.",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": ["previous_period", "previous_year"]
+              },
+              "period": {
+                "type": "object",
+                "description": "The compared days, as `from` / `to` say them too.",
+                "properties": {
+                  "from": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "to": {
+                    "type": "string",
+                    "format": "date"
+                  }
+                }
+              },
+              "from": {
+                "type": "string",
+                "format": "date",
+                "description": "First compared day."
+              },
+              "to": {
+                "type": "string",
+                "format": "date",
+                "description": "Last compared day."
+              },
+              "basis": {
+                "type": "object",
+                "description": "The days of the report's own period the comparison is set against: all of them, or those up to the organization's today for a period still running.",
+                "properties": {
+                  "from": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "to": {
+                    "type": "string",
+                    "format": "date"
+                  }
+                }
+              },
+              "totals": {
+                "type": "object",
+                "properties": {
+                  "visitors": {
+                    "type": "integer"
+                  },
+                  "booked": {
+                    "type": "integer"
+                  },
+                  "conversionRate": {
+                    "type": "number",
+                    "nullable": true
+                  },
+                  "peopleBookingInApp": {
+                    "type": "integer"
+                  }
+                }
+              },
+              "change": {
+                "type": "object",
+                "properties": {
+                  "visitors": {
+                    "$ref": "#/components/schemas/PlatformReportChange"
+                  },
+                  "booked": {
+                    "$ref": "#/components/schemas/PlatformReportChange"
+                  },
+                  "conversionRate": {
+                    "allOf": [
+                      {
+                        "$ref": "#/components/schemas/PlatformReportChange"
+                      }
+                    ],
+                    "nullable": true,
+                    "description": "In percentage points (`percent` is null); null when either period had no visitors."
+                  },
+                  "peopleBookingInApp": {
+                    "$ref": "#/components/schemas/PlatformReportChange"
+                  }
+                }
               }
             }
           },
@@ -4767,6 +4874,51 @@
               }
             }
           },
+          "funnel": {
+            "type": "object",
+            "description": "From visit to booking on the website and portal: each person counted once at every step up to the furthest they reached. Follows `source`, not `eventName`, and is all zeros for `public_app`.",
+            "properties": {
+              "steps": {
+                "type": "array",
+                "description": "Every step, in order, a step nobody reached at zero.",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "step": {
+                      "type": "string",
+                      "enum": ["visitors", "browsed", "signedIn", "booked"],
+                      "description": "`visitors`: opened the website or the portal; `browsed`: looked at what the club offers to book (its schedule, classes, plans, areas or events); `signedIn`: signed in or signed up; `booked`: made a booking or paid."
+                    },
+                    "people": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "byApp": {
+            "type": "array",
+            "description": "The people booking in an app by the app they booked in; someone who used both counts in each. `club` (the organization's own Branded App) only while it has one or someone booked in it.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "app": {
+                  "type": "string",
+                  "enum": ["club", "network"],
+                  "description": "`club`: the organization's own Branded App; `network`: the 1club App."
+                },
+                "name": {
+                  "type": "string",
+                  "nullable": true,
+                  "description": "The Branded App's store name; null for the 1club App, and for a Branded App since retired."
+                },
+                "people": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
           "trend": {
             "type": "object",
             "properties": {
@@ -4788,6 +4940,10 @@
                     },
                     "uniqueVisitors": {
                       "type": "integer"
+                    },
+                    "peopleBookingInApp": {
+                      "type": "integer",
+                      "description": "The people who booked in an app that day, each counted once."
                     }
                   }
                 }
@@ -40373,7 +40529,7 @@
       "get": {
         "operationId": "getWebTrafficReport",
         "summary": "Website and member portal traffic for a period",
-        "description": "The admin's Website and Apps › Web Traffic report: what members and visitors did on the club's website and member portal over a period (the 1club App's activity is mostly not tied to a club yet, so `public_app` is usually empty). `totals` holds the events recorded, the unique visitors (a signed-in member, or an anonymous browser, counted once across every source) and the signed-in members among them. `bySource` splits the events and unique visitors by where they happened (`website`, `portal`, `public_app`), `byEvent` counts each kind of event (a page view, a login, a booking started), and `trend` gives each day's events and unique visitors. Days are the organization's own calendar days.\n\nReadable with `analytics:read`. The members who were most active (`rows`, the first `topMembers`, most events first) need `contacts:read` as well: without it `rows` is null and the figures come alone; `rowsScope` names the scope. A period may span at most 366 days. Reports have their own limit of 20 requests a minute, on top of the platform's.\n",
+        "description": "The admin's Website and Apps report: what members and visitors did on the club's website and member portal over a period, and who booked in an app. `totals` leads with the page's four headline figures: the website and portal's `visitors`, of them who `booked` or paid, the `conversionRate` between the two (in percent), and `peopleBookingInApp`, the people who booked with the organization in an app (the 1club App, or its own Branded App), each counted once. `comparison` holds the same four for the neighbouring period of the same shape (`compare=previous_period`, the default) or the same dates a year earlier, with how each moved, the conversion rate in percentage points; a period still running is compared with the same elapsed part of the other, and nothing is compared while its first day is not over (`comparison` is null). `totals` also holds the events recorded, the unique visitors (a signed-in member, or an anonymous browser, counted once across every source) and the signed-in members among them. `funnel.steps` follows the visitors to a booking: who looked at what to book, signed in or signed up, and booked or paid, each person counted once at every step up to the furthest they reached. `bySource` splits the events and unique visitors by where they happened (`website`, `portal`, `public_app`; the 1club App's events are mostly not tied to a club yet, so `public_app` is usually empty), `byEvent` counts each kind of event (a page view, a login, a booking started), and `byApp` the people booking in each app. `trend` gives each day's events, unique visitors and people booking in an app. The funnel and the headline figures follow `source` but not `eventName`; the people booking in an app are bookings, not events, so neither narrows them. Days are the organization's own calendar days.\n\nReadable with `analytics:read`. The members who were most active (`rows`, the first `topMembers`, most events first) need `contacts:read` as well: without it `rows` is null and the figures come alone; `rowsScope` names the scope. A period may span at most 366 days. Reports have their own limit of 20 requests a minute, on top of the platform's.\n",
         "tags": ["Reports"],
         "security": [
           {
@@ -40403,6 +40559,16 @@
           },
           {
             "in": "query",
+            "name": "compare",
+            "schema": {
+              "type": "string",
+              "enum": ["previous_period", "previous_year", "none"],
+              "default": "previous_period"
+            },
+            "description": "What to compare the headline figures with."
+          },
+          {
+            "in": "query",
             "name": "source",
             "schema": {
               "type": "string",
@@ -40416,7 +40582,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Only the events of this name, as `byEvent` lists them."
+            "description": "Only the events of this name, as `byEvent` lists them. It narrows neither the funnel nor the headline figures."
           },
           {
             "in": "query",
@@ -40437,7 +40603,7 @@
               "enum": ["none", "summary", "all"],
               "default": "none"
             },
-            "description": "Whether the answer carries pictures, as `chart` (and `moreCharts`) beside its figures - none (the default), the day-by-day unique visitors and events, or every one (adding the headline figures and the unique visitors of each source)."
+            "description": "Whether the answer carries pictures, as `chart` (and `moreCharts`) beside its figures - none (the default), each day's unique visitors and people booking in an app, or every one (adding the headline figures with their change, the funnel, the unique visitors of each source and the people booking in each app)."
           },
           {
             "in": "header",

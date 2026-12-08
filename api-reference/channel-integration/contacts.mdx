@@ -285,6 +285,25 @@ The usual paging applies (`limit`, `offset`). A contact that is not in the gym i
   `membership.created` event arrives, rather than only when the contact is created.
 </Note>
 
+## Guest passes
+
+Requires the `contacts:read` scope. Lists the guest passes a member holds, newest grant first. A guest pass lets a member bring a friend who is not a member for one free visit, a class or a day at the gym. A pass belongs to the member, not to a membership, so a change of plan neither grants nor removes one. How many a plan grants each year is `guestPassAllowance` on the [plan](/api-reference/channel-integration/plans#what-the-fields-mean-for-a-sale).
+
+```bash
+curl "https://api.1club.ai/v1/platform/contacts/300/guest-passes?status=available" \
+  -H "Authorization: Bearer 1club_sk_live_..."
+```
+
+Each pass has:
+
+- `guestPassId`, `contactId`, `source` and `membershipId` - the pass, the member who holds it, whether the `plan` or `staff` granted it, and the membership that granted it (`null` for a pass staff issued).
+- `status` - `available`, `reserved`, `used`, `revoked` or `expired`. An unused pass past its `expiresAt` reads as `expired` at once.
+- `grantedAt`, `expiresAt` and `lastDay` - when it was granted, when it stops being usable, and the last day it can be used on (`yyyy-MM-dd`).
+- `reservedAt`, `usedAt`, `revokedAt` and `revokeReason` - when each happened, `null` until it does.
+- `visit` - once the pass is reserved, the guest (`guestContactId`, `guestName`), the `clubId` and either the class (`bookingId`, `classId`, `className`, `startTime`) or the day (`visitDate`). It stays after the visit and is `null` while the pass is unused.
+
+Filter with `status`. `status=available` with the response's `total` is how many passes a member has left. The usual paging applies (`limit`, `offset`). A contact that is not in the gym is a `404`.
+
 ## Notes
 
 Requires the `contacts:read` scope to list and `contacts:write` to add. Notes are what the gym's team writes about a person: an injury, a preference, what was agreed on the phone. They are personal data and can hold health details.

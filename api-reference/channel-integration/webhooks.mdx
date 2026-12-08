@@ -46,8 +46,16 @@ want: subscribe only to the types your integration handles, because
 a type your endpoint keeps rejecting counts as failed deliveries and can get the
 endpoint disabled (see [Reliability](#reliability)).
 
+To hear from only some of your gyms, pick them in the endpoint's **Clubs** field.
+Leave it empty for every gym (see [Limit an endpoint to some gyms](#limit-an-endpoint-to-some-gyms)).
+
 An integration can also register its own endpoints over the API. See
-[Manage webhooks over the API](#manage-webhooks-over-the-api).
+[Manage webhooks over the API](#manage-webhooks-over-the-api). The list marks such an
+endpoint **Created by API key** with the key's name, so you can tell a Zap's endpoint
+from one you added yourself.
+
+To see what 1club sent an endpoint, resend a delivery or send a test event, see
+[Check deliveries and send a test event](#check-deliveries-and-send-a-test-event).
 
 <Note>
   Webhooks are part of the paid API feature. Endpoints must use `https`.
@@ -433,7 +441,8 @@ Headers:
 | `1Club-Signature` | `t=<unix-seconds>,v1=<hex>` |
 | `1Club-Event-Id` | The event `id` (also in the body) |
 | `1Club-Event-Type` | The event `type`, such as `availability.changed` or `charge.paid` |
-| `1Club-Delivery-Attempt` | Attempt number, starting at 1 |
+| `1Club-Delivery-Attempt` | Attempt number, starting at 1. A [resend](#check-deliveries-and-send-a-test-event) starts it at 1 again |
+| `User-Agent` | `1club-Webhooks/1.0`, on every delivery and test event |
 
 The `v1=` element is the signature-scheme version. If a future scheme is added it
 will be sent as an extra element (e.g. `v2=`) alongside `v1=`, so parse by name and
@@ -488,6 +497,47 @@ be what stops a double-booking.
 - **Auto-disable.** After the 7th attempt fails, the endpoint is **disabled automatically** and the reason is shown under **Settings** > **Integrations** > **APIs & webhooks**. While an endpoint is disabled, new changes are not queued for it. An endpoint made over the API with a key stays disabled: the key cannot re-enable it, because the API has no update call. Delete it and subscribe again, or switch it back on in the admin. Re-enable it (and rotate the secret if needed) once healthy, then catch up on everything that changed while it was down: availability from the change feed, contacts, memberships, charges, bookings and check-ins by re-reading them (see [Reconcile after downtime](#reconcile-after-downtime)).
 - **Ordering is not guaranteed.** Use `sequence` if you need to order events: for availability it also detects gaps, and for record events it orders one record's events. Because every event is an invalidation you re-read for, exact order rarely matters.
 
+## Check deliveries and send a test event
+
+In **Settings** > **Integrations** > **APIs & webhooks**, open an endpoint's actions
+menu and choose **Deliveries**. It lists the endpoint's 50 newest deliveries, newest
+first: the **Event**, its **Status** (**Delivered**, **Pending** or **Failed**), the
+number of **Attempts**, the **Response** your receiver gave (its HTTP status, or why
+nothing was answered), and **When**. A delivery still waiting shows its next attempt.
+Reading the log needs **settings.read.extended**.
+
+- **Resend** sends a delivery again, whatever its status. It goes out on the next tick
+  of the dispatch worker, with its attempts counted from zero, so a delivery that used
+  up its 7 attempts gets the full retry schedule again. The same event `id` is sent, so
+  your deduplication treats it as a repeat. Resend is off while the endpoint is
+  switched off: switch it on first.
+- **Send test event** sends a signed `webhook.test` event to the endpoint at once and
+  shows what your receiver answered, such as "Test event delivered: HTTP 200 in 85 ms".
+  It works on a switched-off endpoint too, so you can check a receiver before you
+  switch it back on.
+
+Resend and **Send test event** need **settings.update.extended** and the paid API
+feature.
+
+A test event is signed with the endpoint's secret and carries the same headers as any
+delivery. Nothing about it is stored: it is not in the log, it is never retried, a
+failure does not count towards disabling the endpoint, and a `410` does not delete it.
+Its body looks like this:
+
+```json
+{
+  "id": "evt_5f0c2a9e8b7d4c1a9e3f6b2d8c4a7e10",
+  "type": "webhook.test",
+  "occurredAt": "2026-12-08T10:15:00.000Z",
+  "sequence": "0",
+  "organizationId": 42,
+  "data": { "object": "webhook_endpoint", "id": 0 }
+}
+```
+
+Answer it with any `2xx`. A receiver that rejects event types it does not know should
+let `webhook.test` through, or the test reports a failure for a receiver that works.
+
 ## Reconcile after downtime
 
 If your endpoint was down (or auto-disabled), don't try to replay individual
@@ -512,9 +562,9 @@ for about 33 hours, so a short outage loses nothing.
 
 ## Troubleshooting
 
-- **Deliveries stopped arriving.** The endpoint was likely auto-disabled after repeated failures - check **Settings** > **Integrations** > **APIs & webhooks** for the disable reason, fix your endpoint, re-enable it, then reconcile from your last `cursor` and re-read the records you keep.
+- **Deliveries stopped arriving.** The endpoint was likely auto-disabled after repeated failures - check **Settings** > **Integrations** > **APIs & webhooks** for the disable reason, and open **Deliveries** to see what your receiver answered each time. Fix your endpoint, use **Send test event** to confirm it answers `2xx`, re-enable it, then reconcile from your last `cursor` and re-read the records you keep.
 - **A record event never arrives.** Check that its type is ticked on the endpoint, and that the change touched a field the event covers (see [Event types](#event-types)). Changes made before you ticked the type are never sent. If the endpoint is limited to some gyms with `clubIds`, an event of another gym is not sent to it (see [Limit an endpoint to some gyms](#limit-an-endpoint-to-some-gyms)).
 - **An endpoint made over the API receives nothing.** Check that its key has not expired and still holds a webhooks scope and the read scope of each event (see [Manage webhooks over the API](#manage-webhooks-over-the-api)), and whether the endpoint was disabled after repeated failures: a key cannot re-enable it, so delete it and subscribe again, or switch it on in the admin.
 - **An endpoint made over the API is gone.** Either the API key that made it was revoked, which deletes its endpoints, or your receiver answered `410 Gone` (see [Reliability](#reliability)). Subscribe again with a key that is still active.
 - **Signature always fails.** You're almost certainly hashing a re-serialized body - verify against the exact bytes received (see the note above), and confirm you're using the current secret (rotating it invalidates the old one immediately).
-- **Correlate and dedupe on your side.** Log the `1Club-Event-Id` and `1Club-Delivery-Attempt` headers: the event id lets you dedupe, and the attempt number tells first deliveries apart from retries.
+- **Correlate and dedupe on your side.** Log the `1Club-Event-Id` and `1Club-Delivery-Attempt` headers: the event id lets you dedupe, and the attempt number tells first deliveries apart from retries. A resend from the admin starts the attempt number at 1 again, so dedupe on the event id, never on the attempt number.

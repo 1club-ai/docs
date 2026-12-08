@@ -18651,12 +18651,12 @@
           "expiresAt": {
             "type": "string",
             "format": "date-time",
-            "description": "When the pass stops being usable: midnight after its last day, on the clock that granted it (see `lastDay`)."
+            "description": "The exact instant the pass stops being usable: midnight after its last day, on the clock it was granted on. It does not move when the membership does (see `lastDay`)."
           },
           "lastDay": {
             "type": "string",
             "format": "date",
-            "description": "The last day the pass can be used on (yyyy-MM-dd): the day before the midnight `expiresAt` falls on, on the clock that cut it. That is the granting membership's club for a pass the plan granted, and the organization for one staff issued."
+            "description": "The last day the pass can be used on (yyyy-MM-dd): the day before the midnight `expiresAt` falls on, read on the clock of the club the granting membership names now, or on the organization's clock for a pass staff issued or one whose membership is gone. Moving the membership to a club in another time zone can move `lastDay` by a day while `expiresAt` stays the same, so an integration that needs the exact instant should use `expiresAt`."
           },
           "reservedAt": {
             "type": "string",
@@ -26173,7 +26173,7 @@
       "get": {
         "operationId": "listContactGuestPasses",
         "summary": "List a contact's guest passes",
-        "description": "The Guest Passes a member holds, newest grant first: each is one free visit for a friend who is not a member, a class or a day at the club. A pass carries its status (`available`, `reserved` for a visit, `used`, `revoked` or `expired`), when it was granted and when it expires, whether the member's plan or staff granted it, and, once it is reserved, the visit: the guest, the club, and the class or the day.\n\nA pass belongs to the member, not to a membership, so a plan change neither grants nor removes one. How many a plan grants each membership year is `guestPassAllowance` on the plan. An unused pass past its expiry reads as `expired` at once, before the hourly job records it. To count what a member has left, filter `status=available` and read `total`. Requires `contacts:read`.\n",
+        "description": "The Guest Passes a member holds, newest grant first: each is one free visit for a friend who is not a member, a class or a day at the club. A pass carries its status (`available`, `reserved` for a visit, `used`, `revoked` or `expired`), when it was granted and when it expires, whether the member's plan or staff granted it, and, once it is reserved, the visit: the guest, the club, and the class or the day.\n\nA pass belongs to the member, not to a membership, so a plan change neither grants nor removes one. How many a plan grants each membership year is `guestPassAllowance` on the plan. An unused pass past its expiry reads as `expired` at once, before the hourly job records it. To count what a member has left, filter `status=available` and read `total`.\n\n`lastDay` is the last day a pass can be used on, read on the clock of the club the granting membership names now, or on the organization's clock for a pass staff issued or one whose membership is gone. Moving the membership to a club in another time zone can move `lastDay` by a day while `expiresAt` stays the same, so an integration that needs the exact instant should use `expiresAt`. Requires `contacts:read`.\n",
         "tags": ["Contacts"],
         "security": [
           {

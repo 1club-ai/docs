@@ -1,6 +1,6 @@
 ---
 title: Marketing analytics
-description: The Marketing and Website and Apps analytics categories - email delivery, discount redemptions, and web traffic.
+description: The Marketing and Website and Apps analytics categories - email delivery, discount redemptions, web traffic, and how many visitors go on to book.
 keywords:
   - marketing analytics
   - email analytics
@@ -8,9 +8,11 @@ keywords:
   - unsubscribed contacts
   - discount redemptions
   - web traffic
+  - website conversion
+  - app bookings
 ---
 
-The **Marketing** category in Analytics reports on how your email sends perform and how your discounts get redeemed. It reads from your sent emails and your discount redemptions, so the numbers reflect the same records you manage under **Marketing** and **Sales** > **Discounts**. The **Website and Apps** category next to it reports on portal and website activity. Owners and managers use it to judge what their marketing brings in.
+The **Marketing** category in Analytics reports on how your email sends perform and how your discounts get redeemed. It reads from your sent emails and your discount redemptions, so the numbers reflect the same records you manage under **Marketing** and **Sales** > **Discounts**. The **Website and Apps** category next to it reports on portal and website activity, how many visitors go on to book, and who books in the app. Owners and managers use it to judge what their marketing brings in.
 
 <Note>
 Lead conversion moved to the **Sales** category. Where leads come from, how many become customers, and how quickly is now on the **Sales Dashboard**. See [Sales analytics](/analytics/sales).
@@ -22,7 +24,8 @@ Use it to see whether your marketing lands: whether your emails get delivered an
 
 - **Is an intro offer bringing in new members?** - a jiu-jitsu academy checks how many redeemers of its "first month free" discount code were **New Users**, not existing members.
 - **Did a win-back email land without costing you subscribers?** - a yoga studio reads **Delivered** and **Opened** against **Total Sent** for the week, and watches the **Unsubscribed Contacts** table.
-- **Which pages and portal actions get used?** - a climbing gym reads **Web Traffic** to compare website and member portal events after a site redesign.
+- **Does the website turn visitors into bookings?** - a climbing gym reads **Web Traffic** after a site redesign to see how many visitors went on to book.
+- **Are members booking in the app?** - a padel gym that launched its own app watches **People booking in the app** month on month.
 
 See [Worked examples](#worked-examples) for how to read each of these.
 
@@ -92,14 +95,17 @@ Both tables are capped at the top 200 rows, and the underlying aggregation reads
 
 ## Website and Apps
 
-The **Website and Apps** category has one report, **Web Traffic** (**Analytics** > **Website and Apps** > **Web Traffic**). It shows member and visitor activity across the member portal, your website, and the mobile app. Events are recorded when people log in, sign up, book, cancel, or complete payments. It is organization-wide and not narrowed by club. It offers **Group by** and **Compare with**.
+The **Website and Apps** category has one report, **Web Traffic** (**Analytics** > **Website and Apps** > **Web Traffic**). It shows how people find and use your website and member portal, how many of them go on to book, and who books in an app. It is organization-wide and not narrowed by club. It offers **Group by** and **Compare with**.
 
-Under **Filters**, narrow it by **Event type** and by **Source** (**Portal Events** or **Website Events**).
+Under **Filters**, narrow it by **Source** (**Portal Events** or **Website Events**). The app figures are bookings, so the source filter doesn't change them.
 
-- **Cards** - **Total Events** and **Unique visitors**, each followed by one card per source (**Member portal**, **Website**, **Mobile app**).
-- **Performance** - events over time, one series per event type.
+- **Cards** - **Visitors** (everyone who opened your website or portal), **Booked or paid** (of them, who made a booking or paid), **Conversion rate** (the share of visitors who booked), and **People booking in the app** (each person who booked with you in the 1club App or your own gym app, counted once). With **Compare with** on, each card shows its change; the conversion rate's change is in percentage points.
+- **From visit to booking** - the visitors on their way to a booking: who looked at what to book (your schedule, classes, plans, areas or events), who signed in or signed up, and who booked or paid. Each person counts once at every step up to the furthest they reached.
 - **Unique Visitors** - visitors over time, one series per source.
+- **People booking in the app** - the people booking in an app over time, one series per app.
 - **Events by Contact** - which contacts generated the events. Open a contact to see each of their events with its **Date**, **Event**, **Details**, and **Source**.
+
+The same figures are available outside the admin: the `get_web_traffic_report` tool in the [MCP server](/mcp/tools) and the web traffic report in the [API reference](/api-reference/introduction), with the same comparison and charts.
 
 ## Worked examples
 
@@ -107,7 +113,9 @@ Under **Filters**, narrow it by **Event type** and by **Source** (**Portal Event
 
 **Yoga studio checking a re-engagement email.** After sending a win-back email to lapsed members, the studio opens the **Email analytics dashboard** for the matching week, reads **Delivered** and **Opened** against **Total Sent**, and watches the **Unsubscribed Contacts** table to make sure the campaign is not costing them their list.
 
-**Climbing gym after a website redesign.** A climbing gym relaunches its website and opens **Web Traffic** for the following month. It sets **Source** to **Website Events** and reads the **Performance** chart by event type to see whether sign-ups and bookings from the site held up, then compares the **Unique Visitors** areas for website and portal.
+**Climbing gym after a website redesign.** A climbing gym relaunches its website and opens **Web Traffic** for the following month with **Compare with** set to the previous period. It sets **Source** to **Website Events** and reads **From visit to booking**: if more visitors arrive but fewer reach **Booked or paid**, the new pages lose people on the way to booking.
+
+**Padel gym launching its own app.** A padel gym publishes its own app and opens **Web Traffic** each month. **People booking in the app** shows how many members booked in it, and the chart shows its own app beside the 1club App, so the gym can see members moving over.
 
 ## Tips & best practices
 

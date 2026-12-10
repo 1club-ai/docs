@@ -1,0 +1,137 @@
+---
+title: Marketing consent
+description: Record whether each contact agreed to your gym's marketing email and texts, send marketing only to those who opted in where the law requires it, and keep service messages flowing.
+keywords: [marketing consent, opt-in, opt in, double opt-in, GDPR, unsubscribe, subscribed, not asked, marketing message, operational message, newsletter, consent history, not_consented, opted_out, record_marketing_consent]
+---
+
+Marketing consent records, for every contact, whether they want your gym's news and offers. One answer covers email and texts. Each answer is kept with where it came from and when, so you can show who agreed to what. Owners and managers use it to stay within the law on marketing, and front desk staff record a yes a member gives in person.
+
+## Why it matters
+
+In the EU, the EEA, the UK and Switzerland, a gym may send marketing only to people who said yes. 1club applies that rule for you: marketing email and texts skip anyone who hasn't opted in, while booking reminders, receipts and other service messages still go out.
+
+Typical uses:
+
+- **A yoga studio in Spain launches a summer offer** - the studio emails every member. Those who ticked **Email and text me news and offers** at sign-up get it, and the composer says how many others will be skipped.
+- **A member agrees at the front desk** - a climbing gym member asks to hear about new routes. Staff click the **Marketing** chip on their profile, choose **Subscribe** and write "Asked at the front desk".
+- **A member unsubscribes from an email** - one click on the unsubscribe link, and the gym's marketing texts stop too.
+- **A CRM keeps preferences in step** - an integration reads `marketingConsent` on each contact and records a yes collected on another system through the API.
+
+## How it works
+
+### One answer, three states
+
+Every contact has one marketing answer, for email and texts alike:
+
+| Status | Meaning |
+| --- | --- |
+| **Subscribed** | They said yes. Marketing email and texts reach them. |
+| **Not asked** | They haven't answered yet. Where opt-in is required, they get no marketing. Elsewhere, they get it as before. |
+| **Unsubscribed** | They said no. They get no marketing email or texts. |
+
+A no given anywhere stops both: unsubscribing from an email also stops marketing texts. The latest answer wins, so a member who unsubscribed can subscribe again, for example from their notification settings.
+
+WhatsApp has its own opt-in rules. See [WhatsApp consent and opt-out](/settings/integrations/whatsapp#consent-and-opt-out). Replying **STOP** to a text is also separate from marketing consent: STOP blocks every text, not only marketing, and leaves email alone. See [SMS opt-outs](/settings/sms#opt-outs).
+
+### Who must use opt-in
+
+Your organization's country decides whether **Not asked** contacts get marketing. There is no switch.
+
+- **Gyms in the EU, the EEA, the UK and Switzerland** - marketing goes only to contacts who said yes, and sign-up and forms ask for it.
+- **Everywhere else** - marketing reaches everyone except those who unsubscribed, and sign-up and forms don't ask.
+
+Opt-in asks only the contacts who come after it. When it began, every contact a gym in those countries already had, with an email address or a phone number, kept getting its marketing unless they had said no. Their answer shows **Subscribed** with the source **Existing contact**. The same happens when a gym later sets one of those countries in its settings, and for the contacts a [contact import](/settings/import) creates: a gym moving to 1club brings its existing customers. A contact the import only matches keeps their own answer.
+
+### Marketing and service messages
+
+Every message is either marketing or a service message, and only marketing needs consent.
+
+| | Marketing message | Service message |
+| --- | --- | --- |
+| Examples | Offers, newsletters, win-back emails, review requests | Booking reminders and confirmations, membership and payment notices, replies to a member |
+| Needs consent | Yes. Skips **Unsubscribed** contacts, and **Not asked** contacts where opt-in is required | No. The marketing answer and the unsubscribe link don't stop it |
+| Still blocked by | Bounces, spam reports, blocked addresses, STOP replies, deleted accounts | The same |
+
+Built-in automations such as **Booking reminder** and **Membership lifecycle** send service messages. Review requests, including the built-in **Review request** and **Network review request**, are marketing.
+
+<Warning>
+  Members who unsubscribed from your marketing now get booking reminders and other service messages again. Before, the unsubscribe link stopped every email from your gym. Only mark a message as a service message when it really is one: a promotion sent as a service message reaches people who said no.
+</Warning>
+
+## How contacts give their answer
+
+| Where | What it records |
+| --- | --- |
+| **Sign-up and forms** | Where opt-in is required, account sign-up, sign-up forms and every form that collects a contact show the same unticked box: **Email and text me news and offers**. A tick is a yes. An unticked box leaves the contact **Not asked**, it is not a no. The box also appears when a member accepts an invitation. There is nothing to add to a form. |
+| **Member portal** | Members turn news and offers on or off in their notification settings. One switch covers email and texts. |
+| **Email settings link** | The notification settings link in your emails opens the same choices without signing in. |
+| **Unsubscribe link** | One click in a marketing email records a no, for email and texts. |
+| **Website newsletter** | The newsletter box in your [website footer](/marketing/website-design) records a yes. Where opt-in is required, it sends a confirmation email first and the yes is recorded only when the person opens the link and confirms on the page it opens. The link works for 7 days. |
+| **Document** | An optional document rule can record consent. See [Recording marketing consent](/settings/waivers#recording-marketing-consent). Accepting the document is a yes, declining or withdrawing it is a no, whether the rule records marketing emails or marketing text messages. |
+| **Staff** | Staff record a yes or a no from the contact's profile. A yes needs a note on how they agreed. |
+| **API** | An integration or an AI assistant records an answer. A yes needs a note on how they agreed. |
+| **Account deleted** | A member who deletes their account is unsubscribed. |
+
+## See the numbers
+
+There is nothing to set up. **Settings** > **Communication** > **Marketing consent** (route `/settings/communication/marketing-consent`) shows how many contacts with an email address or a phone number are **Subscribed**, **Not asked** and **Unsubscribed**.
+
+To ask the people who come later, nothing is needed either: sign-up and forms ask them. To collect a yes in writing, add an optional [consent document](/settings/waivers#recording-marketing-consent).
+
+## On a contact's profile
+
+The header of a [member profile](/members/member-profiles) shows one chip, such as **Marketing: Subscribed**. Hover it to see where the answer came from and when. A **Not asked** chip in amber means the contact won't get marketing until they opt in.
+
+Click a chip to:
+
+- **Subscribe** - record a yes. Fill in **How did they agree?**, for example "Ticked the box on the paper sign-up form".
+- **Unsubscribe** - record a no.
+- **History** - open **Marketing consent history**, every answer with its source and date.
+
+Staff without permission to edit members see the history only.
+
+The [member list](/members/member-list#search-and-filter) filters by **Marketing consent**, for example to find every member who is **Not asked**.
+
+## Sending marketing
+
+### From the composer
+
+A new message in the [composer](/inbox/compose) has a **Marketing message** switch. It starts on when you send to a segment or to more than one hand-picked recipient, and off for a message to one person. When it is on and some recipients haven't opted in, a notice says "3 recipients haven't opted in and will be skipped." Turn it off only for a service message. Replies and the instructor inbox have no switch: they are service messages.
+
+### From an automation
+
+**Send message** and **AI message** steps in your own [automations](/marketing/automations#steps) have the same **Marketing message** switch, on by default. Built-in automations have none: their messages are service messages, except review requests, which are always marketing.
+
+### Skipped recipients
+
+A contact skipped for consent is not an error. The message goes to everyone else, and the recipient's status shows as skipped, with the reason when you hover it:
+
+- "They haven't opted in to marketing" (`not_consented` in the API) - opt-in is required and the contact is **Not asked**.
+- "They turned your emails off", or for a text "They replied STOP or turned your marketing texts off" (`opted_out`) - the contact is **Unsubscribed**, or replied STOP.
+
+If nobody can receive the message, nothing is sent and the composer explains why. See [Troubleshooting](/inbox/compose#troubleshooting).
+
+## API and AI assistants
+
+The [Platform API](/api-reference/channel-integration/contacts#marketing-consent) and the [MCP server](/mcp/tools) expose the same answers:
+
+- Every contact, and the customer on a booking, carries `marketingConsent`: `status` (`granted`, `unanswered` or `refused`), `answeredAt` and `source`. One answer covers email and texts.
+- `POST /v1/platform/contacts/{id}/marketing-consent`, or the `record_marketing_consent` tool, records an answer (`granted`, with no channel). It needs the `contacts:write` scope, and a yes needs an `evidence` note.
+- A message draft takes `purpose`: `marketing` (the default) or `operational` for a service message.
+
+## Troubleshooting
+
+| Symptom | Cause | Fix |
+| --- | --- | --- |
+| A member who signed up gets no marketing | They didn't tick the sign-up box, so they are **Not asked** | Ask them to opt in from their notification settings, or record their yes with a note |
+| A newsletter signup still shows **Not asked** | Opt-in is required and they haven't confirmed the email yet | Ask them to open the confirmation email. The link works for 7 days, after which they can sign up again |
+| A member who unsubscribed from email no longer gets marketing texts | One answer covers both: a no anywhere stops all marketing | Expected. They can subscribe again from their notification settings |
+| An unsubscribed member got a booking reminder | Booking reminders are service messages and don't need consent | Expected. The unsubscribe link stops marketing only |
+
+## Related
+
+- [Waivers and documents](/settings/waivers#recording-marketing-consent) - Record consent with an optional document.
+- [Compose](/inbox/compose) - The **Marketing message** switch and who is skipped.
+- [Automations](/marketing/automations) - Marketing and service steps.
+- [Forms](/marketing/forms) - Where forms show the news-and-offers box.
+- [SMS](/settings/sms) - STOP replies and text opt-outs.

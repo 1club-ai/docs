@@ -10,7 +10,7 @@ made the change: your app, the gym's own tools, another partner, a job or an imp
 There are two kinds of webhook events:
 
 - **Availability** (`availability.changed`): a court's bookable availability changed. Use it to show a live calendar instead of discovering conflicts only when a booking is rejected.
-- **Records** (`contact.updated`, `membership.paused`, `charge.paid`, `booking.cancelled`, `checkin.created`, `document.signed`, ...): a contact, membership, charge, booking or check-in was created, changed or deleted, a tag went on or off a contact, a duplicate was merged, or a document was signed or withdrawn. Use them to keep a CRM, an automation tool, a data warehouse or a billing system in step with the gym. See [Record events](#record-events).
+- **Records** (`contact.updated`, `membership.paused`, `charge.paid`, `charge.refund_succeeded`, `booking.cancelled`, `checkin.created`, `document.signed`, ...): a contact, membership, charge, booking or check-in was created, changed or deleted, a tag went on or off a contact, a duplicate was merged, a refund returned money on a charge, a cancellation that takes effect later was recorded or taken back, or a document was signed or withdrawn. Use them to keep a CRM, an automation tool, a data warehouse or a billing system in step with the gym. See [Record events](#record-events).
 
 For availability, webhooks are the low-latency signal and the [change feed](/api-reference/channel-integration/areas-and-availability#availability-change-feed)
 is the correctness backstop. Build for both (see [Staying in sync](/api-reference/channel-integration/overview#staying-in-sync)).
@@ -124,7 +124,7 @@ curl -X POST https://api.1club.ai/v1/platform/webhooks \
 ```
 
 - **`url`** - where to send the events. It must use `https` and be a public address. A private, loopback, internal or reserved host (such as `10.0.0.5`, `localhost` or `db.internal`), a name with no dot (such as `metadata`), and an address that carries a username and password are refused with `400`. Creating the endpoint looks up no name. The address is checked again on every delivery, and an attempt to a name that resolves to a private address fails like any other failed attempt: nothing is sent, it is retried, and the endpoint is disabled if it keeps failing.
-- **`eventTypes`** - at least one of the types from `GET /v1/platform/webhooks/event-types`: `availability.changed` and the contact, membership, charge, booking and check-in types.
+- **`eventTypes`** - at least one of the types from `GET /v1/platform/webhooks/event-types`: `availability.changed` and the contact, membership, charge, booking, check-in and document types.
 - **`clubIds`** - optional. Limits the endpoint to the events of these gyms, each one of your organization's. Leave it out, or send `[]`, for every gym. See [Limit an endpoint to some gyms](#limit-an-endpoint-to-some-gyms).
 - **`description`** - optional, up to 500 characters.
 
@@ -293,7 +293,9 @@ app, the check-in desk, the door, imports, scheduled renewals and the platform A
 | `membership.activated` | The membership becomes active, for example once it is paid. |
 | `membership.paused` | The membership is paused. |
 | `membership.resumed` | A paused membership is active again. |
-| `membership.cancelled` | The membership is cancelled. |
+| `membership.cancelled` | The membership is cancelled. A cancellation that takes effect later sends this on its end date, and `membership.cancellation_scheduled` when it is recorded. |
+| `membership.cancellation_scheduled` | A cancellation that takes effect later is recorded, by staff or by the member: at the end of the period, or on a date. The membership keeps its status until then. A cancellation with immediate effect is not this event; it is `membership.cancelled`. |
+| `membership.cancellation_withdrawn` | A cancellation that was recorded for later is taken back, because the member changed their mind or staff withdrew it. Moving a cancellation to a new date sends this for the old one, then `membership.cancellation_scheduled` for the new one. |
 | `membership.expired` | The membership reaches its end date. |
 | `membership.used` | A pass uses up its last session. |
 | `membership.updated` | Its plan, holder, gym, dates, renewal, price, billing frequency, scheduled cancellation, commitment or pause end changes, or its status moves to one no other type names (such as pending). A change of plan, an upgrade or a downgrade, is this event with `planId` in `changedFields`. |
@@ -301,7 +303,8 @@ app, the check-in desk, the door, imports, scheduled renewals and the platform A
 | `charge.created` | A charge is raised. |
 | `charge.paid` | The charge is paid in full. |
 | `charge.failed` | A payment for the charge failed. |
-| `charge.refunded` | The charge is refunded in full. |
+| `charge.refunded` | The charge reaches the refunded status, that is, it is refunded in full. |
+| `charge.refund_succeeded` | A refund returns money on the charge, in full or in part, wherever the money goes (the card, the Wallet, cash or by hand), once for each refund. A booking cancelled under its terms sends it too, for the credit it gives back to the member's Wallet. |
 | `charge.voided` | The charge is voided or cancelled. |
 | `charge.updated` | Its amount, tax, date, due date, description, revenue account, or the contact, membership or booking it belongs to changes, or its status moves to one no other type names (such as partially paid or overdue). |
 | `charge.deleted` | The charge is deleted. |
@@ -318,7 +321,7 @@ app, the check-in desk, the door, imports, scheduled renewals and the platform A
 | `document.signed` | A document is signed and counts, staff approve a signature that was held, a checkout contract is linked to its new membership, or a lapsed signature starts counting again because a birthdate was corrected. |
 | `document.withdrawn` | A member withdraws a document that counted. |
 
-A change sends one event. A record created already in a named status sends two: a
+A change sends one event, with the exceptions in [Refunds](#refunds) and [Cancellations that take effect later](#cancellations-that-take-effect-later). A record created already in a named status sends two: a
 sale paid at the till sends `charge.created`, then `charge.paid`, and a booking made
 and confirmed at once sends `booking.created`, then `booking.confirmed`. A write that
 changes none of the fields above sends nothing.
@@ -400,10 +403,100 @@ A booking event looks the same, with the booking's ids:
 - **Check-ins** also carry `contactId`, `clubId`, `bookingId`, `classId`, `membershipId` and `source`, the surface that recorded it (`admin`, `instructor`, `checkin_app`, `kiosk`, `portal`, `mobile`, `website`, `pos`, `api`, `assistant`, `system` or `door`, and `null` when unknown). An update also carries `changedFields`.
 - **Document events** (`document_signature`) carry `contactId`, `documentId`, `membershipId` and `clubId`: the person the document is about, the document, the membership a contract was signed for, and that membership's gym. `data.id` is the signature. Never the signature itself. A document signed once per person belongs to no membership and no gym, so both are `null`, and an event with no gym is always sent to every endpoint, whatever its gym filter. A contract accepted at online checkout is sent when its membership is created, and so carries that membership and its gym; see [Signed documents](/api-reference/channel-integration/signed-documents#contracts-accepted-at-checkout).
 
-<Note>
-  A partial refund leaves the charge partly paid, so it arrives as `charge.updated`
-  with the new `paymentStatus`. Only a full refund sends `charge.refunded`.
-</Note>
+- **Refunds** (`charge.refund_succeeded`) also carry `contactId`, `membershipId`, `bookingId`, `clubId`, `paymentStatus`, `refundId`, `refundAmount`, `refundedTotal`, `currency` and `destination`. See [Refunds](#refunds).
+- **Cancellations** (`membership.cancellation_scheduled` and `membership.cancellation_withdrawn`) also carry `contactId`, `planId`, `clubId`, `status`, `cancellationId`, `byMember` and `endsAt`. See [Cancellations that take effect later](#cancellations-that-take-effect-later).
+
+### Refunds
+
+`charge.refund_succeeded` is sent once for each refund that returns money on a charge, in
+full or in part, wherever the money went: back to the card, to the member's Wallet, as cash
+or by hand, and whether staff made the refund, the card provider's own dashboard did, or a
+membership price was lowered after it was paid. It also covers the credit a booking
+cancelled under its terms gives back to the Wallet, and the other credits that return a
+charge's money to the Wallet (an add-on refund, a change of entrance method). A refund that
+fails or is cancelled is not one, and neither is a refund with no charge (a Wallet top-up
+refunded). A charge settled by two payments that is refunded sends one event for each.
+
+```json
+{
+  "id": "evt_3b1f6d0a7c9e4e28b5a41d90c7f2e611",
+  "type": "charge.refund_succeeded",
+  "occurredAt": "2026-12-09T14:05:31.442Z",
+  "sequence": "518",
+  "organizationId": 8,
+  "data": {
+    "object": "charge",
+    "id": 3307,
+    "contactId": 15,
+    "membershipId": null,
+    "bookingId": 9021,
+    "clubId": 8,
+    "paymentStatus": "paid",
+    "refundId": 62,
+    "refundAmount": 10,
+    "refundedTotal": 10,
+    "currency": "EUR",
+    "destination": "cash"
+  }
+}
+```
+
+- **`refundAmount`** - what this refund returned. For a Wallet credit it is what the Wallet received, which on a booking that was only part paid is less than its price.
+- **`refundedTotal`** - what the charge has had back in all, from every refund and Wallet credit, this one included. It is the same figure whichever way the money went.
+- **`destination`** - where the money went: `stripe` (the card), `wallet`, `cash` or `manual` (a refund staff paid out by hand). A credit to the Wallet that has no refund of its own is `wallet`.
+- **`currency`** - the refund's currency.
+- **`refundId`** - the refund. It is `null` for a credit to the Wallet that has no refund of its own, such as the one a booking cancelled under its terms gives back. Those events carry `walletTransactionId` too, the credit. A refund made to the Wallet through a refund has a `refundId`.
+- **`paymentStatus`** - the charge's status when the refund was recorded, **before** the charge is restated. On the refund that completes a charge it can still say `paid`. Compare `refundedTotal` with the charge's total (`GET /v1/platform/transactions/{id}`) to know whether the charge is now refunded in full. There is no `previousPaymentStatus`.
+
+`charge.refunded` still fires when a charge reaches the refunded status. A part refund
+leaves the charge `paid`, so it sends no `charge.refunded`. A listener
+that wants **every** refund subscribes to `charge.refund_succeeded` alone. Subscribing to
+both runs a full refund twice, once for each event.
+
+The credit a cancelled booking gives back is not a payment. It sends no `charge.paid`, or
+any other status event: a change to the status of a charge that gives money back (a
+cancellation's credit, or any charge with a negative total) is `charge.updated`.
+
+### Cancellations that take effect later
+
+A membership cancelled at the end of the period, or on a date, keeps its status until then,
+so `membership.cancelled` is sent only on that day. `membership.cancellation_scheduled` is
+sent when the cancellation is recorded, and `membership.cancellation_withdrawn` when it is
+taken back, so a "member is leaving" automation does not wait for the last day.
+
+```json
+{
+  "id": "evt_8a40d2c7b3e149f6a1d5c0e7b2f94d35",
+  "type": "membership.cancellation_scheduled",
+  "occurredAt": "2026-12-09T10:21:08.017Z",
+  "sequence": "77",
+  "organizationId": 8,
+  "data": {
+    "object": "membership",
+    "id": 41,
+    "contactId": 15,
+    "planId": 4,
+    "clubId": 8,
+    "status": "active",
+    "cancellationId": 12,
+    "byMember": true,
+    "endsAt": "2027-01-31T21:59:59.999Z"
+  }
+}
+```
+
+- **`cancellationId`** - the cancellation that was recorded or taken back.
+- **`byMember`** - `true` when the member asked, `false` when staff did.
+- **`endsAt`** - when the cancellation takes effect, as a timestamp.
+- **`status`** - the membership's status now. It is still `active` while the cancellation waits.
+
+Moving a cancellation to a new date withdraws the old one and records a new one, so it
+sends `membership.cancellation_withdrawn` for the old one, then
+`membership.cancellation_scheduled` for the new one. A listener that wants only real
+withdrawals should read the membership (`GET /v1/platform/memberships/{id}`) and check that
+it has no `cancellation` standing: if it has one, the member is still leaving. The
+membership read also holds the reason and the note. A cancellation with immediate effect
+sends neither event: `membership.cancelled` reports it as the status moves.
 
 ### Coming from Hapana
 
@@ -416,7 +509,7 @@ If you are moving automations over from Hapana, these are the events to subscrib
 | Membership suspended | `membership.paused` |
 | Booking created, updated, cancelled | `booking.created`, `booking.updated`, `booking.cancelled` |
 | Check-in created | `checkin.created` |
-| Payment succeeded, failed, refunded | `charge.paid`, `charge.failed`, `charge.refunded` |
+| Payment succeeded, failed, refunded | `charge.paid`, `charge.failed`, `charge.refund_succeeded` for every refund, or `charge.refunded` for a charge refunded in full |
 
 1club events carry ids and statuses rather than the whole record, so read the record
 with the paths above when an event arrives.

@@ -24,8 +24,8 @@ Programmatic API access is a paid feature. On a free or trial plan you can view,
 
 ## Access and permissions
 
-- **Viewing** the token list requires the `settings.read.organization` permission.
-- **Creating, editing, and revoking** tokens requires `settings.manage.organization`.
+- **Viewing** the token list requires the `settings.read.extended` permission.
+- **Creating, editing, and revoking** tokens requires `settings.create.extended`, `settings.update.extended`, and `settings.delete.extended`.
 
 In practice, only admins (and owners) hold organization settings management, so managers and other roles cannot create or view API tokens. See [Roles and permissions](/reference/roles-permissions).
 
@@ -58,11 +58,15 @@ Scopes use the format `resource:action`. Each token is a set of these strings. T
 | **Media library**         | Read, Write, Delete     |
 | **Clubs**                 | Read, Write             |
 | **Transactions**          | Read, Write, Delete     |
-| **Payments**              | Write                   |
+| **Payments**              | Read, Write             |
 | **Invoices**              | Read                    |
+| **Orders**                | Read                    |
 | **Areas**                 | Read, Write             |
 | **Bookings**              | Read, Write, Delete     |
 | **Contacts**              | Read, Write, Delete     |
+| **Signed documents**      | Read                    |
+| **Contact notes**         | Read                    |
+| **Form submissions**      | Read                    |
 | **Instructors**           | Read, Write             |
 | **Plans**                 | Read, Write             |
 | **Memberships**           | Read, Write             |
@@ -82,7 +86,11 @@ Scopes use the format `resource:action`. Each token is a set of these strings. T
 | **Staff and roles**       | Read, Write             |
 | **Notification settings** | Read, Write             |
 | **Competitors**           | Read, Write             |
-| **Promotions**            | Read                    |
+| **Promotions**            | Read, Write             |
+| **Gift cards**            | Read, Sell, Write       |
+| **Reviews**               | Read                    |
+| **Social posts**          | Read, Write, Publish    |
+| **Automations**           | Read, Write             |
 | **Webhooks**              | Read, Write             |
 
 A few resources are worth reading closely before you grant them:
@@ -90,6 +98,7 @@ A few resources are worth reading closely before you grant them:
 - **Transactions** covers the records the admin calls [Charges](/sales/charges). **Transactions: Write** records revenue collected outside 1club, such as a marketplace payout, and refunds of it; it never charges anyone. **Transactions: Delete** voids or deletes unpaid charges, so a member no longer owes them.
 - **Payments: Write** takes a member's money against a charge: it records a payment the desk already collected, and it can charge the member's saved card. A key can only do either for charges of bookings it created itself.
 - **Bookings: Delete** removes a booking outright, with its unpaid charges, leaving no record that it was made. Cancelling a booking only needs **Bookings: Write**.
+- **Signed documents**, **Contact notes** and **Form submissions** can hold a signature or health details, so each is granted on its own. **Contacts: Read** includes none of them.
 - **Clubs: Write** edits a gym's profile, such as its description, address, and opening hours. Renaming a gym's booking cards needs **Organization settings: Write**.
 - **Revenue accounts** and **Payment methods** are write-only, because reading them is already allowed by the plan, product, or transaction scopes that show them.
 - **Staff and roles: Write** is refused to every API key, whatever it holds: a role change is checked against the person making it, and a key is nobody. Use it only through an [AI assistant connected over OAuth](/mcp/connect).

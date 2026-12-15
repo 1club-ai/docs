@@ -25,7 +25,7 @@ Nothing here is specific to one CRM. It is a thin trigger and a read, so your si
 | The discount codes used | `membership.created` | The membership's `promotions`, one entry for each, with the promotion's `code` and how many times it was redeemed. |
 | The join channel | `membership.created` | The membership's `source`: `website`, `app`, `portal`, `admin`, and so on. |
 | The signed membership agreement | `document.signed` | [`GET /v1/platform/signed-documents/{id}`](/api-reference/channel-integration/signed-documents) for the record, `?membershipId=` to find a membership's contract, and `/pdf` for a copy. Needs `signed-documents:read`. |
-| Whether the member agreed to marketing | `contact.created`, and `contact.updated` when `changedFields` holds `marketingConsent` | The contact's `marketingConsent` on [`GET /v1/platform/contacts/{id}`](/api-reference/channel-integration/contacts#open-a-contact). Its `status` is `granted`, `refused` or `unanswered`, so it fills an email opt-in field. |
+| The contact's marketing answer | `contact.created`, and `contact.updated` when `changedFields` holds `marketingConsent` | The contact's `marketingConsent` on [`GET /v1/platform/contacts/{id}`](/api-reference/channel-integration/contacts#open-a-contact). Its `status` is `granted`, `refused` or `unanswered`. A `granted` whose `source` is `existing_customer` is a customer the gym carried over without asking, not an agreement, so skip it if your opt-in field must mean the member agreed. |
 | Click ids and campaign tags | `contact.created`, then `membership.created` | [`GET /v1/platform/contacts/{id}/marketing-touches`](/api-reference/channel-integration/contacts#marketing-touches), oldest first. |
 
 ## What you can write

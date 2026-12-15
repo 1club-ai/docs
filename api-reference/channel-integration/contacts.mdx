@@ -73,14 +73,15 @@ tell whether more pages exist. Results are ordered by name.
 Not every contact signed up. Staff add people by hand, and imports bring them in.
 `account` tells the two apart:
 
-- It is set once the person has a login with the gym: they signed up, or accepted an invitation. `createdAt` is when the login was linked to the contact. For someone who was invited, or who had to confirm their email, it is when that began.
+- It is set once the person has a login with the gym: they signed up, or accepted an invitation. `createdAt` is when the login was first made. For someone who was invited, or who had to confirm their email, it is when that began. Someone who left and came back, or whose duplicate was merged into this contact, keeps the earlier date, so use the event below, not this date, to find new accounts.
 - It is `null` for a contact with no login, and while an invitation or an email confirmation is still waiting.
-- Staff have an account too. Tell them apart by `type`, which is `staff`.
+- Staff have an account too, including a coach added by a schedule import. Tell them apart by `type`, which is `staff`.
 - A family member added during someone's sign-up gets an account of their own.
 
 When a contact you already know signs up, `contact.updated` arrives with `account` in
-`changedFields`. Someone new who signs up sends only `contact.created`, and the contact
-already has `account` when you read it.
+`changedFields`. It arrives when the account goes too, so read the contact to see which.
+Someone new who signs up sends `contact.created`, and the contact already has `account`
+when you read it.
 
 `homeClub` is the gym of the membership the person holds now. A running membership comes
 before a paused one, and a paused one before one that has not started. It is `null` when

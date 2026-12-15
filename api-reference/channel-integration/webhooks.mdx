@@ -328,8 +328,10 @@ changes none of the fields above sends nothing.
 
 When a contact you already know signs up, accepts an invitation, or loses their login, 1club
 sends `contact.updated` with `changedFields` set to `["account"]`. Someone new who signs up
-sends only `contact.created`: read the contact, and `account` is already there. An invitation
-that has not been accepted sends nothing.
+sends `contact.created`: read the contact, and `account` is already there. If one of the gym's
+endpoints takes `contact.updated` without `contact.created`, the sign-up also sends
+`contact.updated`, so that endpoint hears of it. An invitation that has not been accepted
+sends nothing.
 
 A booking's players are part of the booking: when players join or leave, or change
 status, 1club sends `booking.updated` with `changedFields` set to `["players"]`. Adding
@@ -349,7 +351,7 @@ Some changes are left out on purpose:
 
 Bulk changes report per record. Deleting a lead source sends `contact.updated` for each contact that had it, and switching Stripe mode sends `contact.tag_removed` for each contact whose saved-card tags go. Deleting a contact removes its records one at a time, so it sends `checkin.deleted`, `membership.deleted`, `booking.deleted` and `charge.deleted` for each of them, `charge.updated` for each charge it unlinks from a membership or a booking (another contact's charge on one of those bookings included), and `contact.deleted` last. Deleting a booking sends `checkin.deleted` for each of its check-ins.
 
-A merge reports every change it makes as its own event: the duplicate's tags come off it (`contact.tag_removed`, including tags the survivor already had) and go onto the survivor (`contact.tag_added`), the duplicate's email, phone, type and pipeline stage change in separate `contact.updated` events, every booking, check-in, membership and charge that moves to the survivor sends its own `.updated` with `contactId` in `changedFields`, every booking the duplicate played in sends `booking.updated`, and the survivor's smart tags are worked out again afterwards, which can send it more `contact.updated` and `contact.tag_added` events. So a Zap on tags or contact updates fires during a merge. If an automation acts when a tag is removed, such as revoking access, read the contact first: a merged duplicate is archived, and its removals are not a change to the person.
+A merge reports every change it makes as its own event: the duplicate's tags come off it (`contact.tag_removed`, including tags the survivor already had) and go onto the survivor (`contact.tag_added`), the duplicate's email, phone, type and pipeline stage change in separate `contact.updated` events, a login that moves from the duplicate to the survivor sends each of them a `contact.updated` with `account` in `changedFields`, every booking, check-in, membership and charge that moves to the survivor sends its own `.updated` with `contactId` in `changedFields`, every booking the duplicate played in sends `booking.updated`, and the survivor's smart tags are worked out again afterwards, which can send it more `contact.updated` and `contact.tag_added` events. So a Zap on tags or contact updates fires during a merge. If an automation acts when a tag is removed, such as revoking access, read the contact first: a merged duplicate is archived, and its removals are not a change to the person.
 
 ### Payload
 

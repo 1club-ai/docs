@@ -18,8 +18,9 @@ Nothing here is specific to one CRM. It is a thin trigger and a read, so your si
 
 | You want | Subscribe to | Read it with |
 | --- | --- | --- |
-| Whether the person has signed up | `contact.created`, and `contact.updated` with `login` in `changedFields` for someone the gym already knew | [`GET /v1/platform/contacts/{id}`](/api-reference/channel-integration/contacts#login-and-home-gym). `login` is `null` for a contact with no login. |
+| Whether the person has signed up | `contact.created`, and `contact.updated` with `login` in `changedFields` for someone the gym already knew | [`GET /v1/platform/contacts/{id}`](/api-reference/channel-integration/contacts#login-and-home-gym). `login` is `null` for a contact with no login. Go by the event, not the date in `login`: for someone who was invited, that is the date of the invitation. The event is also sent when a login is removed, and `login` is then `null`. |
 | The gym they belong to | `membership.*` | The same read. `homeClub` is the gym of the membership they hold now. |
+| The gym someone picked at sign-up, before they buy | `contact.created` | `GET /v1/platform/form-submissions?contactId=...`. `homeClub` is `null` until they hold a membership, but a [sign-up form](/marketing/forms) with more than one gym under **Club** asks which one they are joining, and the submission's `club` is their answer. Needs `form-submissions:read`. |
 | The membership status | `membership.created`, `membership.activated`, `membership.paused`, `membership.resumed`, `membership.cancelled`, `membership.expired`, `membership.updated` | [`GET /v1/platform/memberships/{id}`](/api-reference/channel-integration/memberships#get-a-membership) |
 | The active primary and personal training memberships, with what they include | `membership.*` | The same read. `planCategoryId` tells a personal training membership from a primary one, and `allowances[].validFor` says what each covers. |
 | The guest passes a member holds | No event of its own. Read it when you need the count. | [`GET /v1/platform/contacts/{id}/guest-passes`](/api-reference/channel-integration/contacts#guest-passes). `?status=available` with the response's `total` is how many are left, and the plan's `guestPassAllowance` is how many it grants each year. |
@@ -82,6 +83,8 @@ A cancellation recorded for the end of the period keeps the membership `active` 
 </Note>
 
 ## Staying correct
+
+The API allows 100 requests per minute for the whole organization, across all its keys. Put the reads your webhooks trigger in a queue, above all during a large import, and wait for `Retry-After` on a `429`. See [Rate limiting](/api-reference/introduction#rate-limiting).
 
 Webhooks are delivered at least once and can arrive in any order. Deduplicate on the event `id`, and order one record's events by `sequence`. `document.signed` can also arrive more than once for the same signature in rare cases, such as a birthdate that was mistyped and then corrected, so upsert the signed document by `data.id` instead of adding a row for each event. Events are recorded only while an endpoint subscribes to the type, so after downtime longer than the retry window, list the memberships and signed documents you keep to catch up. See [Delivery, retries, and idempotency](/api-reference/channel-integration/webhooks#delivery-timing).
 

@@ -9,7 +9,7 @@ Settings is the admin area where you configure everything that is not day-to-day
 ## How Settings is organized
 
 - **Category sidebar** - Settings pages are grouped into twelve categories in a column on the left. Selecting a category opens its first page, and a category with several pages shows them as tabs across the top. A category with a single page, such as **Events**, opens that page directly. On a phone, Settings opens on a list of the categories instead.
-- **Permission-gated** - Settings pages need `settings.read.extended`, so what you see depends on your role. A few pages need one more: **Permissions** needs the permissions read permission, and Pricing Rules, Seasons, Payment terminals, Billing General, and Automated Invoicing need billing read access. [Export](/settings/export) is the exception: it opens with an export permission alone. See [Roles and permissions](/reference/roles-permissions).
+- **Permission-gated** - Settings pages need `settings.read.extended`, which only administrators and owners have. A few pages need one more: **Permissions** needs the permissions read permission, and Pricing Rules, Seasons, Payment terminals, Billing General, Payment Methods, and Automated Invoicing need billing read access. [Export](/settings/export) is the exception: it opens with an export permission alone, so accountants reach it too. See [Roles and permissions](/reference/roles-permissions).
 - **Organization-scoped** - Almost every setting applies to your whole organization. Per-gym details (opening hours, address, time zone, booking labels) live on each club instead, and the Check-in App and kiosk are configured per gym under **Check-in & Access**.
 - **Global search** - Settings pages and their fields are indexed, so you can jump to a specific setting from the admin search instead of hunting through categories.
 
@@ -21,7 +21,7 @@ The categories appear in this order.
 
 ### Organization
 
-Organization-wide identity, what each role can do, and your 1club account. The people themselves are in **Staff** > **Team**: see [Users](/settings/admin-users).
+Organization-wide identity, what each role can do, and your 1club account. Staff logins are managed in **Staff** > **Team**, and instructors in **Staff** > **Instructors**. See [Users](/settings/admin-users).
 
 - **[Details](/settings/organization)** - Organization name, slug, description, contact info, time zone, and supported languages.
 - **[Domains](/settings/organization#domains)** - Custom domains for your website, member portal, and outgoing email. See [Email sending](/settings/email-sending) for the email purpose.
@@ -99,7 +99,7 @@ How contacts, documents, tags, and leads behave.
 - **[Email Inboxes](/settings/email-inboxes)** - Inboxes that receive the mail members send to your gym's address.
 - **[Messages](/settings/member-messages)** - Whether members can message instructors, or only the gym.
 - **[SMS](/settings/sms)** - Your gym's SMS senders: business details, sender name, country registrations, and a toll-free number for the US and Canada.
-- **Marketing consent** - Who agreed to marketing email and SMS.
+- **Marketing consent** - How many contacts have agreed to marketing email and SMS, have refused, or have not been asked.
 - **[Email activity](/settings/email-activity)** - Every email sent for your organization, with its delivery and engagement status.
 
 The From address members see on outbound email is set on the organization and each club. See [Email sending](/settings/email-sending).
@@ -110,10 +110,6 @@ The From address members see on outbound email is set on the organization and ea
 - **[Kiosk App](/settings/kiosk)** - The self-service kiosk for check-in and booking, configured per gym.
 - **[Door access](/settings/access-control-settings#the-door-access-page)** - Per gym, the doors each area opens, the access buffer, which doors count a visit, the door access switch, whether memberships open the doors, and which identification methods (QR code, access card, PIN code) members can use.
 - **[Access grants](/settings/access-control-settings)** - The read-only list of access grants created from bookings and memberships.
-
-The [Mobile App](/settings/mobile-app) is not in Settings: open your account menu (your name or photo at the bottom of the admin menu) and choose **Mobile App** under **Online presence** for its QR code and store links.
-
-Your [member portal](/marketing/member-portal), [Brand Book](/settings/organization#brand-book) and [network listing](/marketing/marketplace) are managed in Marketing, not in Settings. Members sign in to every member-facing app with **Google**, **Apple**, **Facebook**, an email and password, or, where your gym allows it, a phone number and one-time code. See [Signing in](/reference/sign-in).
 
 ### Integrations
 
@@ -128,6 +124,12 @@ Your past conversations with the admin AI assistant are in the assistant itself:
 - **[Import](/settings/import)** - Bring in members, memberships, plans, products, bookings, and other records from CSV.
 - **[Export](/settings/export)** - Export contacts, bookings, and memberships to Excel or CSV, or QuickBooks-ready accounting data.
 - **[Archive](/members/suspend-and-archive#archive-a-member)** - View archived contacts, open one to unarchive it, or remove them permanently with **Clean up archived contacts**.
+
+### Not in Settings
+
+The [Mobile App](/settings/mobile-app) QR code and store links: open your account menu (your name or photo at the bottom of the admin menu) and choose **Mobile App** under **Online presence**. Administrators, managers and sales staff see it.
+
+Your [member portal](/marketing/member-portal), [Brand Book](/settings/organization#brand-book) and [network listing](/marketing/marketplace) are managed in Marketing, not in Settings. Members sign in to every member-facing app with **Google**, **Apple**, **Facebook**, an email and password, or, where your gym allows it, a phone number and one-time code. See [Signing in](/reference/sign-in).
 
 ## Where common tasks live
 
@@ -153,7 +155,7 @@ Your past conversations with the admin AI assistant are in the assistant itself:
 ## Tips and best practices
 
 - **Configure top-down.** Set the organization details and time zone first, then add clubs, then branding and member apps. Downstream pages (schedule, invoices, exports) inherit the organization time zone and currency.
-- **Let roles do the gating.** Rather than sharing one admin login, invite staff under **Staff** > **Team** with the narrowest role that fits. Settings is for administrators by default, so the other roles run the day-to-day work without reaching it.
+- **Let roles do the gating.** Rather than sharing one admin login, invite staff under **Staff** > **Team** with the narrowest role that fits. Only administrators and owners open Settings, apart from **Export**, which accountants reach too. Every other role does its day-to-day work without it.
 - **Keep member billing separate from your 1club bill.** **Billing** is how you charge members; **Organization** > **Subscription** is how 1club charges you. They are unrelated.
 - **Use search for deep settings.** Individual fields (for example, invoice numbering template or kiosk options) are indexed, so searching is faster than clicking through categories.
 
@@ -161,15 +163,15 @@ Your past conversations with the admin AI assistant are in the assistant itself:
 
 | Symptom | Cause | Fix |
 | --- | --- | --- |
-| A Settings category or page is missing from your sidebar | Your role lacks the required organization settings permission | Ask an Admin to grant it, or check [Roles and permissions](/reference/roles-permissions) |
+| A Settings category or page is missing from your sidebar | Only administrators and owners open Settings (accountants see **Export**), and no other role can be given access. **Payment terminals** and **Fiscal** stay hidden until a provider that offers them is on | Ask an administrator to make the change, or turn the provider on in **Integrations**. See [Roles and permissions](/reference/roles-permissions) |
 | Brand Book fields are read-only | The Brand Book can't be edited on the Free plan | Upgrade under **Organization** > **Subscription** |
 | Booking policy or tax setting is not taking effect | It is scoped to a specific club, area type, or class type | Open the setting and confirm its scope matches the bookings you expect it to affect |
-| Cannot find **Operations** in Settings | Its pages moved: booking policies to **Bookings**, schedule display to the gear icon on the **Schedule**, waivers to **Members**, point of sale, inventory, rentals, and cash registry to **Sales** | Open the new category |
+| Cannot find **Operations** in Settings | Its pages moved: booking policies to **Bookings**, schedule display to the gear icon on the **Schedule**, waivers to **Members**, point of sale, inventory, rentals, and cash registry to **Sales** | Open the new location |
 | Cannot find **Instructor Types**, **Class Types** or **Progression Levels** | They moved to **Services** | Open **Services** |
 | Cannot find the kiosk or Check-in App settings | They are under **Check-in & Access** | Open **Check-in & Access** |
 | Cannot find **Artificial Intelligence**, **Domains** or **APIs & webhooks** | AI assistants (MCP) and APIs & webhooks are under **Integrations**; Domains is under **Organization** | Open the new category |
 | Cannot find **Member Apps** | Its pages moved: the member portal to **Marketing** > **Websites & Portals**, the Brand Book to **Marketing** > **Branding**, Domains to **Organization**, and Mobile App to your account menu (your name or photo at the bottom of the admin menu), under **Online presence** | Open the new page |
-| Cannot find **Users** | Staff logins are managed in **Staff** > **Team** | Open **Staff** > **Team**. See [Users](/settings/admin-users) |
+| Cannot find **Users** | Staff logins are managed in **Staff** > **Team**, and instructors in **Staff** > **Instructors** | Open the new page. See [Users](/settings/admin-users) |
 | Cannot find the network listing in Settings | The listing moved to Marketing | Open [Network listing](/marketing/marketplace) |
 
 ## Related

@@ -48,7 +48,9 @@ Response:
       "pipelineStageId": null,
       "sourceId": null,
       "assignedToId": null,
-      "createdAt": "2026-07-01T09:12:00.000Z"
+      "createdAt": "2026-07-01T09:12:00.000Z",
+      "login": { "createdAt": "2026-07-01T09:12:00.000Z" },
+      "homeClub": { "id": 12, "name": "South Yarra" }
     }
   ],
   "total": 1,
@@ -63,6 +65,29 @@ tell whether more pages exist. Results are ordered by name.
 - `uuid` - a stable, unguessable identifier. Prefer it over `id` when you store a reference.
 - `type` - the derived contact type, for example `contact`, `member`, or `lead`. `archived` marks a retired contact.
 - `pipelineStageId`, `sourceId`, `assignedToId` - the sales pipeline stage the contact is in, where they came from, and the staff member following them up. See [Pipeline stages and contact sources](#pipeline-stages-and-contact-sources).
+- `login` - the contact's login with the gym, as `{ "createdAt": ... }`. See [Login and home gym](#login-and-home-gym).
+- `homeClub` - the gym the contact belongs to, as `{ "id": ..., "name": ... }`. See [Login and home gym](#login-and-home-gym).
+
+### Login and home gym
+
+Not every contact signed up. Staff add people by hand, and imports bring them in.
+`login` tells the two apart:
+
+- It is set once the person has a login with the gym: they signed up, or accepted an invitation. `createdAt` is when the login was first made. For someone who was invited, or who had to confirm their email, it is when that began. Someone who left and came back, or whose duplicate was merged into this contact, keeps the earlier date, so use the event below, not this date, to find new sign-ups.
+- It is `null` for a contact with no login, and while an invitation or an email confirmation is still waiting.
+- Staff have a login too. A coach added by a schedule import has one before they sign in for the first time. Tell them apart by `type`, which is `staff`.
+- A family member added during someone's sign-up gets a login of their own.
+
+When a contact you already know signs up, `contact.updated` arrives with `login` in
+`changedFields`. It arrives when the login goes too, so read the contact to see which.
+Someone new who signs up sends `contact.created`, and the contact already has `login`
+when you read it.
+
+`homeClub` is the gym of the membership the person holds now. A running membership comes
+before a paused one, and a paused one before one that has not started. It is `null` when
+they hold no current membership, so someone who has only signed up has no home gym yet.
+It follows the membership, so there is no contact event for it: watch the `membership.*`
+events, which carry `clubId`. A key with only `contacts:read` can read it.
 
 ### Matching is case-insensitive and cross-script
 

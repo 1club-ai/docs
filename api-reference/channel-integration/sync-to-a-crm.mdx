@@ -18,6 +18,8 @@ Nothing here is specific to one CRM. It is a thin trigger and a read, so your si
 
 | You want | Subscribe to | Read it with |
 | --- | --- | --- |
+| Whether the person has signed up | `contact.created`, and `contact.updated` with `login` in `changedFields` for someone the gym already knew | [`GET /v1/platform/contacts/{id}`](/api-reference/channel-integration/contacts#login-and-home-gym). `login` is `null` for a contact with no login. |
+| The gym they belong to | `membership.*` | The same read. `homeClub` is the gym of the membership they hold now. |
 | The membership status | `membership.created`, `membership.activated`, `membership.paused`, `membership.resumed`, `membership.cancelled`, `membership.expired`, `membership.updated` | [`GET /v1/platform/memberships/{id}`](/api-reference/channel-integration/memberships#get-a-membership) |
 | The active primary and personal training memberships, with what they include | `membership.*` | The same read. `planCategoryId` tells a personal training membership from a primary one, and `allowances[].validFor` says what each covers. |
 | The guest passes a member holds | No event of its own. Read it when you need the count. | [`GET /v1/platform/contacts/{id}/guest-passes`](/api-reference/channel-integration/contacts#guest-passes). `?status=available` with the response's `total` is how many are left, and the plan's `guestPassAllowance` is how many it grants each year. |
@@ -60,6 +62,15 @@ Nothing here is specific to one CRM. It is a thin trigger and a read, so your si
   not only on `contact.created`. A sign-up's touch can be written just after the
   contact event is sent.
 </Note>
+
+<Note>
+  After `contact.created`, wait a minute or two and read the contact's
+  memberships before you create the CRM record. A sign-up and its purchase arrive
+  as separate events a few seconds apart, so a contact read at once can still
+  have no membership and no `homeClub`.
+</Note>
+
+A membership whose renewal payment failed has the status `pending_payment`. It arrives as `membership.updated` with `status` in `changedFields`, and as `membership.activated` once the payment is collected. If the gym suspends members who owe money, the member also gets `contact.suspended`, then `contact.reinstated` when they have paid.
 
 A cancellation recorded for the end of the period keeps the membership `active` until then, so it arrives as `membership.updated` (with `cancelsAt` in `changedFields`), not as `membership.cancelled`. Read the membership's `cancellation` on either event.
 

@@ -6263,6 +6263,31 @@
           "createdAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "login": {
+            "type": "object",
+            "nullable": true,
+            "description": "The contact's login with this business: they signed up, or accepted an invitation. Null for a contact who has none, such as one staff added or an import brought in, and while an invitation or an email confirmation is still waiting. Staff have one too, a coach added by a schedule import included: tell them apart by `type`. A family member added during someone's sign-up gets one of their own. When it appears or goes, `contact.updated` names `login` in `changedFields`; a contact created together with their login is reported by `contact.created`, and by `contact.updated` only when one of the organization's endpoints takes that event without `contact.created`.",
+            "properties": {
+              "createdAt": {
+                "type": "string",
+                "format": "date-time",
+                "description": "When the person's login with this business was first made. For a person who was invited, or who had to confirm their email, when that began. Someone who left and came back, or whose duplicate was merged into this contact, keeps the earlier date, so go by the event, not this date, to find new sign-ups."
+              }
+            }
+          },
+          "homeClub": {
+            "type": "object",
+            "nullable": true,
+            "description": "The club the contact belongs to: the club of the membership they hold now, one that is running before a paused one, and a paused one before one that has not started. Null when they hold no current membership, or it has no club. It follows the membership, so it changes with the `membership.*` events, which carry `clubId`; no `contact.updated` reports it. Returned with `contacts:read` alone.",
+            "properties": {
+              "id": {
+                "type": "integer"
+              },
+              "name": {
+                "type": "string"
+              }
+            }
           }
         }
       },
@@ -26850,7 +26875,7 @@
       "get": {
         "operationId": "getContact",
         "summary": "Get a contact",
-        "description": "Returns a single contact by its 1club id. With `include=overview` it also returns the contact's overview as `overview` - what staff see on the contact's profile before serving them: the alerts (an Amount Due, a Wallet below its Required Deposit, gear overdue, a required document unsigned, a required profile field missing, access suspended, archived), the money (Amount Due, Wallet balance, deposit, billed and paid to date), activity counts and the last visit, and the contact details the record lacks.\n\nMoney needs `transactions:read` and gear needs `products:read` on top of `contacts:read`. Without them the rest is still returned, and `withheld` names what was left out and the scope it needs, so a missing alert is never mistaken for nothing to report.\n",
+        "description": "Returns a single contact by its 1club id. With `include=overview` it also returns the contact's overview as `overview` - what staff see on the contact's profile before serving them: the alerts (an Amount Due, a Wallet below its Required Deposit, gear overdue, a required document unsigned, a required profile field missing, access suspended, archived), the money (Amount Due, Wallet balance, deposit, billed and paid to date), activity counts and the last visit, and the contact details the record lacks.\n\nEvery contact carries `login`, set once the person can sign in to the business (they signed up, or accepted an invitation) and null until then, and `homeClub`, the club of the membership they hold now, null when they hold none.\n\nMoney needs `transactions:read` and gear needs `products:read` on top of `contacts:read`. Without them the rest is still returned, and `withheld` names what was left out and the scope it needs, so a missing alert is never mistaken for nothing to report.\n",
         "tags": ["Contacts"],
         "security": [
           {

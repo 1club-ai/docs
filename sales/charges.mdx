@@ -105,14 +105,14 @@ To record an ad-hoc charge that doesn't correspond to a booking or membership:
 2. Set the **Date**, pick the **Contact**, enter the **Amount**, and optionally a **Description** and an **Account** (the revenue account).
 3. Save. The charge is created unpaid (unless the amount is zero, which marks it paid). Its description is its reference, shown exactly as you typed it.
 
-Adding a charge by hand needs the **billing.manage.organization** permission.
+Adding a charge by hand needs the **billing.create.extended** permission.
 
 ## Row actions
 
 Open a row's action menu for the following. Which actions appear depends on the charge's status:
 
 - **Add Payment** - while the charge is still collectible: `pending`, `overdue`, `partially_paid`, or `failed`. Opens the payment dialog, where you pick a payment method and record the payment. The amount defaults to what is still owed.
-- **Charge saved card** - charges the contact's saved card for what is still owed. Shown when card payments are set up and you hold **billing.manage.organization**. See [Charge saved card](#charge-saved-card).
+- **Charge saved card** - charges the contact's saved card for what is still owed. Shown when card payments are set up and you hold **billing.create.extended**. See [Charge saved card](#charge-saved-card).
 - **Send myPOS payment link** - when myPOS is connected and the status is `pending`, `overdue`, or `partially_paid`. Emails the customer a secure link. See [Sending a myPOS payment link](#sending-a-mypos-payment-link).
 - **Issue invoice** - when the charge isn't invoiced yet, has a contact, and isn't void. After you confirm, it puts the charge on a new one-line invoice, marks the charge as invoiced, and opens the invoice.
 - **Refund** - once money has been collected. Returns it to the card or the member's wallet. See [Refunds](/sales/payments#refunds).
@@ -120,11 +120,11 @@ Open a row's action menu for the following. Which actions appear depends on the 
 - **Restore charge** - on a voided membership charge. "The charge will be owed again and show as awaiting payment, so its payment can be recorded." Use it when a pass's charge was voided by mistake.
 - **View** - opens what the charge was for.
 
-| Action                                             | Permission                      |
-| -------------------------------------------------- | ------------------------------- |
-| **Add Payment**, **Issue invoice**                 | **billing.create.club**         |
-| **Refund**, **Void charge**, **Restore charge**    | **billing.delete.club**         |
-| **Charge saved card**, **Send myPOS payment link** | **billing.manage.organization** |
+| Action                                             | Permission                  |
+| -------------------------------------------------- | --------------------------- |
+| **Add Payment**, **Issue invoice**                 | **billing.create.standard** |
+| **Refund**, **Void charge**, **Restore charge**    | **billing.delete.standard** |
+| **Charge saved card**, **Send myPOS payment link** | **billing.create.extended** |
 
 ### Which action applies at which status
 
@@ -177,7 +177,7 @@ When it finishes, a **Batch Payment Results** dialog summarizes how many succeed
 - **One contact, one currency** - a single payment for the combined remaining balance. The amount is fixed to that total, and you pick any payment method the contact can pay with, such as cash, a saved card, or their wallet.
 - **Several contacts or currencies** - one payment per charge, each for that charge's own remaining balance, because a payment has one payer and one currency. Only manual payment methods (cash, bank transfer, etc.) are offered.
 
-A selection that spans several [billing entities](/settings/billing-entities) can't be settled as one payment either, because one payment goes to one company. Recording payments for several charges at once needs the **billing.manage.organization** permission.
+A selection that spans several [billing entities](/settings/billing-entities) can't be settled as one payment either, because one payment goes to one company. Recording payments for several charges at once needs the **billing.create.extended** permission.
 
 1. Select the charges and click **Add Payment**.
 2. Check the summary and the **Total to record**.

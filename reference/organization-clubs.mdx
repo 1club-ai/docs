@@ -1,7 +1,7 @@
 ---
 title: Organizations and clubs
-description: How 1club's multi-tenant model works - organizations as the top-level tenant, clubs as locations, org and club switching, and how every record is scoped by organizationId.
-keywords: ["organization", "club", "multi-tenant", "tenant", "location", "venue", "org switcher", "club switcher", "all clubs", "organizationId", "data scope", "booking labels", "private training", "group activities", "rename booking card"]
+description: How 1club's multi-tenant model works - organizations as the top-level tenant, clubs as locations, org and club switching, and how every record belongs to one organization.
+keywords: ["organization", "club", "multi-tenant", "tenant", "location", "venue", "org switcher", "club switcher", "all clubs", "data scope", "booking labels", "private training", "group activities", "rename booking card"]
 ---
 
 Every record in 1club belongs to an **organization** - the top-level tenant that owns your members, bookings, plans, invoices, messages, and settings, and the unit of billing, branding, and permissions. An organization has one or more **clubs**, the physical locations (a gym, studio, sports complex, or venue) where activity actually happens. A single user can belong to more than one organization, with a different role in each, and when they open the admin they work inside one organization at a time.
@@ -26,7 +26,7 @@ The organization owns:
 - **Billing and branding** - plan, brand assets, and billing entities belong to the whole org. Payment providers such as Stripe are connected per billing entity, and every club bills through the organization's default billing entity unless you assign it another one. See [Billing entities](/settings/billing-entities).
 - **People** - members, contacts, staff, and the users who can sign in to the admin. A member belongs to the organization, not to one of its clubs: their memberships, bookings, check-ins, and orders each carry their own club.
 
-Because everything is scoped by `organizationId`, a member, booking, or invoice created in one organization is invisible in another - even if the same person administers both.
+Because every record belongs to one organization, a member, booking, or invoice created in one organization is invisible in another - even if the same person administers both.
 
 <Note>
 Members never see the word "organization" in the mobile app or portal. To a member, your brand is simply the club (or a set of clubs) they choose from.
@@ -36,9 +36,8 @@ Members never see the word "organization" in the mobile app or portal. To a memb
 
 If your user belongs to more than one organization, an organization switcher appears in the organization menu at the top of the left rail. Selecting a different organization:
 
-1. Calls the switch-organization flow, which reissues your session for the new org (the org context is carried in your JWT).
-2. Drops all cached queries so the previous organization's records cannot linger on screen.
-3. Reloads every list and detail view against the new organization's data.
+1. Reloads the admin with that organization's data.
+2. Clears everything from the previous organization, so none of its records stay on screen.
 
 Your role, permissions, currency, and time zone all follow the organization you switch into. If a page or menu item disappears after switching, it is because your role in the new org does not grant it - not a bug.
 
@@ -191,7 +190,7 @@ You run a yoga studio and open a second reformer Pilates space nearby. You add i
 
 **Issue**: A member, booking, or invoice you expect is missing.
 
-**Solution**: Confirm you are in the right organization. Data is scoped by `organizationId`, so records created in another org are invisible here. Use the organization switcher in the organization menu, then re-check.
+**Solution**: Confirm you are in the right organization. Data is scoped by organization, so records created in another org are invisible here. Use the organization switcher in the organization menu, then re-check.
 
 **Issue**: A club's bookings or schedule look empty.
 

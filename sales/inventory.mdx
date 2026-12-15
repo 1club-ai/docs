@@ -85,13 +85,13 @@ Click a row on the stock page to open the adjustment dialog. Enter a signed quan
 
 ## How a sale decrements stock
 
-When an order that contains a product is fulfilled, 1club consumes stock for each line automatically, inside the same transaction that records the order. What gets consumed depends on how the product is set up:
+When an order that contains a product is fulfilled, 1club consumes stock for each line automatically. What gets consumed depends on how the product is set up:
 
 - **A product with a recipe** (a cafe or bar item) is exploded into its ingredients, and each ingredient's stock is decremented by the amount the recipe calls for, multiplied by the quantity sold. A single informational `sale` movement is also recorded against the product itself, so the product's history reads "sold N" rather than a scattered list of ingredient draws.
 - **A product with no recipe but a direct stock level** (packaged resale, like bottled water) has its own count decremented by one per unit sold.
 - **A product that is neither stocked nor recipe-backed** consumes nothing - selling a service or a non-tracked good is a no-op for inventory.
 
-Consumption is idempotent per order line, so re-processing an order never double-counts. If a sale would take stock below zero, it is still recorded and the on-hand level goes negative; 1club logs a warning rather than blocking the sale, so the point of sale is never held up by a stock discrepancy.
+Processing an order again never takes stock twice. A sale that would go below zero still goes through and the count goes negative, so the till is never held up.
 
 ## Recipes and ingredients for cafe and bar
 

@@ -67,7 +67,7 @@ If you turn forwarding on after the email arrived, it won't be forwarded on its 
 Notes:
 
 - **Resend Verification** doubles as a forwarding test: if forwarding works, the new email verifies the inbox on its own.
-- Until an inbox is verified, inbound mail to its forwarding address is dropped - the webhook only accepts mail for a verified inbox.
+- Until an inbox is verified, inbound mail to its forwarding address is dropped - only mail to a verified inbox is accepted.
 - An unverified inbox shows an **Unverified** status chip (amber). A verified inbox shows **Verified** (green).
 - An inbox verified by clicking its email's link, before forwarding was the only way, shows **Forwarding not confirmed** (amber). It still captures mail, but 1club has never seen its forward work. Choose **Resend Verification**: once that email comes back through the forward, it turns **Verified**.
 
@@ -85,12 +85,12 @@ The inbox forwarding address always uses the platform's `inbox.1club.ai` domain 
 
 ## How inbound email threads into the Inbox
 
-When a member emails your gym's address and your provider forwards it to the 1club forwarding address, 1club receives it through a SendGrid Inbound Parse webhook and does the following:
+When a member emails your gym's address and your provider forwards it to the 1club forwarding address, 1club receives it and does the following:
 
 1. **Finds the inbox** by the address the email was actually delivered to (your forwarding address), not by its To: line, which a forward leaves as your gym's own address. If no verified inbox matches, the mail is ignored.
 2. **Skips mail that isn't a member writing in**: out-of-office auto-replies, mail from your gym's own sending address, mail from your staff's sign-in addresses (an internal note to the shared mailbox, for example), and an email it has already filed.
 3. **Resolves the sender** by email. If no contact exists yet, a new contact is created from the sender's name and email. An existing contact keeps the name you gave them.
-4. **Creates an inbound message** with `direction: inbound`, tagged to the inbox, storing your gym's original address as the recipient.
+4. **Creates an inbound message**, tagged to the inbox, storing your gym's original address as the recipient.
 5. **Threads replies** when the incoming mail carries `In-Reply-To` / `References` headers that match an earlier email, or when the subject is a `Re:` of the same sender's earlier email. Otherwise it starts a new conversation.
 
 Staff are alerted about new inbound messages according to their [Notifications](/settings/notifications) settings.

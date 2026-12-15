@@ -145,7 +145,7 @@ Issuing documents needs the **billing.create.organization** permission. See [Inv
 What cancelling does depends on the order's state:
 
 - **Draft** - The status flips to **Cancelled**. Nothing else happens because nothing was created.
-- **Completed** or **Open** - Each booking line is cancelled through the standard booking-cancellation flow, each membership line is cancelled immediately, and every related charge is voided. A bookable package's date and time go back on sale. Then the order status becomes **Cancelled**. This reversal is idempotent, so an already-cancelled booking or already-voided charge is skipped rather than erroring.
+- **Completed** or **Open** - Each booking line is cancelled through the standard booking-cancellation flow, each membership line is cancelled immediately, and every related charge is voided. A bookable package's date and time go back on sale. Then the order status becomes **Cancelled**. Anything already cancelled or voided is skipped.
 
 <Note>
   A paid order can't be cancelled without refunding it, so the money never stays with your gym after the sale is erased. Card payments taken through Stripe can go back to the card. A myPOS or DatecsPay card payment can't be reversed through the provider from 1club, so its refund can only go to the wallet, and the dialog says so. When no automatic refund is available at all, the dialog tells you to refund it from the charge first and then cancel. See [Payments](/sales/payments).

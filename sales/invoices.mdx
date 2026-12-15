@@ -145,12 +145,12 @@ Each document type has its **own** template and its **own** counter, set per com
 
 Placeholders are the same in both:
 
-- `[id]` inserts the sequential counter for that series (1, 2, 3, ...). This is the placeholder the UI documents.
+- `[id]` inserts the sequential counter for that series (1, 2, 3, ...).
 - `[year]`, `[month]`, and `[orgId]` are also supported, so a template like `INV-[year]-[id]` produces `INV-2026-42`.
 
 The two series are independent, so a pro-forma never takes a number out of the invoice series. Issuing invoice 42 and pro-forma 7 on the same day is normal, and converting a pro-forma consumes the next **invoice** number, leaving the pro-forma series untouched.
 
-Each counter belongs to the company issuing the document and is assigned under a lock scoped to that series, so numbers stay unique and gapless for that company even when two staff members create documents at the same moment. Two companies number independently, so both can issue a document numbered 1 - give each a distinct prefix.
+Each counter belongs to the company issuing the document. Its numbers stay unique, in order and without gaps for each series, even when two people create documents at once. Two companies number independently, so both can issue a document numbered 1 - give each a distinct prefix.
 
 ## Invoice statuses
 
@@ -163,7 +163,7 @@ Invoice status is normally derived from the linked charges:
 | Otherwise, due date in the future (or none) | `pending`        |
 | Otherwise, due date in the past             | `overdue`        |
 
-Charges in the `overdue` state count as pending for this derivation. `cancelled` is sticky - once an invoice is cancelled it stays that way. Some Stripe webhook paths set `failed` directly when a charge fails, so you may briefly see `failed` before the next status recalculation.
+Charges in the `overdue` state count as pending for this derivation. `cancelled` is sticky - once an invoice is cancelled it stays that way. After a declined Stripe payment, you may briefly see `failed` until the status is recalculated.
 
 ### Overdue and due-soon views
 
@@ -267,7 +267,7 @@ This also holds when two staff members collect at the same moment. The balance i
 | Invoice still shows `pending` after the member paid a link                       | Status recalculation or the Stripe webhook hasn't landed yet.                 | Open the invoice and click the refresh button in **Payment Information**.                    |
 | Editing charge prices didn't change the invoice total                       | Totals are frozen from the line items at issue time.                          | Delete and re-create the invoice, or edit the invoice line items directly.                   |
 | A pending invoice isn't in the **Overdue** tab yet, though its due date passed   | The tab filters on the stored `overdue` status, which flips on recalculation. | Use the overdue lookup, which catches pending invoices with a past due date immediately.     |
-| Two invoices almost got the same number                                          | Concurrent creation.                                                          | No action needed - numbering retries on collision and stays unique for the issuing company.  |
+| Two invoices almost got the same number                                          | Two people created invoices at the same moment.                               | No action needed - 1club gives each invoice its own number for the issuing company.          |
 | I can't find a pro-forma I created                                               | The grid shows one document type at a time.                                   | Switch the **Document type** control in the toolbar to **Pro-forma**.                        |
 | **Convert pro-forma to invoice** is missing on a pro-forma                       | It has already been converted. A pro-forma converts once.                     | Open the invoice it produced; the two are linked.                                            |
 | Deleting a pro-forma or invoice is refused                                       | The document is one side of a conversion, which cannot be broken.             | Leave both on file. To reverse the revenue, credit or void the invoice instead.              |

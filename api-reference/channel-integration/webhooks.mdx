@@ -566,9 +566,8 @@ function verify(rawBody: string, header: string, secret: string, toleranceSec = 
 
 ### Delivery timing
 
-Changes are dispatched by a worker that runs **every 30 seconds**, so a first
-delivery normally arrives within about half a minute of the change, plus network
-time. Treat the integration as near-real-time rather than instant: design the
+Changes are sent out **every 30 seconds**, so a first delivery normally arrives
+within about half a minute of the change, plus network time. Treat the integration as near-real-time rather than instant: design the
 booking flow so a court can be sold on either side during that window, and let the
 [atomic re-check on create](/api-reference/channel-integration/bookings#conflicts)
 be what stops a double-booking.
@@ -577,7 +576,7 @@ be what stops a double-booking.
 
 - **Respond within 10 seconds.** Any `2xx` marks the delivery successful. A non-`2xx`, a connection error, or a response slower than the **10-second** timeout counts as a failure. A redirect (`3xx`) is a failure too: 1club does not follow redirects, so give the final address when you subscribe. Do the minimum synchronously (verify, enqueue, ack) and re-pull availability or the changed record asynchronously.
 - **At-least-once.** You may receive the same `id` more than once. Deduplicate on `id` and make handling idempotent (re-reading availability or a record already is).
-- **Retries with backoff.** A failed delivery is retried up to **7 attempts total** - the first immediately, then after roughly 1m, 5m, 30m, 2h, 6h, and 24h (about **33 hours** end to end). Each attempt runs on the next tick of the 30-second dispatch worker, so it can arrive up to about half a minute after its scheduled time.
+- **Retries with backoff.** A failed delivery is retried up to **7 attempts total** - the first immediately, then after roughly 1m, 5m, 30m, 2h, 6h, and 24h (about **33 hours** end to end). Deliveries go out every 30 seconds, so an attempt can arrive up to about half a minute after its scheduled time.
 - **`410 Gone` ends it.** A receiver that answers `410` is saying it will never want these events again, so 1club does not retry. An endpoint made over the API with a key is **deleted at once**, with its pending deliveries. An endpoint made in the admin is **disabled** with the reason "The receiver answered 410 Gone", so you can switch it back on. Zapier answers `410` for the hook of a Zap that is off.
 - **Auto-disable.** After the 7th attempt fails, the endpoint is **disabled automatically** and the reason is shown under **Settings** > **Integrations** > **APIs & webhooks**. While an endpoint is disabled, new changes are not queued for it. An endpoint made over the API with a key stays disabled: the key cannot re-enable it, because the API has no update call. Delete it and subscribe again, or switch it back on in the admin. Re-enable it (and rotate the secret if needed) once healthy, then catch up on everything that changed while it was down: availability from the change feed, contacts, memberships, charges, bookings and check-ins by re-reading them (see [Reconcile after downtime](#reconcile-after-downtime)).
 - **Ordering is not guaranteed.** Use `sequence` if you need to order events: for availability it also detects gaps, and for record events it orders one record's events. Because every event is an invalidation you re-read for, exact order rarely matters.
@@ -591,8 +590,8 @@ number of **Attempts**, the **Response** your receiver gave (its HTTP status, or
 nothing was answered), and **When**. A delivery still waiting shows its next attempt.
 Reading the log needs **settings.read.extended**.
 
-- **Resend** sends a delivery again, whatever its status. It goes out on the next tick
-  of the dispatch worker, with its attempts counted from zero, so a delivery that used
+- **Resend** sends a delivery again, whatever its status. It goes out within about 30
+  seconds, with its attempts counted from zero, so a delivery that used
   up its 7 attempts gets the full retry schedule again. The same event `id` is sent, so
   your deduplication treats it as a repeat. Resend is off while the endpoint is
   switched off: switch it on first.

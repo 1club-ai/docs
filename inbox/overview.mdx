@@ -20,9 +20,9 @@ A **message** is human-authored correspondence between a gym and a member, addre
 
 ## Channels
 
-Every message carries a `type` that fixes its channel. The Inbox lists all three side by side.
+Every message goes out on one channel. The Inbox lists all three side by side.
 
-- **Email** - The default for new manual sends. Uses a block editor (subject plus body), supports templates, variables, and file attachments. Delivered through SendGrid.
+- **Email** - The default for new manual sends. Uses a block editor (subject plus body), supports templates, variables, and file attachments.
 - **SMS** - Plain text, no subject, no formatting. Sent from your gym's own sender name, or its own toll-free number in the US and Canada, once it is set up under [SMS](/settings/sms). This is a paid-plan channel because it carries a direct carrier cost.
 - **WhatsApp** - Sent through a per-organization WhatsApp Business connection (WhatsApp Cloud API). Requires a connected WhatsApp number and a paid plan. A WhatsApp icon in the conversation row marks contacts who can be reached on WhatsApp.
 
@@ -32,17 +32,17 @@ App notifications, which cover the notification center and alerts on a member's 
 
 ## How a message becomes a conversation
 
-Sending creates one **message** record per outbound action and one recipient record per recipient. The Inbox lists only top-level messages: replies (anything with a `replyToMessageId`) roll up into the thread of their original.
+Each send is one **message**, however many people it goes to. Replies are grouped under the message they answer, so the Inbox shows one conversation per original message.
 
 A message's content is channel-neutral: it is stored as structured blocks (paragraph, heading, button, image), not as rendered HTML, and each channel renders its own version. Email renders the blocks in your branded email layout, with your logo; SMS and WhatsApp get plain text.
 
-Inbound messages, including replies to your outbound sends, arrive as new top-level messages tagged `direction: inbound`. Selecting a draft opens the compose pane; selecting any other conversation opens the thread view with an inline reply box.
+Messages from members, including replies to what you sent, arrive in the Inbox marked as incoming. Selecting a draft opens the compose pane; selecting any other conversation opens the thread view with an inline reply box.
 
 ## Display sender, display recipient, and send on behalf of
 
-The raw record only shows the staff `senderId` and the resolved recipient contacts, which is not always who a message should *appear* to be from or to. Three concepts fix that:
+The staff member who sent a message, and the contacts who received it, are not always who a message should *appear* to be from or to. Three concepts fix that:
 
-- **Display sender** - Who an outbound message appears to be *from* to the member. By default there is none, so member surfaces fall back to the club and admin surfaces fall back to the sending staff user. When a message is sent *on behalf of* a specific person, that person's name and avatar are persisted as the display sender and drive both the member inbox and the delivered email's `from` name. Today the one send-on-behalf-of path is the "send from the instructor" option on the review-request automation. `senderId` is unchanged: it stays the accountable staff user for audit and billing.
+- **Display sender** - Who an outbound message appears to be *from* to the member. By default there is none, so member surfaces fall back to the club and admin surfaces fall back to the sending staff user. When a message is sent on behalf of an instructor, members see the instructor's name and photo, in their inbox and as the email's sender name. 1club still records which staff member sent it. Today the one way to send on behalf of someone is the "send from the instructor" option on the review-request automation.
 - **Message target** - Who a member-composed message is addressed to, as the member chose it: the club (the default) or a specific instructor they have a real relationship with. A member never addresses arbitrary contacts. A business can keep members to the club alone under [Messages](/settings/member-messages).
 - **Display recipient** - The mirror of display sender for member-initiated threads. It fixes who the conversation appears to be *with* (the club's name and logo, or the instructor's name and avatar), so a club-targeted message never leaks which staff member happened to receive it.
 
@@ -64,12 +64,12 @@ The governing permissions are `messages.read.own` / `messages.read.club` for vie
 Each channel is gated differently at send time:
 
 - **Email** requires a verified [sending domain](/settings/email-sending) during trial, and counts against your plan's email quota. Hitting the quota returns `PLAN_LIMIT_EXCEEDED` with the daily and monthly figures, surfaced as a dialog rather than a generic toast.
-- **SMS** is available on paid plans only. On a trial or locked plan the send returns `PLAN_FEATURE_LOCKED` with an upgrade prompt. Without an approved sender the send returns `SMS_NOT_CONFIGURED`; members in a country your gym has no ready sender for are skipped, and if Twilio refuses every text the send returns `SMS_DELIVERY_FAILED`. See [SMS](/settings/sms).
+- **SMS** is available on paid plans only. On a trial or locked plan the send returns `PLAN_FEATURE_LOCKED` with an upgrade prompt. Without an approved sender the send returns `SMS_NOT_CONFIGURED`; members in a country your gym has no ready sender for are skipped, and if every text is refused the send returns `SMS_DELIVERY_FAILED`. See [SMS](/settings/sms).
 - **WhatsApp** is also paid-only and additionally requires a connected WhatsApp Business number. A missing connection returns `WHATSAPP_NOT_CONNECTED`; a carrier delivery failure returns `WHATSAPP_DELIVERY_FAILED`.
 
 ## Worked examples
 
-**Racket sports - area-closure blast.** A padel club needs to warn members that Court 3 is resurfaced this weekend. Compose an email, switch to **Use segments**, and pick the **Members** type and the "Padel league" tag, write the notice in the block editor, attach the revised weekend schedule as a PDF, and send. Replies from members land back in the Inbox as inbound messages threaded under nothing new, ready for a one-tap reply.
+**Racket sports - area-closure blast.** A padel club needs to warn members that Court 3 is resurfaced this weekend. Compose an email, switch to **Use segments**, and pick the **Members** type and the "Padel league" tag, write the notice in the block editor, attach the revised weekend schedule as a PDF, and send. Members' replies land in the Inbox, threaded under your message, ready for a one-tap reply.
 
 **Martial arts - belt-test reminder over WhatsApp.** A jiu-jitsu gym with a connected WhatsApp number gets an inbound question from a student about the upcoming grading. Open the thread, click **Reply**, answer with the grading date and what to bring, and click **Send Reply**. The reply goes out on WhatsApp because the conversation is a WhatsApp thread.
 

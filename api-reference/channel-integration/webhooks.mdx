@@ -181,8 +181,6 @@ Set `clubIds` on the endpoint:
 - An `availability.changed` event follows the same rule through its `data.clubId`; when that is `null` it is always sent.
 - With no `clubIds`, or an empty list, the endpoint receives every gym's events.
 
-The admin can set `clubIds` too, when it creates or updates an endpoint over
-`/v1/admin/webhook-endpoints`.
 
 ## The `availability.changed` event
 
@@ -518,7 +516,7 @@ with the paths above when an event arrives.
 
 1club records these events only while one of the organization's endpoints
 subscribes to the type. A change made before you ticked a type is never sent. There
-is no change feed for these events yet, so after an outage longer than the retry
+is no change feed for these events, so after an outage longer than the retry
 window, or while an endpoint was disabled, re-read the contacts, memberships,
 charges, bookings and check-ins you keep with the list endpoints to catch up.
 
@@ -574,12 +572,6 @@ time. Treat the integration as near-real-time rather than instant: design the
 booking flow so a court can be sold on either side during that window, and let the
 [atomic re-check on create](/api-reference/channel-integration/bookings#conflicts)
 be what stops a double-booking.
-
-<Warning>
-  Do not measure delivery latency against a **staging** or trial environment. Those
-  run with CPU allocated only while serving requests, which starves the dispatch
-  worker between ticks and inflates the figure well past what production does.
-</Warning>
 
 ### Reliability
 
@@ -648,7 +640,7 @@ is older than the retained history, the feed can't close the whole gap - discard
 the cursor and re-baseline with a full grid pull, exactly like first sync. When in
 doubt, a full grid re-pull is always a safe way to resynchronise.
 
-**Record events** have no change feed yet. Missed events are not replayed, so after
+**Record events** have no change feed. Missed events are not replayed, so after
 downtime re-read the records you keep: list the contacts, memberships, bookings and
 check-ins you sync, and open the charges you track. A failed delivery is still retried
 for about 33 hours, so a short outage loses nothing.

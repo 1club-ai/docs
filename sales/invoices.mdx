@@ -106,7 +106,6 @@ The header carries these actions, conditional on status. The first one that appl
 | **Send**                  | Invoice header **Send**              | Emails the document with its PDF attached, optionally including a payment link.                                     |
 | **Convert pro-forma to invoice** | Pro-forma header              | Issues a new invoice from a pro-forma, taking the next number in the invoice series.                                |
 | **Download**              | Invoice header **Download**          | Streams a branded PDF named `invoice-<number>.pdf`.                                                                 |
-| **Charge stored card**    | API (`POST /v1/invoices/:id/charge`) | Charges a saved Stripe payment method for the invoice's outstanding balance. Not a button on the invoice page.      |
 | **Delete / batch delete** | Grid and header                      | Removes the document(s) and reverts linked charges to billable.                                                |
 
 <Note>
@@ -119,7 +118,7 @@ The header carries these actions, conditional on status. The first one that appl
 
 ### Charging a stored payment method
 
-There is no "Charge stored card" button on the invoice details page. In the admin UI you collect manually with **Add Payment** (record what you took outside Stripe), or send the customer a link with **Send** or **Payment link**. Charging a saved card directly is available programmatically through the charge endpoint. Membership renewals are charged by the renewal engine - see [Membership billing](/sales/membership-billing).
+There is no "Charge stored card" button on the invoice details page. In the admin UI you collect manually with **Add Payment** (record what you took outside Stripe), or send the customer a link with **Send** or **Payment link**. Membership renewals are charged by the renewal engine - see [Membership billing](/sales/membership-billing).
 
 When a stored card is charged, the amount is capped to the sum of the invoice's unpaid, non-void line items, not the raw invoice total. So if a future-period line was voided (for example after a membership pause), the charge collects only what is genuinely outstanding. On success, the linked charges flip to `paid`, any pending bookings on them become `confirmed`, and the invoice's Stripe integration data is updated.
 

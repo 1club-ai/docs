@@ -289,7 +289,7 @@ Send an App, email, or SMS notification to staff.
 
 ## Blueprints: prebuilt automations
 
-A **blueprint** is a prebuilt definition of a complete automation (a trigger plus a full step graph) authored by 1club. It becomes a real automation in your gym in one of two ways: it is **built in** (seeded into every gym, with a fixed structure) or **suggested** (offered to you, and built only when you accept it).
+A **blueprint** is a prebuilt definition of a complete automation (a trigger plus all its steps) authored by 1club. It becomes a real automation in your gym in one of two ways: it is **built in** (seeded into every gym, with a fixed structure) or **suggested** (offered to you, and built only when you accept it).
 
 ### Built-in automations
 
@@ -323,12 +323,12 @@ The step structure itself is fixed. To add steps or branches, build a custom aut
 
 ### Suggested blueprints
 
-Suggested blueprints are never seeded automatically. On the Automations page, click into the assistant bar (**What can I help with?**) and they appear as one-click suggestions above it. They also show in the assistant chat panel when you open it on that page. Clicking one **instantiates** it: 1club builds a fully wired, **paused, editable** custom automation, stamped with the blueprint's identity so the same suggestion won't be offered again. A "Draft created - review and turn it on" message confirms it, and the new automation opens in the builder.
+Suggested blueprints are never seeded automatically. On the Automations page, click into the assistant bar (**What can I help with?**) and they appear as one-click suggestions above it. They also show in the assistant chat panel when you open it on that page. Clicking one builds a fully wired, **paused, editable** custom automation from it, and the same suggestion isn't offered again. A "Draft created - review and turn it on" message confirms it, and the new automation opens in the builder.
 
 A suggestion appears only when all three are true:
 
-- Your gym is on the **Grow plan** (custom automations require it), and you can manage marketing (the `marketing.manage.club` permission).
-- You don't already own an automation from that blueprint (accepting is idempotent - one per gym).
+- Your gym is on the **Grow plan** (custom automations require it), and you can create automations (the `marketing.create.standard` permission).
+- You don't already own an automation from that blueprint (each blueprint can be added once per gym).
 - Every prerequisite the blueprint declares is satisfiable for your gym (see [Prerequisites and gating](#prerequisites-and-gating)).
 
 The catalog of suggested blueprints:
@@ -349,9 +349,9 @@ After you accept a blueprint it lands paused in **Your automations**. Open it in
 
 ### Prerequisites and gating
 
-Each blueprint declares typed **prerequisites** - dependencies it needs before it makes sense. Prerequisites fall into two kinds:
+Each blueprint lists its **prerequisites** - what it needs before it makes sense. Prerequisites fall into two kinds:
 
-- **Providable** - 1club can create the thing for you when you accept. Today this is tags: the tag is found-or-created (scoped to your gym) as part of instantiation, so a providable prerequisite never hides a suggestion. If instantiation fails, any tag it created is rolled back.
+- **Providable** - 1club can create the thing for you when you accept. Today this is tags: tags it needs are created for you in your gym, so a providable prerequisite never hides a suggestion. If adding the blueprint fails, nothing is left behind.
 - **Gating** - 1club cannot create it, so the blueprint is simply not suggested until you have it.
 
 | Prerequisite | Kind | Satisfied when |
@@ -422,7 +422,7 @@ Below the cards, **Enrollments over time** charts entries per day, and **Message
 
 ## Limits and behavior
 
-- Steps are executed by a background worker that polls every minute. Expect up to a minute of delay between when a step is scheduled and when it runs.
+- Steps can run up to a minute after they are scheduled.
 - A step that errors is tried up to three times, with a growing delay between attempts. If the last attempt fails, the step and its run are marked failed and no further steps run.
 - Messaging steps are skipped when the trigger was recorded without notifying the customer (for example a booking made by a partner platform). Tagging, staff notifications, and conditions still run.
 - **Membership expiring** fires only for memberships that don't renew on their own: never for passes, drop-ins or memberships on auto-renew. A **Send message** or **AI message** step is skipped if the membership was renewed, cancelled, switched to auto-renew, or followed by a new membership of the same plan between the trigger and the send.
@@ -510,7 +510,7 @@ You want to sell the next class pack before the current one runs out.
 | The **Add Automation** button or blueprint accept is blocked | Custom automations require an active Grow subscription | Upgrade the plan under **Settings** > **Organization** > **Subscription**, then retry. |
 | You can't accept a blueprint a second time | Blueprints are one-per-gym - you already own an automation from it | Open the existing automation from **Your automations** and edit that instead. |
 | An automation is active but nothing sends | The email channel has no integration configured, the SMS channel has no sender for the member's country, or entry conditions exclude everyone | Configure the provider under [Integrations](/settings/integrations) or the sender under [SMS](/settings/sms); loosen or clear the entry conditions. |
-| Messages arrive a minute late | The step worker polls every minute | Expected - build in a small buffer rather than relying on second-level timing. |
+| Messages arrive a minute late | Steps can run up to a minute after they are scheduled | Expected - build in a small buffer rather than relying on second-level timing. |
 | A built-in automation won't let you add steps | Built-in (auto-provisioned) automations have a fixed structure | Edit the timing, channels, and content in place; build a separate custom automation for extra steps. |
 | A member got two messages from one event | Two automations share the trigger | Add non-overlapping entry conditions (contact type or tag) so only one applies. |
 | The review request is on but a member wasn't asked | They were asked within the last 30 days, it isn't their first or 10th visit since the last ask, or the visit was a network booking | Expected - adjust **Sessions between requests** and the frequency limit on the step if you want to ask more often. |

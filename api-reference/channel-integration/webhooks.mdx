@@ -181,8 +181,6 @@ Set `clubIds` on the endpoint:
 - An `availability.changed` event follows the same rule through its `data.clubId`; when that is `null` it is always sent.
 - With no `clubIds`, or an empty list, the endpoint receives every gym's events.
 
-The admin can set `clubIds` too, when it creates or updates an endpoint over
-`/v1/admin/webhook-endpoints`.
 
 ## The `availability.changed` event
 
@@ -282,7 +280,7 @@ app, the check-in desk, the door, imports, scheduled renewals and the platform A
 | Type | Sent when |
 | --- | --- |
 | `contact.created` | A contact is added. |
-| `contact.updated` | The contact's name, email, phone, address, date of birth, gender, contact type, pipeline stage or lead source changes, or their login with the gym ([`login`](/api-reference/channel-integration/contacts#login-and-home-gym)) appears or goes. |
+| `contact.updated` | The contact's name, email, phone, address, date of birth, gender, contact type, pipeline stage, lead source or marketing consent changes, or their login with the gym ([`login`](/api-reference/channel-integration/contacts#login-and-home-gym)) appears or goes. |
 | `contact.suspended` | The gym suspends the contact. |
 | `contact.reinstated` | The suspension is lifted. |
 | `contact.deleted` | The contact is deleted. |
@@ -351,7 +349,7 @@ Some changes are left out on purpose:
 
 Bulk changes report per record. Deleting a lead source sends `contact.updated` for each contact that had it, and switching Stripe mode sends `contact.tag_removed` for each contact whose saved-card tags go. Deleting a contact removes its records one at a time, so it sends `checkin.deleted`, `membership.deleted`, `booking.deleted` and `charge.deleted` for each of them, `charge.updated` for each charge it unlinks from a membership or a booking (another contact's charge on one of those bookings included), `contact.updated` with `login` in `changedFields` if the contact could sign in, and `contact.deleted` last. Reading the contact after any of these answers 404. Deleting a booking sends `checkin.deleted` for each of its check-ins.
 
-A merge reports every change it makes as its own event: the duplicate's tags come off it (`contact.tag_removed`, including tags the survivor already had) and go onto the survivor (`contact.tag_added`), the duplicate's email, phone, type and pipeline stage change in separate `contact.updated` events, a login that moves from the duplicate to the survivor sends each of them a `contact.updated` with `login` in `changedFields`, every booking, check-in, membership and charge that moves to the survivor sends its own `.updated` with `contactId` in `changedFields`, every booking the duplicate played in sends `booking.updated`, and the survivor's smart tags are worked out again afterwards, which can send it more `contact.updated` and `contact.tag_added` events. So a Zap on tags or contact updates fires during a merge. If an automation acts when a tag is removed, such as revoking access, read the contact first: a merged duplicate is archived, and its removals are not a change to the person.
+A merge reports every change it makes as its own event: the duplicate's tags come off it (`contact.tag_removed`, including tags the survivor already had) and go onto the survivor (`contact.tag_added`), the duplicate's email, phone, type and pipeline stage change in separate `contact.updated` events, a login that moves from the duplicate to the survivor sends each of them a `contact.updated` with `login` in `changedFields`, every booking, check-in, membership and charge that moves to the survivor sends its own `.updated` with `contactId` in `changedFields`, every booking the duplicate played in sends `booking.updated`, and the survivor's smart tags are worked out again afterwards, which can send it more `contact.updated` and `contact.tag_added` events. If the merge changes the survivor's marketing consent, because a no from the duplicate now stands for both or because the survivor takes a yes it never gave, that is reported on the survivor's own update, with `marketingConsent` in `changedFields`. Two contacts that both said yes, or both said no, send nothing for it. So a Zap on tags or contact updates fires during a merge. If an automation acts when a tag is removed, such as revoking access, read the contact first: a merged duplicate is archived, and its removals are not a change to the person.
 
 ### Payload
 
@@ -404,7 +402,7 @@ A booking event looks the same, with the booking's ids:
 - **`sequence`** - orders the events of one record: a later change to the same record always has a higher `sequence`, whatever order retries deliver them in. It is not a change-feed cursor. Like availability's, it is an integer sent as a string.
 - **`data.object`** and **`data.id`** - the record: `contact`, `membership`, `charge`, `booking`, `checkin` or `document_signature`, and its id.
 - **`data.changedFields`** - on an update, the names of the fields that changed. Never their values.
-- **Contacts** carry `type` (`contact`, `member`, `staff`, `lead`, `lapsed`, `drop_in` or `archived`) on `contact.created`, `contact.updated`, `contact.suspended`, `contact.reinstated` and `contact.deleted`, and `previousType` when it changed, so you can tell a new lead from a new member without reading the contact. The created, updated, suspended and reinstated events also carry `pipelineStageId` and `sourceId`, and `previousPipelineStageId` when the stage changed. `contact.merged` carries only `mergedIntoId`, and the tag events carry only `tagId`.
+- **Contacts** carry `type` (`contact`, `member`, `staff`, `lead`, `lapsed`, `drop_in` or `archived`) on `contact.created`, `contact.updated`, `contact.suspended`, `contact.reinstated` and `contact.deleted`, and `previousType` when it changed, so you can tell a new lead from a new member without reading the contact. The created, updated, suspended and reinstated events also carry `pipelineStageId` and `sourceId`, and `previousPipelineStageId` when the stage changed. `contact.merged` carries only `mergedIntoId`, and the tag events carry only `tagId`. A change to the contact's marketing consent is a `contact.updated` with `marketingConsent` in `changedFields`. It is sent when the contact's answer moves between a yes (`granted`), a no (`refused`) and no answer yet (`unanswered`), whoever records it: the member, staff or your own integration. A gym's existing customers are also carried over to `granted` without being asked, on their first purchase or when they are imported, so a first purchase can send this event too, after `contact.created`. Recording the answer already on file, or a new date on the same answer, sends nothing. The event does not say which answer it is: read `marketingConsent` on the contact, where `status` is the answer and `source` says where it came from. If your field must mean the member agreed, ignore a `granted` whose `source` is `existing_customer`: the gym may market to its existing customers until they say no, but they were never asked.
 - **Memberships** also carry `contactId`, `planId`, `clubId`, `status` and, when the status changed, `previousStatus` (`null` when the membership was created in that status).
 - **Charges** also carry `contactId`, `membershipId`, `bookingId`, `clubId`, `paymentStatus` and, when the status changed, `previousPaymentStatus` (`null` when the charge was created in that status).
 - **Bookings** also carry `contactId`, `clubId`, `areaId`, `classId`, `eventId`, `instructorId` and `status`, and on a change `changedFields` and, when the status changed, `previousStatus` (`null` when the booking was created in that status). A field the booking has no value for is `null`.
@@ -506,15 +504,15 @@ it has no `cancellation` standing: if it has one, the member is still leaving. T
 membership read also holds the reason and the note. A cancellation with immediate effect
 sends neither event: `membership.cancelled` reports it as the status moves.
 
-### Coming from Hapana
+### Coming from another platform
 
-If you are moving automations over from Hapana, these are the events to subscribe to:
+If you are moving automations over from another gym platform, these are the 1club events that match the usual ones:
 
-| Hapana | 1club |
+| Event | 1club |
 | --- | --- |
 | Contact created, contact updated | `contact.created`, `contact.updated` |
 | Membership created, updated, cancelled | `membership.created`, `membership.updated`, `membership.cancelled` |
-| Membership suspended | `membership.paused` |
+| Membership paused or suspended | `membership.paused` |
 | Booking created, updated, cancelled | `booking.created`, `booking.updated`, `booking.cancelled` |
 | Check-in created | `checkin.created` |
 | Payment succeeded, failed, refunded | `charge.paid`, `charge.failed`, `charge.refund_succeeded` for every refund, or `charge.refunded` for a charge refunded in full |
@@ -526,7 +524,7 @@ with the paths above when an event arrives.
 
 1club records these events only while one of the organization's endpoints
 subscribes to the type. A change made before you ticked a type is never sent. There
-is no change feed for these events yet, so after an outage longer than the retry
+is no change feed for these events, so after an outage longer than the retry
 window, or while an endpoint was disabled, re-read the contacts, memberships,
 charges, bookings and check-ins you keep with the list endpoints to catch up.
 
@@ -576,24 +574,17 @@ function verify(rawBody: string, header: string, secret: string, toleranceSec = 
 
 ### Delivery timing
 
-Changes are dispatched by a worker that runs **every 30 seconds**, so a first
-delivery normally arrives within about half a minute of the change, plus network
-time. Treat the integration as near-real-time rather than instant: design the
+Changes are sent out **every 30 seconds**, so a first delivery normally arrives
+within about half a minute of the change, plus network time. Treat the integration as near-real-time rather than instant: design the
 booking flow so a court can be sold on either side during that window, and let the
 [atomic re-check on create](/api-reference/channel-integration/bookings#conflicts)
 be what stops a double-booking.
-
-<Warning>
-  Do not measure delivery latency against a **staging** or trial environment. Those
-  run with CPU allocated only while serving requests, which starves the dispatch
-  worker between ticks and inflates the figure well past what production does.
-</Warning>
 
 ### Reliability
 
 - **Respond within 10 seconds.** Any `2xx` marks the delivery successful. A non-`2xx`, a connection error, or a response slower than the **10-second** timeout counts as a failure. A redirect (`3xx`) is a failure too: 1club does not follow redirects, so give the final address when you subscribe. Do the minimum synchronously (verify, enqueue, ack) and re-pull availability or the changed record asynchronously.
 - **At-least-once.** You may receive the same `id` more than once. Deduplicate on `id` and make handling idempotent (re-reading availability or a record already is).
-- **Retries with backoff.** A failed delivery is retried up to **7 attempts total** - the first immediately, then after roughly 1m, 5m, 30m, 2h, 6h, and 24h (about **33 hours** end to end). Each attempt runs on the next tick of the 30-second dispatch worker, so it can arrive up to about half a minute after its scheduled time.
+- **Retries with backoff.** A failed delivery is retried up to **7 attempts total** - the first immediately, then after roughly 1m, 5m, 30m, 2h, 6h, and 24h (about **33 hours** end to end). Deliveries go out every 30 seconds, so an attempt can arrive up to about half a minute after its scheduled time.
 - **`410 Gone` ends it.** A receiver that answers `410` is saying it will never want these events again, so 1club does not retry. An endpoint made over the API with a key is **deleted at once**, with its pending deliveries. An endpoint made in the admin is **disabled** with the reason "The receiver answered 410 Gone", so you can switch it back on. Zapier answers `410` for the hook of a Zap that is off.
 - **Auto-disable.** After the 7th attempt fails, the endpoint is **disabled automatically** and the reason is shown under **Settings** > **Integrations** > **APIs & webhooks**. While an endpoint is disabled, new changes are not queued for it. An endpoint made over the API with a key stays disabled: the key cannot re-enable it, because the API has no update call. Delete it and subscribe again, or switch it back on in the admin. Re-enable it (and rotate the secret if needed) once healthy, then catch up on everything that changed while it was down: availability from the change feed, contacts, memberships, charges, bookings and check-ins by re-reading them (see [Reconcile after downtime](#reconcile-after-downtime)).
 - **Ordering is not guaranteed.** Use `sequence` if you need to order events: for availability it also detects gaps, and for record events it orders one record's events. Because every event is an invalidation you re-read for, exact order rarely matters.
@@ -607,8 +598,8 @@ number of **Attempts**, the **Response** your receiver gave (its HTTP status, or
 nothing was answered), and **When**. A delivery still waiting shows its next attempt.
 Reading the log needs **settings.read.extended**.
 
-- **Resend** sends a delivery again, whatever its status. It goes out on the next tick
-  of the dispatch worker, with its attempts counted from zero, so a delivery that used
+- **Resend** sends a delivery again, whatever its status. It goes out within about 30
+  seconds, with its attempts counted from zero, so a delivery that used
   up its 7 attempts gets the full retry schedule again. The same event `id` is sent, so
   your deduplication treats it as a repeat. Resend is off while the endpoint is
   switched off: switch it on first.
@@ -656,7 +647,7 @@ is older than the retained history, the feed can't close the whole gap - discard
 the cursor and re-baseline with a full grid pull, exactly like first sync. When in
 doubt, a full grid re-pull is always a safe way to resynchronise.
 
-**Record events** have no change feed yet. Missed events are not replayed, so after
+**Record events** have no change feed. Missed events are not replayed, so after
 downtime re-read the records you keep: list the contacts, memberships, bookings and
 check-ins you sync, and open the charges you track. A failed delivery is still retried
 for about 33 hours, so a short outage loses nothing.

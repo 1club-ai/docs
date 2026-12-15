@@ -27,6 +27,7 @@ Nothing here is specific to one CRM. It is a thin trigger and a read, so your si
 | The discount codes used | `membership.created` | The membership's `promotions`, one entry for each, with the promotion's `code` and how many times it was redeemed. |
 | The join channel | `membership.created` | The membership's `source`: `website`, `app`, `portal`, `admin`, and so on. |
 | The signed membership agreement | `document.signed` | [`GET /v1/platform/signed-documents/{id}`](/api-reference/channel-integration/signed-documents) for the record, `?membershipId=` to find a membership's contract, and `/pdf` for a copy. Needs `signed-documents:read`. |
+| The contact's marketing answer | `contact.created`, and `contact.updated` when `changedFields` holds `marketingConsent` | The contact's `marketingConsent` on [`GET /v1/platform/contacts/{id}`](/api-reference/channel-integration/contacts#open-a-contact). Its `status` is `granted`, `refused` or `unanswered`. A `granted` whose `source` is `existing_customer` is a customer the gym carried over without asking, not an agreement, so skip it if your opt-in field must mean the member agreed. |
 | Click ids and campaign tags | `contact.created`, then `membership.created` | [`GET /v1/platform/contacts/{id}/marketing-touches`](/api-reference/channel-integration/contacts#marketing-touches), oldest first. |
 
 ## What you can write
@@ -84,7 +85,3 @@ A cancellation recorded for the end of the period keeps the membership `active` 
 
 Webhooks are delivered at least once and can arrive in any order. Deduplicate on the event `id`, and order one record's events by `sequence`. `document.signed` can also arrive more than once for the same signature in rare cases, such as a birthdate that was mistyped and then corrected, so upsert the signed document by `data.id` instead of adding a row for each event. Events are recorded only while an endpoint subscribes to the type, so after downtime longer than the retry window, list the memberships and signed documents you keep to catch up. See [Delivery, retries, and idempotency](/api-reference/channel-integration/webhooks#delivery-timing).
 
-## What stays out of this API
-
-- **The salesperson.** A member's assigned staff member is not part of the sync. Agree with the gym what "salesperson" means before building on it.
-- **Payments.** Reading and writing payments is a separate set of endpoints.

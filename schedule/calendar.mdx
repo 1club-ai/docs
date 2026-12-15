@@ -27,11 +27,11 @@ Open **Schedule** in the left rail; the calendar is the page it lands on.
   <img src="/images/schedule/calendar-week.webp" alt="Schedule calendar in week view, each day split into resource columns, with classes laid out by time" />
 </Frame>
 
-The Schedule has no page header: one row above the grid carries the club, the dates, the view picker in the middle, and at the right **Show on schedule**, search, **Add**, and the copilot's icon. Pick a view there: **Day**, **Timeline**, **3 days**, or **Week**. Your browser remembers the last view you used; the first time, the calendar opens in **Week**.
+The Schedule has no page header: one row above the grid carries the club, the dates, the view picker in the middle, and at the right search, **Add**, the gear icon (**Schedule Settings**, for administrators), and the copilot's icon. The eye icon beside the view picker is **Show on schedule**. Pick a view in the view picker: **Day**, **Timeline**, **3 days**, or **Week**. Your browser remembers the last view you used; the first time, the calendar opens in **Week**.
 
 The view picker also has a **Lists** section: [Bookings](/schedule/bookings) (`X`), [Classes](/schedule/classes) (`C`), and [Check-ins](/schedule/check-ins) (`V`). Each list opens inside the Schedule, with a period picker where the calendar's dates sit. Until you pick a period, a list shows the calendar's: this week when you came from **Week**, today from the other views. The Schedule remembers the last view or list you used.
 
-**Day** is a vertical time grid for one day with one column per resource: class-type columns first (A-Z), then a fallback "Classes" column, then instructor columns in the order set under **Staff** > **Instructors**, then area columns in the order set under **Settings** > **Clubs** > **Areas**. Instructor columns use the instructor's display name. The time axis is built from your operating hours, in 30-minute increments.
+**Day** is a vertical time grid for one day with one column per resource: classes first (one **Classes** column, or a column per class type if you turn off **Show all classes in one column** in **Schedule Settings**), then instructor columns in the order set under **Staff** > **Instructors**, then area columns in the order set under **Settings** > **Clubs** > **Areas**. Instructor columns use the instructor's display name. The time axis is built from your operating hours, in 30-minute increments.
 
 **Timeline** shows the same day and the same resources as **Day**, turned on its side: one row per resource, with time running across.
 
@@ -51,8 +51,8 @@ The address carries the focused week (`?resource=area-12`), so you can share it.
 
 The schedule reads three live data sources for the visible range:
 
-- **Classes** - shown as blocks on their class-type column (or the fallback "Classes" column for classes without a type). Each class with assigned instructors also produces a mirror "teaching" block on each instructor's column in day view, so the instructor reads as busy.
-- **Bookings** - shown on the area column if they have an area, on the instructor column if they have an instructor (both, if they have both), or on the relevant class-type column if they're class-bound. Class-bound bookings are suppressed in the **3 days** and **Week** views because the class itself already represents them.
+- **Classes** - in **Day** and **Timeline**, a class shows in the column of each instructor who teaches it, and in the column of any area it uses. A class with no instructor, or whose instructors have no column showing (hidden, or not bookable), shows in the **Classes** column instead (or its class type's column, if you show one per type).
+- **Bookings** - shown on the area column if they have an area, on the instructor column if they have an instructor (both, if they have both). Members' bookings for a class don't get a block of their own in any view: the class stands for them.
 - **Instructor time off** - shown as grey blocks on the instructor's column, alongside shift breaks and rostered days off (see [Roster and time off](/staff/roster)).
 - **Area blocks** - shown as grey, dashed cards on the area's column (see [Area blocks](/schedule/area-blocks)).
 
@@ -68,24 +68,30 @@ In **Day** view, an area or instructor lane with nothing on it that day folds to
 
 ## Filtering what you see
 
-The **Show on schedule** button in the corner of the grid lists every class type, instructor, and area, so you can toggle individual resources on or off. When some are hidden, its label tells you how many. Your choices are saved per view in browser storage.
+The eye icon beside the view picker (**Show on schedule**) lists every class type, instructor, and area, so you can toggle individual resources on or off. A number on the icon tells you how many are hidden. Your choices are saved per view in browser storage.
 
 Each column header also has an options menu: **Hide** and **View details**, which opens the instructor's profile or the area's settings.
 
-The organization-level defaults for what's hidden come from **Settings** > **Bookings** > **Schedule Display** (the **Default visibility** card), which lets you hide entire class types, instructor types, or area types, plus uncategorized classes, instructors, and areas. Your own toggles layer on top of these defaults: if you flip a resource to a state that matches the default, the override drops so future settings changes still take effect.
+The organization-level defaults for what's hidden come from **Schedule Settings**: click the gear icon on the **Schedule** and use the **Display** section to choose which areas, instructors, and class types everyone sees by default. If you hide every area or instructor of a type, ones you add to that type later start hidden too. The same section has **Show all classes in one column**, which is on by default. Turn it off to get a column per class type.
+
+Only administrators see the gear icon, on a computer and in the calendar views, not while a list is open.
+
+Your own toggles layer on top of these defaults: if you flip a resource to a state that matches the default, the override drops so future settings changes still take effect.
 
 ## Coloring
 
-Two coloring modes can be toggled on the same **Settings** > **Bookings** > **Schedule Display** page:
+The **Colors** section of the same **Schedule Settings** sets how bookings are colored. Each change saves at once and shows on the calendar behind it:
 
-- **Staff coloring** - when on, a booking takes the color of the instructor assigned to it. When off, blocks use the resource's configured color (or an automatic color). The same section sets the color of **Any instructor** bookings - area bookings still waiting for a coach - so they stand out from ordinary area bookings. The card also says **Any instructor** in words, so it reads the same with staff coloring off.
-- **Source coloring** - when on, a second border color is added that encodes the booking **source** (admin, portal, website, kiosk, etc.). Source colors are configurable on the same settings page.
+- **Recurring bookings** - marks a booking that repeats with a colored stripe. Pick its color beside the switch.
+- **Payment Status** - marks an unpaid booking with a colored corner. Pick its color beside the switch.
+- **Staff coloring** - when on, a booking takes the color of the instructor assigned to it. When off, a booking with only an area takes the area's color, and one with an instructor takes a color picked automatically for that instructor. Either way, a booking with both shows the area's color as a band along its side. The same section sets the color of **Any instructor** bookings - area bookings still waiting for a coach - so they stand out from ordinary area bookings. The card also says **Any instructor** in words, so it reads the same with staff coloring off.
+- **Source coloring** - when on, a colored stripe on the edge of the card shows where the booking was made (admin, member portal, website, kiosk, etc.). Source colors are configurable there too.
 
 ## Creating activities
 
 Click an empty time slot to open the create dialog. The dialog is pre-filled based on which column you clicked:
 
-- Click a class-type column to open the class dialog with the class type and time range pre-set.
+- Click a class column to open the class dialog with the time range pre-set, and the class type too if you show a column per type.
 - Click an area column to open the booking dialog with the area and time range pre-set.
 - Click an instructor column to open the booking dialog with the instructor and time range pre-set.
 
@@ -139,7 +145,7 @@ Instructors use the same **Schedule** page. An instructor who can only see their
 
 ### Build tomorrow's class grid fast
 
-Open Day view on tomorrow, click the class-type column at each start time to drop in a class, then **Option/Alt-drag** a popular class (say your 18:00 vinyasa) to the other days that run it. Each drop is a fresh one-off class with the same name, instructor, area, and capacity but no bookings yet.
+Open Day view on tomorrow, click the class column at each start time to drop in a class, then **Option/Alt-drag** a popular class (say your 18:00 vinyasa) to the other days that run it. Each drop is a fresh one-off class with the same name, instructor, area, and capacity but no bookings yet.
 
 ### Reschedule an area booking
 
@@ -162,21 +168,21 @@ A member wants padel area 4 on any evening this week. In **Day** view, click **P
 - **Day view for the desk, Week view for planning.** Day view gives you per-resource columns for live operations; Week view is better for seeing the whole week at a glance.
 - **Option/Alt-drag to clone, plain drag to move.** Release the modifier mid-drag to fall back to a move; the copy cursor and green highlight tell you which mode you're in.
 - **Share a day with a link.** The selected date is in the URL (`?date=YYYY-MM-DD`), so you can send a colleague a specific day.
-- **Let settings own the defaults.** Set org-wide visibility under **Settings** > **Bookings** > **Schedule Display**; use **Show on schedule** only for per-session tweaks, since matching the default drops your override.
+- **Let settings own the defaults.** Set org-wide visibility in **Schedule Settings**; use **Show on schedule** only for per-session tweaks, since matching the default drops your override.
 
 ## Troubleshooting
 
 **Issue**: An area or coach is missing from the calendar.
 
-**Solution**: Only **active** areas and **bookable** instructors get a column. Check the area status and the instructor's **Bookable** toggle. Also confirm the resource's type isn't hidden under **Settings** > **Bookings** > **Schedule Display**, or re-enable it under **Show on schedule**.
+**Solution**: Only **active** areas and **bookable** instructors get a column. Check the area status and the instructor's **Bookable** toggle. Also confirm the area or instructor isn't hidden in **Schedule Settings** (the gear icon on the **Schedule**), or re-enable it under **Show on schedule**.
 
-**Issue**: A class booking doesn't appear in the Week or 3 days view.
+**Issue**: A member's class booking doesn't appear on the calendar.
 
-**Solution**: This is by design. Class-bound bookings are suppressed in the **3 days** and **Week** views because the class block already represents them. Switch to **Day** or **Timeline** to see individual bookings.
+**Solution**: This is by design: the class block stands for its bookings. Click the class to see who is booked.
 
 **Issue**: Block colors aren't what I expect.
 
-**Solution**: Coloring depends on the modes under **Settings** > **Bookings** > **Schedule Display**. With **staff coloring** on, blocks use the assigned instructor's color, not the resource color, and **Any instructor** bookings use the color set for them. Turn it off to color by resource.
+**Solution**: Coloring depends on the **Colors** section of **Schedule Settings** (the gear icon on the **Schedule**). With **Staff coloring** on, bookings use the assigned instructor's color, and **Any instructor** bookings use the color set for them. A class taught by one instructor takes that instructor's color too, once you've picked one for them. With it off, bookings with only an area use the area's color, and bookings with an instructor use an automatic color for that instructor. See [Coloring](#coloring).
 
 **Issue**: My duplicate-drag just moved the class instead of copying it.
 

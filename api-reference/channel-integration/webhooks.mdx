@@ -282,7 +282,7 @@ app, the check-in desk, the door, imports, scheduled renewals and the platform A
 | Type | Sent when |
 | --- | --- |
 | `contact.created` | A contact is added. |
-| `contact.updated` | The contact's name, email, phone, address, date of birth, gender, contact type, pipeline stage or lead source changes. |
+| `contact.updated` | The contact's name, email, phone, address, date of birth, gender, contact type, pipeline stage or lead source changes, or their login with the gym ([`account`](/api-reference/channel-integration/contacts#account-and-home-gym)) appears or goes. |
 | `contact.suspended` | The gym suspends the contact. |
 | `contact.reinstated` | The suspension is lifted. |
 | `contact.deleted` | The contact is deleted. |
@@ -326,6 +326,11 @@ sale paid at the till sends `charge.created`, then `charge.paid`, and a booking 
 and confirmed at once sends `booking.created`, then `booking.confirmed`. A write that
 changes none of the fields above sends nothing.
 
+When a contact you already know signs up, accepts an invitation, or loses their login, 1club
+sends `contact.updated` with `changedFields` set to `["account"]`. Someone new who signs up
+sends only `contact.created`: read the contact, and `account` is already there. An invitation
+that has not been accepted sends nothing.
+
 A booking's players are part of the booking: when players join or leave, or change
 status, 1club sends `booking.updated` with `changedFields` set to `["players"]`. Adding
 three players in one go sends one event. The apps seat a booking's players right after
@@ -340,6 +345,7 @@ Some changes are left out on purpose:
 
 - **Class holds.** A class schedule reserves the court and the coach it needs as bookings of its own. Nobody booked them, so they send no booking events.
 - **Tags that go with their owner.** When a contact is deleted its tags go too, and when a tag is deleted it comes off every contact. `contact.deleted` already says the first, and the second would send one event per member.
+- **A change of home gym.** A contact's `homeClub` is the gym of their membership, so it changes with the `membership.*` events, which carry `clubId`.
 
 Bulk changes report per record. Deleting a lead source sends `contact.updated` for each contact that had it, and switching Stripe mode sends `contact.tag_removed` for each contact whose saved-card tags go. Deleting a contact removes its records one at a time, so it sends `checkin.deleted`, `membership.deleted`, `booking.deleted` and `charge.deleted` for each of them, `charge.updated` for each charge it unlinks from a membership or a booking (another contact's charge on one of those bookings included), and `contact.deleted` last. Deleting a booking sends `checkin.deleted` for each of its check-ins.
 

@@ -133,16 +133,16 @@ When the import asks how item amounts treat tax, choose **Exclusive of tax**. In
 
 ## Access and permissions
 
-The Export page sits in Settings, so opening it needs Settings access, which by default only the **Admin** role holds. Each dataset also needs its own export permission:
+Exporting is reading a module's records at **Extended**. Anyone with at least one of these permissions can open the Export page, and sees what they may export:
 
 | Export | Permission needed |
 |--------|-------------------|
-| Contacts, Memberships | Members **Export** |
-| Bookings | Bookings **Export** at **Extended** |
-| Invoices, Payments | Billing **Export** at **Extended** |
-| Accounting export | Both Billing **Export** and Members **Export** |
+| Contacts, Memberships | `members.read.extended` |
+| Bookings | `booking.read.extended` |
+| Invoices, Payments | `billing.read.extended` |
+| Accounting export | Both `billing.read.extended` and `members.read.extended` |
 
-**Full access** to a module includes its export permission. Viewing a module's records is not enough to export them in bulk. See [Roles and permissions](/reference/roles-permissions).
+By default **Admin** has all of them, and **Accountant** has the members and billing ones. Viewing records at **Standard** is not enough to export them in bulk. See [Roles and permissions](/reference/roles-permissions).
 
 To share a recurring export with someone who has no export access, run it yourself and share the file through your usual channel.
 
@@ -156,7 +156,7 @@ To share a recurring export with someone who has no export access, run it yourse
 ## Troubleshooting
 
 **Issue**: The download is rejected with "Export exceeds the 500,000 row limit."
-**Solution**: Narrow the **From** and **To** date range. The cap is per-export, so splitting a year into quarters (or smaller) is the normal workaround for large tenants.
+**Solution**: Narrow the **From** and **To** date range. The cap is per-export, so splitting a year into quarters (or smaller) is the normal workaround for large organizations.
 
 **Issue**: The preview shows zero rows.
 **Solution**: Check your date range. The filter is applied to the entity's natural date column (see [Date range behavior](#date-range-behavior)) - exporting Bookings with a date range that's before any class started will return nothing.

@@ -10,7 +10,7 @@ made the change: your app, the gym's own tools, another partner, a job or an imp
 There are two kinds of webhook events:
 
 - **Availability** (`availability.changed`): a court's bookable availability changed. Use it to show a live calendar instead of discovering conflicts only when a booking is rejected.
-- **Records** (`contact.updated`, `membership.paused`, `charge.paid`, `booking.cancelled`, `checkin.created`, `document.signed`, ...): a contact, membership, charge, booking or check-in was created, changed or deleted, a tag went on or off a contact, a duplicate was merged, or a document was signed or withdrawn. Use them to keep a CRM, an automation tool, a data warehouse or a billing system in step with the gym. See [Record events](#record-events).
+- **Records** (`contact.updated`, `membership.paused`, `charge.paid`, `charge.refund_succeeded`, `booking.cancelled`, `checkin.created`, `document.signed`, ...): a contact, membership, charge, booking or check-in was created, changed or deleted, a tag went on or off a contact, a duplicate was merged, a refund returned money on a charge, a cancellation that takes effect later was recorded or taken back, or a document was signed or withdrawn. Use them to keep a CRM, an automation tool, a data warehouse or a billing system in step with the gym. See [Record events](#record-events).
 
 For availability, webhooks are the low-latency signal and the [change feed](/api-reference/channel-integration/areas-and-availability#availability-change-feed)
 is the correctness backstop. Build for both (see [Staying in sync](/api-reference/channel-integration/overview#staying-in-sync)).
@@ -46,8 +46,16 @@ want: subscribe only to the types your integration handles, because
 a type your endpoint keeps rejecting counts as failed deliveries and can get the
 endpoint disabled (see [Reliability](#reliability)).
 
+To hear from only some of your gyms, pick them in the endpoint's **Clubs** field.
+Leave it empty for every gym (see [Limit an endpoint to some gyms](#limit-an-endpoint-to-some-gyms)).
+
 An integration can also register its own endpoints over the API. See
-[Manage webhooks over the API](#manage-webhooks-over-the-api).
+[Manage webhooks over the API](#manage-webhooks-over-the-api). The list marks such an
+endpoint **Created by API key** with the key's name, so you can tell a Zap's endpoint
+from one you added yourself.
+
+To see what 1club sent an endpoint, resend a delivery or send a test event, see
+[Check deliveries and send a test event](#check-deliveries-and-send-a-test-event).
 
 <Note>
   Webhooks are part of the paid API feature. Endpoints must use `https`.
@@ -116,7 +124,7 @@ curl -X POST https://api.1club.ai/v1/platform/webhooks \
 ```
 
 - **`url`** - where to send the events. It must use `https` and be a public address. A private, loopback, internal or reserved host (such as `10.0.0.5`, `localhost` or `db.internal`), a name with no dot (such as `metadata`), and an address that carries a username and password are refused with `400`. Creating the endpoint looks up no name. The address is checked again on every delivery, and an attempt to a name that resolves to a private address fails like any other failed attempt: nothing is sent, it is retried, and the endpoint is disabled if it keeps failing.
-- **`eventTypes`** - at least one of the types from `GET /v1/platform/webhooks/event-types`: `availability.changed` and the contact, membership, charge, booking and check-in types.
+- **`eventTypes`** - at least one of the types from `GET /v1/platform/webhooks/event-types`: `availability.changed` and the contact, membership, charge, booking, check-in and document types.
 - **`clubIds`** - optional. Limits the endpoint to the events of these gyms, each one of your organization's. Leave it out, or send `[]`, for every gym. See [Limit an endpoint to some gyms](#limit-an-endpoint-to-some-gyms).
 - **`description`** - optional, up to 500 characters.
 
@@ -173,8 +181,6 @@ Set `clubIds` on the endpoint:
 - An `availability.changed` event follows the same rule through its `data.clubId`; when that is `null` it is always sent.
 - With no `clubIds`, or an empty list, the endpoint receives every gym's events.
 
-The admin can set `clubIds` too, when it creates or updates an endpoint over
-`/v1/admin/webhook-endpoints`.
 
 ## The `availability.changed` event
 
@@ -274,7 +280,7 @@ app, the check-in desk, the door, imports, scheduled renewals and the platform A
 | Type | Sent when |
 | --- | --- |
 | `contact.created` | A contact is added. |
-| `contact.updated` | The contact's name, email, phone, address, date of birth, gender, contact type, pipeline stage or lead source changes. |
+| `contact.updated` | The contact's name, email, phone, address, date of birth, gender, contact type, pipeline stage, lead source or marketing consent changes, or their login with the gym ([`login`](/api-reference/channel-integration/contacts#login-and-home-gym)) appears or goes. |
 | `contact.suspended` | The gym suspends the contact. |
 | `contact.reinstated` | The suspension is lifted. |
 | `contact.deleted` | The contact is deleted. |
@@ -285,7 +291,9 @@ app, the check-in desk, the door, imports, scheduled renewals and the platform A
 | `membership.activated` | The membership becomes active, for example once it is paid. |
 | `membership.paused` | The membership is paused. |
 | `membership.resumed` | A paused membership is active again. |
-| `membership.cancelled` | The membership is cancelled. |
+| `membership.cancelled` | The membership is cancelled. A cancellation that takes effect later sends this on its end date, and `membership.cancellation_scheduled` when it is recorded. |
+| `membership.cancellation_scheduled` | A cancellation that takes effect later is recorded, by staff or by the member: at the end of the period, or on a date. The membership keeps its status until then. A cancellation with immediate effect is not this event; it is `membership.cancelled`. |
+| `membership.cancellation_withdrawn` | A cancellation that was recorded for later is taken back, because the member changed their mind or staff withdrew it. Moving a cancellation to a new date sends this for the old one, then `membership.cancellation_scheduled` for the new one. |
 | `membership.expired` | The membership reaches its end date. |
 | `membership.used` | A pass uses up its last session. |
 | `membership.updated` | Its plan, holder, gym, dates, renewal, price, billing frequency, scheduled cancellation, commitment or pause end changes, or its status moves to one no other type names (such as pending). A change of plan, an upgrade or a downgrade, is this event with `planId` in `changedFields`. |
@@ -293,7 +301,8 @@ app, the check-in desk, the door, imports, scheduled renewals and the platform A
 | `charge.created` | A charge is raised. |
 | `charge.paid` | The charge is paid in full. |
 | `charge.failed` | A payment for the charge failed. |
-| `charge.refunded` | The charge is refunded in full. |
+| `charge.refunded` | The charge reaches the refunded status, that is, it is refunded in full. |
+| `charge.refund_succeeded` | A refund returns money on the charge, in full or in part, wherever the money goes (the card, the Wallet, cash or by hand), once for each refund. A booking cancelled under its terms sends it too, for the credit it gives back to the member's Wallet. |
 | `charge.voided` | The charge is voided or cancelled. |
 | `charge.updated` | Its amount, tax, date, due date, description, revenue account, or the contact, membership or booking it belongs to changes, or its status moves to one no other type names (such as partially paid or overdue). |
 | `charge.deleted` | The charge is deleted. |
@@ -310,10 +319,17 @@ app, the check-in desk, the door, imports, scheduled renewals and the platform A
 | `document.signed` | A document is signed and counts, staff approve a signature that was held, a checkout contract is linked to its new membership, or a lapsed signature starts counting again because a birthdate was corrected. |
 | `document.withdrawn` | A member withdraws a document that counted. |
 
-A change sends one event. A record created already in a named status sends two: a
+A change sends one event, with the exceptions in [Refunds](#refunds) and [Cancellations that take effect later](#cancellations-that-take-effect-later). A record created already in a named status sends two: a
 sale paid at the till sends `charge.created`, then `charge.paid`, and a booking made
 and confirmed at once sends `booking.created`, then `booking.confirmed`. A write that
 changes none of the fields above sends nothing.
+
+When a contact you already know signs up, accepts an invitation, or loses their login, 1club
+sends `contact.updated` with `changedFields` set to `["login"]`. Someone new who signs up
+sends `contact.created`: read the contact, and `login` is already there. If one of the gym's
+endpoints takes `contact.updated` without `contact.created`, the sign-up also sends
+`contact.updated`, so that endpoint hears of it. An invitation that has not been accepted
+sends nothing.
 
 A booking's players are part of the booking: when players join or leave, or change
 status, 1club sends `booking.updated` with `changedFields` set to `["players"]`. Adding
@@ -329,10 +345,11 @@ Some changes are left out on purpose:
 
 - **Class holds.** A class schedule reserves the court and the coach it needs as bookings of its own. Nobody booked them, so they send no booking events.
 - **Tags that go with their owner.** When a contact is deleted its tags go too, and when a tag is deleted it comes off every contact. `contact.deleted` already says the first, and the second would send one event per member.
+- **A change of home gym.** A contact's `homeClub` is the gym of their membership, so it changes with the `membership.*` events, which carry `clubId`.
 
-Bulk changes report per record. Deleting a lead source sends `contact.updated` for each contact that had it, and switching Stripe mode sends `contact.tag_removed` for each contact whose saved-card tags go. Deleting a contact removes its records one at a time, so it sends `checkin.deleted`, `membership.deleted`, `booking.deleted` and `charge.deleted` for each of them, `charge.updated` for each charge it unlinks from a membership or a booking (another contact's charge on one of those bookings included), and `contact.deleted` last. Deleting a booking sends `checkin.deleted` for each of its check-ins.
+Bulk changes report per record. Deleting a lead source sends `contact.updated` for each contact that had it, and switching Stripe mode sends `contact.tag_removed` for each contact whose saved-card tags go. Deleting a contact removes its records one at a time, so it sends `checkin.deleted`, `membership.deleted`, `booking.deleted` and `charge.deleted` for each of them, `charge.updated` for each charge it unlinks from a membership or a booking (another contact's charge on one of those bookings included), `contact.updated` with `login` in `changedFields` if the contact could sign in, and `contact.deleted` last. Reading the contact after any of these answers 404. Deleting a booking sends `checkin.deleted` for each of its check-ins.
 
-A merge reports every change it makes as its own event: the duplicate's tags come off it (`contact.tag_removed`, including tags the survivor already had) and go onto the survivor (`contact.tag_added`), the duplicate's email, phone, type and pipeline stage change in separate `contact.updated` events, every booking, check-in, membership and charge that moves to the survivor sends its own `.updated` with `contactId` in `changedFields`, every booking the duplicate played in sends `booking.updated`, and the survivor's smart tags are worked out again afterwards, which can send it more `contact.updated` and `contact.tag_added` events. So a Zap on tags or contact updates fires during a merge. If an automation acts when a tag is removed, such as revoking access, read the contact first: a merged duplicate is archived, and its removals are not a change to the person.
+A merge reports every change it makes as its own event: the duplicate's tags come off it (`contact.tag_removed`, including tags the survivor already had) and go onto the survivor (`contact.tag_added`), the duplicate's email, phone, type and pipeline stage change in separate `contact.updated` events, a login that moves from the duplicate to the survivor sends each of them a `contact.updated` with `login` in `changedFields`, every booking, check-in, membership and charge that moves to the survivor sends its own `.updated` with `contactId` in `changedFields`, every booking the duplicate played in sends `booking.updated`, and the survivor's smart tags are worked out again afterwards, which can send it more `contact.updated` and `contact.tag_added` events. If the merge changes the survivor's marketing consent, because a no from the duplicate now stands for both or because the survivor takes a yes it never gave, that is reported on the survivor's own update, with `marketingConsent` in `changedFields`. Two contacts that both said yes, or both said no, send nothing for it. So a Zap on tags or contact updates fires during a merge. If an automation acts when a tag is removed, such as revoking access, read the contact first: a merged duplicate is archived, and its removals are not a change to the person.
 
 ### Payload
 
@@ -385,30 +402,120 @@ A booking event looks the same, with the booking's ids:
 - **`sequence`** - orders the events of one record: a later change to the same record always has a higher `sequence`, whatever order retries deliver them in. It is not a change-feed cursor. Like availability's, it is an integer sent as a string.
 - **`data.object`** and **`data.id`** - the record: `contact`, `membership`, `charge`, `booking`, `checkin` or `document_signature`, and its id.
 - **`data.changedFields`** - on an update, the names of the fields that changed. Never their values.
-- **Contacts** carry `type` (`contact`, `member`, `staff`, `lead`, `lapsed`, `drop_in` or `archived`) on `contact.created`, `contact.updated`, `contact.suspended`, `contact.reinstated` and `contact.deleted`, and `previousType` when it changed, so you can tell a new lead from a new member without reading the contact. The created, updated, suspended and reinstated events also carry `pipelineStageId` and `sourceId`, and `previousPipelineStageId` when the stage changed. `contact.merged` carries only `mergedIntoId`, and the tag events carry only `tagId`.
+- **Contacts** carry `type` (`contact`, `member`, `staff`, `lead`, `lapsed`, `drop_in` or `archived`) on `contact.created`, `contact.updated`, `contact.suspended`, `contact.reinstated` and `contact.deleted`, and `previousType` when it changed, so you can tell a new lead from a new member without reading the contact. The created, updated, suspended and reinstated events also carry `pipelineStageId` and `sourceId`, and `previousPipelineStageId` when the stage changed. `contact.merged` carries only `mergedIntoId`, and the tag events carry only `tagId`. A change to the contact's marketing consent is a `contact.updated` with `marketingConsent` in `changedFields`. It is sent when the contact's answer moves between a yes (`granted`), a no (`refused`) and no answer yet (`unanswered`), whoever records it: the member, staff or your own integration. A gym's existing customers are also carried over to `granted` without being asked, on their first purchase or when they are imported, so a first purchase can send this event too, after `contact.created`. Recording the answer already on file, or a new date on the same answer, sends nothing. The event does not say which answer it is: read `marketingConsent` on the contact, where `status` is the answer and `source` says where it came from. If your field must mean the member agreed, ignore a `granted` whose `source` is `existing_customer`: the gym may market to its existing customers until they say no, but they were never asked.
 - **Memberships** also carry `contactId`, `planId`, `clubId`, `status` and, when the status changed, `previousStatus` (`null` when the membership was created in that status).
 - **Charges** also carry `contactId`, `membershipId`, `bookingId`, `clubId`, `paymentStatus` and, when the status changed, `previousPaymentStatus` (`null` when the charge was created in that status).
 - **Bookings** also carry `contactId`, `clubId`, `areaId`, `classId`, `eventId`, `instructorId` and `status`, and on a change `changedFields` and, when the status changed, `previousStatus` (`null` when the booking was created in that status). A field the booking has no value for is `null`.
 - **Check-ins** also carry `contactId`, `clubId`, `bookingId`, `classId`, `membershipId` and `source`, the surface that recorded it (`admin`, `instructor`, `checkin_app`, `kiosk`, `portal`, `mobile`, `website`, `pos`, `api`, `assistant`, `system` or `door`, and `null` when unknown). An update also carries `changedFields`.
 - **Document events** (`document_signature`) carry `contactId`, `documentId`, `membershipId` and `clubId`: the person the document is about, the document, the membership a contract was signed for, and that membership's gym. `data.id` is the signature. Never the signature itself. A document signed once per person belongs to no membership and no gym, so both are `null`, and an event with no gym is always sent to every endpoint, whatever its gym filter. A contract accepted at online checkout is sent when its membership is created, and so carries that membership and its gym; see [Signed documents](/api-reference/channel-integration/signed-documents#contracts-accepted-at-checkout).
 
-<Note>
-  A partial refund leaves the charge partly paid, so it arrives as `charge.updated`
-  with the new `paymentStatus`. Only a full refund sends `charge.refunded`.
-</Note>
+- **Refunds** (`charge.refund_succeeded`) also carry `contactId`, `membershipId`, `bookingId`, `clubId`, `paymentStatus`, `refundId`, `refundAmount`, `refundedTotal`, `currency` and `destination`. See [Refunds](#refunds).
+- **Cancellations** (`membership.cancellation_scheduled` and `membership.cancellation_withdrawn`) also carry `contactId`, `planId`, `clubId`, `status`, `cancellationId`, `byMember` and `endsAt`. See [Cancellations that take effect later](#cancellations-that-take-effect-later).
 
-### Coming from Hapana
+### Refunds
 
-If you are moving automations over from Hapana, these are the events to subscribe to:
+`charge.refund_succeeded` is sent once for each refund that returns money on a charge, in
+full or in part, wherever the money went: back to the card, to the member's Wallet, as cash
+or by hand, and whether staff made the refund, the card provider's own dashboard did, or a
+membership price was lowered after it was paid. It also covers the credit a booking
+cancelled under its terms gives back to the Wallet, and the other credits that return a
+charge's money to the Wallet (an add-on refund, a change of entrance method). A refund that
+fails or is cancelled is not one, and neither is a refund with no charge (a Wallet top-up
+refunded). A charge settled by two payments that is refunded sends one event for each.
 
-| Hapana | 1club |
+```json
+{
+  "id": "evt_3b1f6d0a7c9e4e28b5a41d90c7f2e611",
+  "type": "charge.refund_succeeded",
+  "occurredAt": "2026-12-09T14:05:31.442Z",
+  "sequence": "518",
+  "organizationId": 8,
+  "data": {
+    "object": "charge",
+    "id": 3307,
+    "contactId": 15,
+    "membershipId": null,
+    "bookingId": 9021,
+    "clubId": 8,
+    "paymentStatus": "paid",
+    "refundId": 62,
+    "refundAmount": 10,
+    "refundedTotal": 10,
+    "currency": "EUR",
+    "destination": "cash"
+  }
+}
+```
+
+- **`refundAmount`** - what this refund returned. For a Wallet credit it is what the Wallet received, which on a booking that was only part paid is less than its price.
+- **`refundedTotal`** - what the charge has had back in all, from every refund and Wallet credit, this one included. It is the same figure whichever way the money went.
+- **`destination`** - where the money went: `stripe` (the card), `wallet`, `cash` or `manual` (a refund staff paid out by hand). A credit to the Wallet that has no refund of its own is `wallet`.
+- **`currency`** - the refund's currency.
+- **`refundId`** - the refund. It is `null` for a credit to the Wallet that has no refund of its own, such as the one a booking cancelled under its terms gives back. Those events carry `walletTransactionId` too, the credit. A refund made to the Wallet through a refund has a `refundId`.
+- **`paymentStatus`** - the charge's status when the refund was recorded, **before** the charge is restated. On the refund that completes a charge it can still say `paid`. Compare `refundedTotal` with the charge's total (`GET /v1/platform/transactions/{id}`) to know whether the charge is now refunded in full. There is no `previousPaymentStatus`.
+
+`charge.refunded` still fires when a charge reaches the refunded status. A part refund
+leaves the charge `paid`, so it sends no `charge.refunded`. A listener
+that wants **every** refund subscribes to `charge.refund_succeeded` alone. Subscribing to
+both runs a full refund twice, once for each event.
+
+The credit a cancelled booking gives back is not a payment. It sends no `charge.paid`, or
+any other status event: a change to the status of a charge that gives money back (a
+cancellation's credit, or any charge with a negative total) is `charge.updated`.
+
+### Cancellations that take effect later
+
+A membership cancelled at the end of the period, or on a date, keeps its status until then,
+so `membership.cancelled` is sent only on that day. `membership.cancellation_scheduled` is
+sent when the cancellation is recorded, and `membership.cancellation_withdrawn` when it is
+taken back, so a "member is leaving" automation does not wait for the last day.
+
+```json
+{
+  "id": "evt_8a40d2c7b3e149f6a1d5c0e7b2f94d35",
+  "type": "membership.cancellation_scheduled",
+  "occurredAt": "2026-12-09T10:21:08.017Z",
+  "sequence": "77",
+  "organizationId": 8,
+  "data": {
+    "object": "membership",
+    "id": 41,
+    "contactId": 15,
+    "planId": 4,
+    "clubId": 8,
+    "status": "active",
+    "cancellationId": 12,
+    "byMember": true,
+    "endsAt": "2027-01-31T21:59:59.999Z"
+  }
+}
+```
+
+- **`cancellationId`** - the cancellation that was recorded or taken back.
+- **`byMember`** - `true` when the member asked, `false` when staff did.
+- **`endsAt`** - when the cancellation takes effect, as a timestamp.
+- **`status`** - the membership's status now. It is still `active` while the cancellation waits.
+
+Moving a cancellation to a new date withdraws the old one and records a new one, so it
+sends `membership.cancellation_withdrawn` for the old one, then
+`membership.cancellation_scheduled` for the new one. A listener that wants only real
+withdrawals should read the membership (`GET /v1/platform/memberships/{id}`) and check that
+it has no `cancellation` standing: if it has one, the member is still leaving. The
+membership read also holds the reason and the note. A cancellation with immediate effect
+sends neither event: `membership.cancelled` reports it as the status moves.
+
+### Coming from another platform
+
+If you are moving automations over from another gym platform, these are the 1club events that match the usual ones:
+
+| Event | 1club |
 | --- | --- |
 | Contact created, contact updated | `contact.created`, `contact.updated` |
 | Membership created, updated, cancelled | `membership.created`, `membership.updated`, `membership.cancelled` |
-| Membership suspended | `membership.paused` |
+| Membership paused or suspended | `membership.paused` |
 | Booking created, updated, cancelled | `booking.created`, `booking.updated`, `booking.cancelled` |
 | Check-in created | `checkin.created` |
-| Payment succeeded, failed, refunded | `charge.paid`, `charge.failed`, `charge.refunded` |
+| Payment succeeded, failed, refunded | `charge.paid`, `charge.failed`, `charge.refund_succeeded` for every refund, or `charge.refunded` for a charge refunded in full |
 
 1club events carry ids and statuses rather than the whole record, so read the record
 with the paths above when an event arrives.
@@ -417,7 +524,7 @@ with the paths above when an event arrives.
 
 1club records these events only while one of the organization's endpoints
 subscribes to the type. A change made before you ticked a type is never sent. There
-is no change feed for these events yet, so after an outage longer than the retry
+is no change feed for these events, so after an outage longer than the retry
 window, or while an endpoint was disabled, re-read the contacts, memberships,
 charges, bookings and check-ins you keep with the list endpoints to catch up.
 
@@ -433,7 +540,8 @@ Headers:
 | `1Club-Signature` | `t=<unix-seconds>,v1=<hex>` |
 | `1Club-Event-Id` | The event `id` (also in the body) |
 | `1Club-Event-Type` | The event `type`, such as `availability.changed` or `charge.paid` |
-| `1Club-Delivery-Attempt` | Attempt number, starting at 1 |
+| `1Club-Delivery-Attempt` | Attempt number, starting at 1. A [resend](#check-deliveries-and-send-a-test-event) starts it at 1 again |
+| `User-Agent` | `1club-Webhooks/1.0`, on every delivery and test event |
 
 The `v1=` element is the signature-scheme version. If a future scheme is added it
 will be sent as an extra element (e.g. `v2=`) alongside `v1=`, so parse by name and
@@ -466,27 +574,61 @@ function verify(rawBody: string, header: string, secret: string, toleranceSec = 
 
 ### Delivery timing
 
-Changes are dispatched by a worker that runs **every 30 seconds**, so a first
-delivery normally arrives within about half a minute of the change, plus network
-time. Treat the integration as near-real-time rather than instant: design the
+Changes are sent out **every 30 seconds**, so a first delivery normally arrives
+within about half a minute of the change, plus network time. Treat the integration as near-real-time rather than instant: design the
 booking flow so a court can be sold on either side during that window, and let the
 [atomic re-check on create](/api-reference/channel-integration/bookings#conflicts)
 be what stops a double-booking.
-
-<Warning>
-  Do not measure delivery latency against a **staging** or trial environment. Those
-  run with CPU allocated only while serving requests, which starves the dispatch
-  worker between ticks and inflates the figure well past what production does.
-</Warning>
 
 ### Reliability
 
 - **Respond within 10 seconds.** Any `2xx` marks the delivery successful. A non-`2xx`, a connection error, or a response slower than the **10-second** timeout counts as a failure. A redirect (`3xx`) is a failure too: 1club does not follow redirects, so give the final address when you subscribe. Do the minimum synchronously (verify, enqueue, ack) and re-pull availability or the changed record asynchronously.
 - **At-least-once.** You may receive the same `id` more than once. Deduplicate on `id` and make handling idempotent (re-reading availability or a record already is).
-- **Retries with backoff.** A failed delivery is retried up to **7 attempts total** - the first immediately, then after roughly 1m, 5m, 30m, 2h, 6h, and 24h (about **33 hours** end to end). Each attempt runs on the next tick of the 30-second dispatch worker, so it can arrive up to about half a minute after its scheduled time.
+- **Retries with backoff.** A failed delivery is retried up to **7 attempts total** - the first immediately, then after roughly 1m, 5m, 30m, 2h, 6h, and 24h (about **33 hours** end to end). Deliveries go out every 30 seconds, so an attempt can arrive up to about half a minute after its scheduled time.
 - **`410 Gone` ends it.** A receiver that answers `410` is saying it will never want these events again, so 1club does not retry. An endpoint made over the API with a key is **deleted at once**, with its pending deliveries. An endpoint made in the admin is **disabled** with the reason "The receiver answered 410 Gone", so you can switch it back on. Zapier answers `410` for the hook of a Zap that is off.
 - **Auto-disable.** After the 7th attempt fails, the endpoint is **disabled automatically** and the reason is shown under **Settings** > **Integrations** > **APIs & webhooks**. While an endpoint is disabled, new changes are not queued for it. An endpoint made over the API with a key stays disabled: the key cannot re-enable it, because the API has no update call. Delete it and subscribe again, or switch it back on in the admin. Re-enable it (and rotate the secret if needed) once healthy, then catch up on everything that changed while it was down: availability from the change feed, contacts, memberships, charges, bookings and check-ins by re-reading them (see [Reconcile after downtime](#reconcile-after-downtime)).
 - **Ordering is not guaranteed.** Use `sequence` if you need to order events: for availability it also detects gaps, and for record events it orders one record's events. Because every event is an invalidation you re-read for, exact order rarely matters.
+
+## Check deliveries and send a test event
+
+In **Settings** > **Integrations** > **APIs & webhooks**, open an endpoint's actions
+menu and choose **Deliveries**. It lists the endpoint's 50 newest deliveries, newest
+first: the **Event**, its **Status** (**Delivered**, **Pending** or **Failed**), the
+number of **Attempts**, the **Response** your receiver gave (its HTTP status, or why
+nothing was answered), and **When**. A delivery still waiting shows its next attempt.
+Reading the log needs **settings.read.extended**.
+
+- **Resend** sends a delivery again, whatever its status. It goes out within about 30
+  seconds, with its attempts counted from zero, so a delivery that used
+  up its 7 attempts gets the full retry schedule again. The same event `id` is sent, so
+  your deduplication treats it as a repeat. Resend is off while the endpoint is
+  switched off: switch it on first.
+- **Send test event** sends a signed `webhook.test` event to the endpoint at once and
+  shows what your receiver answered, such as "Test event delivered: HTTP 200 in 85 ms".
+  It works on a switched-off endpoint too, so you can check a receiver before you
+  switch it back on.
+
+Resend and **Send test event** need **settings.update.extended** and the paid API
+feature.
+
+A test event is signed with the endpoint's secret and carries the same headers as any
+delivery. Nothing about it is stored: it is not in the log, it is never retried, a
+failure does not count towards disabling the endpoint, and a `410` does not delete it.
+Its body looks like this:
+
+```json
+{
+  "id": "evt_5f0c2a9e8b7d4c1a9e3f6b2d8c4a7e10",
+  "type": "webhook.test",
+  "occurredAt": "2026-12-08T10:15:00.000Z",
+  "sequence": "0",
+  "organizationId": 42,
+  "data": { "object": "webhook_endpoint", "id": 0 }
+}
+```
+
+Answer it with any `2xx`. A receiver that rejects event types it does not know should
+let `webhook.test` through, or the test reports a failure for a receiver that works.
 
 ## Reconcile after downtime
 
@@ -505,16 +647,16 @@ is older than the retained history, the feed can't close the whole gap - discard
 the cursor and re-baseline with a full grid pull, exactly like first sync. When in
 doubt, a full grid re-pull is always a safe way to resynchronise.
 
-**Record events** have no change feed yet. Missed events are not replayed, so after
+**Record events** have no change feed. Missed events are not replayed, so after
 downtime re-read the records you keep: list the contacts, memberships, bookings and
 check-ins you sync, and open the charges you track. A failed delivery is still retried
 for about 33 hours, so a short outage loses nothing.
 
 ## Troubleshooting
 
-- **Deliveries stopped arriving.** The endpoint was likely auto-disabled after repeated failures - check **Settings** > **Integrations** > **APIs & webhooks** for the disable reason, fix your endpoint, re-enable it, then reconcile from your last `cursor` and re-read the records you keep.
+- **Deliveries stopped arriving.** The endpoint was likely auto-disabled after repeated failures - check **Settings** > **Integrations** > **APIs & webhooks** for the disable reason, and open **Deliveries** to see what your receiver answered each time. Fix your endpoint, use **Send test event** to confirm it answers `2xx`, re-enable it, then reconcile from your last `cursor` and re-read the records you keep.
 - **A record event never arrives.** Check that its type is ticked on the endpoint, and that the change touched a field the event covers (see [Event types](#event-types)). Changes made before you ticked the type are never sent. If the endpoint is limited to some gyms with `clubIds`, an event of another gym is not sent to it (see [Limit an endpoint to some gyms](#limit-an-endpoint-to-some-gyms)).
 - **An endpoint made over the API receives nothing.** Check that its key has not expired and still holds a webhooks scope and the read scope of each event (see [Manage webhooks over the API](#manage-webhooks-over-the-api)), and whether the endpoint was disabled after repeated failures: a key cannot re-enable it, so delete it and subscribe again, or switch it on in the admin.
 - **An endpoint made over the API is gone.** Either the API key that made it was revoked, which deletes its endpoints, or your receiver answered `410 Gone` (see [Reliability](#reliability)). Subscribe again with a key that is still active.
 - **Signature always fails.** You're almost certainly hashing a re-serialized body - verify against the exact bytes received (see the note above), and confirm you're using the current secret (rotating it invalidates the old one immediately).
-- **Correlate and dedupe on your side.** Log the `1Club-Event-Id` and `1Club-Delivery-Attempt` headers: the event id lets you dedupe, and the attempt number tells first deliveries apart from retries.
+- **Correlate and dedupe on your side.** Log the `1Club-Event-Id` and `1Club-Delivery-Attempt` headers: the event id lets you dedupe, and the attempt number tells first deliveries apart from retries. A resend from the admin starts the attempt number at 1 again, so dedupe on the event id, never on the attempt number.

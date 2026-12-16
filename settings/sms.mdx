@@ -42,20 +42,20 @@ SMS has no single identity that works everywhere. Each country's carriers decide
 | Germany, France, United Kingdom, Portugal, Italy, Netherlands, Greece, Poland | Your gym's sender name          | An approved sender name                                                  |
 | Bulgaria, Spain, Czechia, Austria, Ireland, United Arab Emirates              | Your gym's sender name          | An approved sender name, registered for that country (two to four weeks) |
 | United States, Canada                                                         | Your gym's own toll-free number | A verified toll-free number (about three business days)                  |
-| Any other country                                                             | Not texted                      | Not supported yet                                                        |
+| Any other country                                                             | Not texted                      | Not supported                                                            |
 
 There is no fallback sender. If your gym has no ready sender for a member's country, that member is skipped and the send tells you why, so nobody ever gets a text from a name or number that isn't yours.
 
 A few rules shape everything below:
 
-- **Every sender name is checked by 1club before it is used.** All gyms text through one shared SMS account, so a name that isn't your gym's own brand (another business, a bank) would put everyone's texts at risk. We usually review a name within one business day.
+- **Every sender name is checked by 1club before it is used.** A name that isn't your gym's own brand (another business, a bank) is refused, because it would put texts from every gym at risk. We usually review a name within one business day.
 - **A sender name can't be replied to.** Members see the name instead of a number and have nothing to answer. Texts from your toll-free number can be answered, but only with the opt-out keywords (see [Opt-outs](#opt-outs)). Replies don't arrive in the Inbox.
 - **Texts from your toll-free number start with your gym's name**, for example "Sofia Climbing: Your class moved to Studio 2." US and Canadian carriers expect the business to be named in the message. Texts from a sender name don't need it, because the name already says who is texting.
 - **SMS is a paid-plan feature.** On the Free plan and during the trial, the SMS page can't be set up and the composer doesn't offer SMS.
 
 ## Set up SMS
 
-Open **Settings** > **Communication** > **SMS**. The page has three sections: **Sender name**, **Countries that require registration**, and **United States and Canada**. You need the **settings.manage.organization** permission to change anything; **settings.read.organization** is enough to see the status.
+Open **Settings** > **Communication** > **SMS**. The page has three sections: **Sender name**, **Countries that require registration**, and **United States and Canada**. You need the **settings.create.extended**, **settings.update.extended**, and **settings.delete.extended** permissions to change anything; **settings.read.extended** is enough to see the status.
 
 <Steps>
   <Step title="Complete your default billing entity">
@@ -166,10 +166,12 @@ An opted-out contact shows a **No SMS** chip next to their phone number. An opt-
 
 | Action                                                                          | Permission                                           |
 | ------------------------------------------------------------------------------- | ---------------------------------------------------- |
-| See the SMS page and its status                                                 | `settings.read.organization`                         |
-| Change the sender name, registrations or the toll-free number                   | `settings.manage.organization`                       |
+| See the SMS page and its status                                                 | `settings.read.extended`                            |
+| Change the sender name                                                          | `settings.update.extended`                           |
+| Register a name in a country, or request a toll-free number                     | `settings.create.extended`                           |
+| Remove the toll-free number                                                     | `settings.delete.extended`                           |
 | Send SMS from the Inbox                                                         | `messages.create.own` or broader                    |
-| **Stop SMS** and **Allow SMS again** on a profile                               | `members.update.organization`                        |
+| **Stop SMS** and **Allow SMS again** on a profile                               | `members.update.standard`                            |
 
 ## Troubleshooting
 

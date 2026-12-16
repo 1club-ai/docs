@@ -38,7 +38,6 @@ Open **Schedule** in the left rail, then choose **Check-ins** under **Lists** in
 The list:
 
 - Shows the check-ins of the period chosen in the toolbar. It starts on the calendar's period (this week when you came from **Week**, today from the other views); pick **All time** to see every check-in. The period is stored in the address, so you can bookmark or share a view.
-- Is paged and searched on the server, so it stays fast however far back your history goes.
 - Sorts by the day the attendance is for, newest first, so a back-dated check-in sits on its own day rather than at the top.
 - Has **Scan QR** in the toolbar, shown when you can create check-ins. To record one by hand, use **Add** > **Checkin** (see below).
 
@@ -94,11 +93,11 @@ When a check-in is not simply anchored to an already-paid booking, you pick how 
 
 A booking can be checked in from 1 hour before it starts until the end of the booking date. Staff are held to the same window as members checking themselves in at the kiosk or in the check-in app: today, and at most an hour ahead.
 
-Checking someone in outside the window - a booking days ahead, or a day that has already closed - needs the Check-ins **Create** permission at **Organization** scope, which only Admins hold by default. On a class page, **Check In** is disabled outside the window for everyone else, with a note saying why.
+Checking someone in outside the window - a booking days ahead, or a day that has already closed - needs the Check-ins **Create** permission at **Extended** (`checkin.create.extended`), which only Admins hold by default. On a class page, **Check In** is disabled outside the window for everyone else, with a note saying why.
 
 On a booking with players or a group, each person is checked in on their own place, from the **Players** section of the booking panel. See [Players and group sessions](/schedule/players-and-groups#check-in-one-person-at-a-time).
 
-Checking in a booking that was already marked as a no-show is different: it can undo the no-show fee, so it needs **Full access** on Check-ins at **Organization** scope (Admins by default). See [Roles and permissions](/reference/roles-permissions#check-ins).
+Checking in a booking that was already marked as a no-show is different: it can undo the no-show fee, so it needs Check-ins **Create** at **Extended** too (Admins by default). See [Roles and permissions](/reference/roles-permissions#check-ins).
 
 After you record a check-in, a banner offers **Undo** for a few seconds. Undo removes the check-in as if it never happened. It isn't offered when the visit was paid by card, through the POS terminal, or from the wallet - refund the payment and delete the check-in instead.
 
@@ -119,13 +118,13 @@ There is no general "edit" for a recorded check-in beyond changing its entrance 
 
 Delete a check-in from the **Actions** column in the list, or from the **Delete** action on its panel. Deleting a check-in for today needs the `checkin.delete.standard` permission in its club; a check-in for any other day needs `checkin.delete.extended`. Confirm in the dialog to proceed.
 
-Deleting reverses everything the check-in did, in one all-or-nothing transaction:
+Deleting reverses everything the check-in did:
 
-- Restores membership usage (credited back, capped at the plan's maximum) and reactivates a membership that had flipped to `used` or `expired`.
+- Restores membership usage (credited back, capped at the plan's maximum) and reactivates a membership that had become **Used** or **Expired**.
 - Voids any pending or zero-amount charges attached to the check-in.
 - Reverses any discount redemption recorded for the visit.
 - Drops the external-program usage record so the program's counter stays accurate.
-- Reverts a linked booking out of `checked_in` back to `confirmed`.
+- Returns a linked booking from **Checked in** to **Confirmed**.
 
 <Warning>
 You cannot delete a check-in that has a paid charge attached. 1club blocks it with "Cannot delete a checkin with a paid charge. Refund the charge first." Refund the payment in [Payments](/sales/payments), then delete the check-in.
@@ -188,7 +187,7 @@ Reception checked a climber in against their membership, but the member actually
 
 **Issue**: Check-in is not open yet, or is closed for the day.
 
-**Solution**: Check-in opens 1 hour before the booking starts and closes at the end of the booking date, for staff as well as members. Checking in outside that window needs the Check-ins **Create** permission at **Organization** scope (Admins by default). See [Roles and permissions](/reference/roles-permissions#check-ins).
+**Solution**: Check-in opens 1 hour before the booking starts and closes at the end of the booking date, for staff as well as members. Checking in outside that window needs the Check-ins **Create** permission at **Extended** (Admins by default). See [Roles and permissions](/reference/roles-permissions#check-ins).
 
 **Issue**: You cannot delete a check-in.
 

@@ -1,10 +1,10 @@
 ---
 title: Platform subscription
-description: Manage your organization's own 1club (SaaS) subscription - a platform plan per location (Free, Grow, or Run), the 30-day Grow trial, plan add-ons like Website, the shared member allowance, and the Stripe billing portal.
-keywords: [platform plan, platform subscription, Free plan, Grow plan, Run plan, Grow trial, plan add-on, Website add-on, billing portal, quota, active member limit, message limit, SaaS subscription, upgrade, downgrade, per-club billing, locations]
+description: Manage your organization's own 1club (SaaS) subscription - a platform plan per location (Free, Grow, or Run), the 14-day Grow trial, plan add-ons like Website, the shared member allowance, the cards each paying company is charged to, and your 1club invoices.
+keywords: [platform plan, platform subscription, Free plan, Grow plan, Run plan, Grow trial, plan add-on, Website add-on, billing portal, quota, active member limit, message limit, SaaS subscription, upgrade, downgrade, per-club billing, locations, paid by, second company, billing entity, awaiting payment, payment method, add card, default card, next payment, invoices]
 ---
 
-Your platform subscription is what your organization pays 1club for. Each location (each entry under **Settings** > **Clubs**) has its own platform plan - the tier that unlocks features, adds to your member allowance, and determines what add-ons that location can buy - and all paid locations are billed together on one subscription. Owners and admins manage it. This is entirely separate from the [Plans](/sales/plans) you sell to your own members: those are membership templates you charge members for, billed through your own Stripe account. This page is about what you pay 1club.
+Your platform subscription is what your organization pays 1club for. Each location (each entry under **Settings** > **Clubs**) has its own platform plan - the tier that unlocks features, adds to your member allowance, and determines what add-ons that location can buy - and the paid locations are billed together on one subscription (one per paying company, if [more than one company pays](#locations-paid-by-different-companies)). Owners and admins manage it. This is entirely separate from the [Plans](/sales/plans) you sell to your own members: those are membership templates you charge members for, billed through your own Stripe account. This page is about what you pay 1club.
 
 <Note>
 Do not confuse the two. **Platform plan** (Free / Grow / Run) is your SaaS tier with 1club. **Plan** under [Sales > Plans](/sales/plans) is a membership or pass template you sell to members. They use different billing rails and different money flows.
@@ -16,7 +16,7 @@ Your platform plans decide which 1club features your gym can use and how many ac
 
 Typical uses:
 
-- **Trying paid features before paying** - a new padel gym gets the 30-day Grow trial at signup with no card, tries automations, verifies its email domain so it can send during the trial, and picks a paid plan before the trial ends.
+- **Trying paid features before paying** - a new padel gym gets the 14-day Grow trial at signup with no card, tries automations, verifies its email domain so it can send during the trial, and picks a paid plan before the trial ends.
 - **Matching the plan to your size** - a jiu-jitsu academy with 180 active members puts its location on **Run 200**, and moves up to **Run 400** as it grows.
 - **Running several locations** - a climbing gym runs its flagship on Grow and keeps a small satellite location on Free at no charge.
 - **Adding a public website** - a yoga studio adds the **Website** add-on to its location's paid plan.
@@ -26,7 +26,7 @@ See [Worked examples](#worked-examples) for how each of these plays out.
 
 ## Platform plan tiers
 
-1club offers three platform plans, and each location is on one of them. The plan catalog (names, prices, quotas, and features) is defined in Stripe, so exact prices depend on your organization's currency (USD, EUR, or GBP) and current pricing. The tiers are:
+1club offers three platform plans, and each location is on one of them. Exact prices depend on your organization's currency (USD, EUR, or GBP) and current pricing. The tiers are:
 
 | Plan | Who it is for | Active member quota | Marketing messages |
 | --- | --- | --- | --- |
@@ -57,29 +57,31 @@ Each paid plan can be billed **Monthly** or **Yearly**. You choose with the togg
 
 ## The Grow trial
 
-The **Grow trial** is a one-time, 30-day entitlement to the Grow plan:
+The **Grow trial** is a one-time, 14-day entitlement to the Grow plan:
 
-- **Granted at signup.** A new organization starts on the Grow trial automatically, and it runs for 30 days. You don't start it from the subscription page. An organization created from a 1club network listing starts on Free with no trial.
-- **No card required.** The trial is tracked entirely in your platform subscription record (status `trialing` with a trial end date) with no Stripe subscription behind it. You are never charged to start it.
-- **One per organization.** Each organization can use the trial only once. The trial end date is kept permanently as the "trial consumed" marker, so once you have had a Grow trial you cannot get another - even after downgrading to Free.
-- **Expires to Free.** If you do not convert to a paid plan before the trial ends, your organization moves to the Free plan. You keep your data; you lose the paid features.
+- **Granted at signup.** A new organization starts on the Grow trial automatically, and it runs for 14 days. You don't start it from the subscription page. An organization created from a 1club network listing starts on Free with no trial.
+- **No card required.** The trial needs no card, and you are never charged to start it.
+- **One per organization.** Each organization gets one trial. Once you have had a Grow trial you cannot get another - even after downgrading to Free.
+- **Expires to Free.** If you do not convert to a paid plan before the trial ends, your organization moves to the Free plan. You keep your data; you lose the paid features. If you take payments through your own Stripe account, 1club's platform fee on them becomes the Free plan's 1% from then on.
 
-While the trial is active, the caption under your organization name at the top of the menu shows your plan as **Grow Trial**, and the subscription page shows a price of 0 with **Trial ends on** and the date. To keep paid features, choose a paid plan for a location before the trial ends - this sends you to Stripe Checkout to add a payment method and start paying.
+While the trial is active, the caption under your organization name at the top of the menu shows your plan as **Grow Trial**, and **Next payment** on the subscription page shows 0 with **Trial ends on** and the date. To keep paid features, choose a paid plan for a location before the trial ends - this sends you to Stripe Checkout to add a payment method and start paying.
 
 <Warning>
-Sending marketing messages during the trial requires a verified email domain. A trialing organization without a verified domain is blocked from sending until it either verifies a domain or moves to a paid (active) plan. Paid customers are never subject to this restriction. Verify your sending domain under **Settings** > **Member Apps** > **Domains** before you plan a marketing send; see [Email sending](/settings/email-sending).
+Sending marketing messages during the trial requires a verified email domain. A trialing organization without a verified domain is blocked from sending until it either verifies a domain or moves to a paid (active) plan. Paid customers are never subject to this restriction. Verify your sending domain under **Settings** > **Organization** > **Domains** before you plan a marketing send; see [Email sending](/settings/email-sending).
 </Warning>
 
 ## The subscription page
 
-Your platform subscription is controlled from **Settings** > **Organization** > **Subscription** at `/settings/organization/subscription`. **Account & Billing** in the account menu (your avatar at the bottom of the menu bar) opens the same page. The page reads like the invoice it predicts:
+Your platform subscription is controlled from **Settings** > **Organization** > **Subscription**. **Account & Billing** in the account menu (your avatar at the bottom of the menu bar) opens the same page. It is one column that reads from top to bottom like the invoice it predicts:
 
-- **The header** - what you pay per period (or **Free**), the subscription status, and **Renews on** with the next renewal date. A cancelled subscription shows its **End date** instead, and a trial shows **Trial ends on**. **Manage billing** opens the [Stripe billing portal](#billing-portal).
-- **One line per location** - the location's plan (or Free), what it adds to your member allowance (for example **200 members**, **Unlimited members**, or **Adds no members**), and its price or **No charge**. Paid add-ons the location carries are listed under it. Click **Upgrade** on a location on Free, or **Plan & add-ons** on a paid location, to change its plan.
-- **Discounts** - when a coupon applies, a **Subtotal** and each discount appear, so the total matches your invoice.
-- **The footer** - your active members against your organization's combined allowance (for example "180 of 200 members across your organization"), with a progress bar that turns amber from 85%, the number of locations, and **Add Club** to create a new location.
+- **The plan card** - the plan name with your subscription status, the current billing period, and an **Invoices** button that jumps to your [invoices](#invoices). When your paid locations are on different plans, the card is titled **Clubs on your subscription** instead of a plan name.
+- **One row per location** - the location's plan (or Free), what it adds to your member allowance (for example **200 members**, **Unlimited members**, or **Adds no members**), the paid add-ons it carries, and its price at its company's billing interval, or **No charge**. Click **Upgrade** on a location on Free, or **Plan & add-ons** on a paid location, to change its plan. When more than one company pays 1club, the row also names the company that pays for it.
+- **Discounts** - when a coupon applies, a **Subtotal** and each discount appear under the rows, so the total matches your invoice.
+- **Members and next payment** - a panel under the rows. It shows your number of locations and your active members against the combined allowance (for example "180 of 200 members across your organization"), with a progress bar that turns amber from 85%. Under it, **Next payment** shows the amount you pay per period, **Renews on** with the date, and the card it will be charged to. A cancelled subscription shows its **End date** instead, and a trial shows **Trial ends on**. **Add Club** at the bottom of the card creates a new location.
+- **Payment method** - the saved cards each paying company is charged to. See [Payment method](#payment-method).
+- **Invoices** - your 1club invoices. See [Invoices](#invoices).
 
-Viewing the page requires the `settings.read.organization` permission. Changing a plan, managing add-ons, or opening the billing portal requires `settings.manage.organization`.
+Viewing the page requires the `settings.read.extended` permission. Changing a plan, adding an add-on, adding a card, making a card the default, or opening the billing portal requires `settings.update.extended`. Removing a card, or an add-on on an older subscription billed for the whole organization, requires `settings.delete.extended`.
 
 <Note>
 Some older subscriptions are billed for the whole organization rather than per location. They show a single **All clubs** line with **Change plan**, which opens the organization-wide **Choose a plan** cards, and their add-ons appear as lines under it. If some locations show "included (legacy)" at no charge, they are covered while your account moves to per-location billing.
@@ -98,9 +100,56 @@ What happens next depends on where you are:
 
 - **Not paying yet** (Free or the Grow trial) - choosing a paid plan opens **Stripe Checkout** and starts your subscription with that location on it. Your other locations stay on Free. On success you return to the subscription page with a "Plan updated successfully!" confirmation.
 - **Already paying** - the change is applied to your existing subscription and billed with it.
-- **Moving a location to Free** - picking **Free** moves just that location to Free. If it is your only paid location, this is the organization-wide downgrade instead: you confirm **Downgrade to Free?**, your paid subscription is cancelled, and you lose paid features such as messaging and extended member limits.
+- **Moving a location to Free** - picking **Free** moves just that location to Free. If it is your only paid location, this is the organization-wide downgrade instead: you confirm **Downgrade to Free?**, your paid subscription is cancelled, and you lose paid features such as messaging and extended member limits. If your organization takes payments through its own Stripe account, the dialog also says what 1club's fee on new payments becomes, for example "the Free plan's 1% instead of 0.3%".
 
 A location billed on a custom price set up for your account cannot be changed here. Contact 1club to change its plan.
+
+## Locations paid by different companies
+
+If your organization trades through more than one company (see [Billing entities](/settings/billing-entities)), each company can pay 1club for its own locations, with its own card and its own 1club invoices. For example, a group runs its flagship gym under one company and a tennis academy under another: the flagship's company pays for Grow, and the academy's company pays for the academy's Run plan on its own invoice.
+
+### Choosing who pays
+
+You choose the company when a location on Free gets its first paid plan while another company already pays 1club:
+
+1. On the location's line, click **Upgrade** and select a paid plan.
+2. Under **Paid by**, pick the company:
+   - **The company already paying** (proposed) - shown with **Pays 1club today**. The location joins that company's subscription and is billed on its next invoice.
+   - **The location's own company** - shown with **Its own invoice and card**. The button changes to **Continue to payment**.
+3. Click **Confirm changes** or **Continue to payment**.
+
+**Continue to payment** opens Stripe Checkout for that company alone, for this location's plan and add-ons. That company's 1club billing account is created at this moment, from its billing entity: its legal name, registered address, VAT and registration numbers, and its **Email for 1club Invoices**. Adding a billing entity creates nothing until the company first pays. See [Paying 1club from each company](/settings/billing-entities#paying-1club-from-each-company) for what each invoice carries.
+
+**Paid by** only appears when there is a real choice: at least one company already pays 1club, and the location's own company is active. A location already on a paid plan stays with the company paying for it until you move it.
+
+### Moving a location to another company
+
+When more than one company pays 1club, or a location belongs to a company that does not pay 1club yet, each paid location's line says which company pays for it. To move it to another company:
+
+1. Next to **Paid by**, click **Change**.
+2. Choose the company that should pay from now on.
+3. Click **Move**, or **Continue to payment** for a company that does not pay 1club yet.
+
+The company that paid until now gets a credit for the unused time on its next invoice. A company that already pays 1club pays for the location from today, on its next invoice and at its own billing interval: a location moved to a company billed yearly is billed yearly from then on. The location's add-ons move with it.
+
+A location can also move to its own company when that company does not pay 1club yet. That company pays at Stripe Checkout, with its own card, for the location's plan and add-ons at the billing interval the location has now, and its invoices are in its own name from then on. The location stays with the company paying for it until the Checkout is paid. If you leave Checkout without paying, nothing changes.
+
+When you give a paid location another company under **Settings** > **Clubs**, saving offers the same move, with that company already chosen.
+
+A company's only paid location cannot be moved, since that would leave the company paying for nothing; contact 1club to stop a company paying. A location on a custom price cannot be moved either. A company that does not pay 1club yet can only take over its own locations.
+
+### Awaiting payment
+
+If you leave Checkout without paying, the location's line shows **Awaiting payment** instead of a price. Click **Plan & add-ons** to try again, with either company. A plan that is never paid is removed after a day, and the location returns to Free.
+
+### Invoices and billing
+
+- The [invoice list](#invoices) shows every paying company's invoices, with the company and locations each one is **Billed to**.
+- When more than one company pays, **Next payment** has a row for each company: its amount and billing interval, its status, its next renewal date, and the card it is charged to. When every company pays in the same currency at the same interval, an **Organization total** row adds them up.
+- Each company keeps its own cards under [Payment method](#payment-method), with its own **Add card** and **Manage billing**, so each company is charged to its own card.
+- Each company's invoices are in its own legal name, with its own VAT number, and list the locations it pays for. To change them, edit the company under [Billing entities](/settings/billing-entities); the next invoice follows.
+- Your subscription status follows the company in the best standing. A failed payment by one company doesn't mark another company's paid locations as owing.
+- A company that pays 1club can't be deactivated until its subscription ends, and a company that has paid 1club can't be deleted. See [Retiring a company](/settings/billing-entities#retiring-a-company).
 
 ## Plan add-ons
 
@@ -139,25 +188,50 @@ Your plan sets quotas that 1club tracks as you use the platform. The two tracked
 - **Active members** - the number of member or drop-in contacts. Free is capped; Grow is unlimited; Run is capped by the selected size. With several paid locations, their allowances add up.
 - **Marketing messages** - a daily and monthly send allowance. Free includes no marketing messages; Grow and Run include allowances.
 
-The subscription page footer shows your active members against your combined allowance, for example "180 of 200 members across your organization", or the count with "unlimited" when one location is on an unlimited plan.
+The panel under the location rows shows your active members against your combined allowance, for example "180 of 200 members across your organization", or the count with "unlimited" when one location is on an unlimited plan.
 
 ### How Run tiers handle overflow
 
 Member allowances carry a 10% buffer above the limit before enforcement bites. For example, on **Run 100** you can grow slightly past 100 active members (up to roughly 110) before the limit is enforced, which nudges you toward the next tier rather than hard-stopping you mid-month. The page and widget show the allowance (for example 100); enforcement allows the buffer on top.
 
 <Tip>
-Live card payments through your own Stripe account work on every plan, Free and the Grow trial included. A Stripe account that 1club opens for you needs a paid plan to go live. If you don't have a Stripe account yet, plan the upgrade before you go live with member billing. See [Stripe integration](/settings/integrations/stripe).
+Live card payments through your own Stripe account work on every plan, Free and the Grow trial included. 1club's platform fee on them follows your plan: 1% on Free, 0.3% on paid plans and during the Grow trial (see [Stripe](/settings/integrations/stripe#pricing)). A Stripe account that 1club opens for you needs a paid plan to go live. If you don't have a Stripe account yet, plan the upgrade before you go live with member billing. See [Stripe integration](/settings/integrations/stripe).
 </Tip>
 
-## Billing portal
+## Payment method
 
-Click **Manage billing** at the top of the subscription page to open Stripe's secure customer portal in a new tab. There you can:
+The **Payment method** section lists the cards 1club charges for your subscription. When more than one company pays 1club, the cards are grouped under each company's name, since each company pays with its own card. Each card shows its brand and last four digits, its expiry, and **Default** on the card the next payment is charged to.
 
-- Update your payment methods.
-- View and download invoices.
-- Manage or cancel your subscription.
+### Adding a card
 
-The portal works for any organization - Free, trialing, or paid. If no Stripe customer exists yet, one is created for you when you open it. When you finish, Stripe returns you to the subscription settings page.
+1. Under **Payment method**, click **Add card** (under the company that should pay with it, when more than one company pays).
+2. Enter the card details in the Stripe card form. Your bank may ask you to confirm the card.
+3. Click **Save card**.
+
+The new card becomes the default, and your next payment is charged to it. **Add card** appears once the company has a 1club billing account, which is created when it first pays. Before that, you add a card at Stripe Checkout when you [choose a paid plan](#switching-plans).
+
+### Changing the default card or removing a card
+
+Click the **⋯** menu on a card that is not the default:
+
+- **Make default** - charge the next payment, and every payment after it, to this card.
+- **Remove** - delete the saved card.
+
+The default card has no menu and can't be removed. To remove it, add or make another card the default first.
+
+### Billing portal
+
+**Manage billing**, next to **Add card**, opens Stripe's secure customer portal in a new tab, for that company when more than one company pays. You can use it to cancel your subscription or update the billing details Stripe holds. When you finish, Stripe returns you to the subscription page. The portal works for any organization - Free, trialing, or paid. If no Stripe customer exists yet, one is created for you when you open it.
+
+## Invoices
+
+The **Invoices** list at the bottom of the page (or the **Invoices** button on the plan card) shows your 1club invoices, newest first:
+
+- **Date** - when the invoice was issued, with its number under it.
+- **Billed to** - the company the invoice is in the name of, with the locations it covers. It appears once your invoices carry a company.
+- **Total** and **Status** - an invoice still to be paid shows its due date.
+
+Click **View** to open an invoice and download it. On an invoice that isn't paid yet, click **Pay** to pay it.
 
 ## Subscription statuses
 
@@ -173,11 +247,9 @@ Your subscription status reflects where you are in the billing lifecycle:
 | **Incomplete** / **Expired** | Setup was not completed, or a trial ended without a payment method. Add a payment method to activate. |
 | **Free** | On the Free plan (no Stripe subscription). |
 
-1club treats the database as authoritative for **Free**, **Trialing**, and **Canceled** states; Stripe is authoritative for **Active** and **Past due** (only those states have a live Stripe subscription).
-
 ## Worked examples
 
-**A padel gym trials Grow, then commits.** A new padel gym signs up and gets the 30-day Grow trial to try automations - no card needed. Before running their first member blast they verify their email domain so trial sending is unblocked. On day 25 they click **Upgrade** on their location, select Grow, click **Confirm changes**, complete Stripe Checkout, and move to a paid Grow subscription. Their trial end date stays on record, so they cannot get a second trial later.
+**A padel gym trials Grow, then commits.** A new padel gym signs up and gets the 14-day Grow trial to try automations - no card needed. Before running their first member blast they verify their email domain so trial sending is unblocked. On day 12 they click **Upgrade** on their location, select Grow, click **Confirm changes**, complete Stripe Checkout, and move to a paid Grow subscription. Their trial end date stays on record, so they cannot get a second trial later.
 
 **A growing jiu-jitsu academy on Run picks a tier.** A martial arts academy with 180 active members opens its location's plan picker, selects **Run**, and drags the slider to the **Run 200** size. As they add members they briefly cross 200 during a promotion; the 10% buffer (up to ~220) keeps them running while they decide to move up to **Run 400**.
 
@@ -187,12 +259,12 @@ Your subscription status reflects where you are in the billing lifecycle:
 
 ## Tips and best practices
 
-- **Use the trial deliberately.** You only get one Grow trial per organization, it starts at signup, and the end date is permanent. Evaluate the paid features you care about within the 30 days.
+- **Use the trial deliberately.** You only get one Grow trial per organization, it starts at signup, and the end date is permanent. Evaluate the paid features you care about within the 14 days.
 - **Verify your domain before sending during the trial.** Trial sending needs a verified email domain, so set that up first.
 - **Pick Run tiers with headroom.** Choose a tier that covers your expected member count for the period; the 10% buffer is a cushion, not a plan.
 - **Put each location on the plan it needs.** A small satellite can stay on Free while your flagship carries the paid features for the whole organization, but Free locations add no members to your allowance.
 - **Use yearly billing for stable gyms.** If your plan is unlikely to change, yearly billing shows a lower per-month equivalent.
-- **Manage payment details in the portal.** Cards, invoices, and cancellations all live in the Stripe billing portal, not on the settings page.
+- **Keep a current card on each paying company.** Add a new card under **Payment method** before the old one expires, so the next payment doesn't fail.
 
 ## Troubleshooting
 
@@ -200,12 +272,15 @@ Your subscription status reflects where you are in the billing lifecycle:
 | --- | --- | --- |
 | No Grow trial | The trial is granted once, at signup, and the organization has already used it (or was created from a 1club network listing). | Select a paid plan directly instead; there is no second trial. |
 | Messages are blocked during the trial | Trialing organizations must have a verified email domain to send. | Verify your [email sending domain](/settings/email-sending), or move to a paid (active) plan. |
-| "Payment is required" banner after the trial | The trial ended with no payment method on file, so the subscription is incomplete or expired. | Open **Manage billing** and add a payment method, or select a paid plan to check out. |
+| "Payment is required" banner after the trial | The trial ended with no payment method on file, so the subscription is incomplete or expired. | Select a paid plan for a location to check out with a card. If a company already pays 1club, add a card under **Payment method**. |
 | An add-on is missing from a location's picker | The location is on Free, or its plan does not sell the add-on. | Select a plan that offers the add-on for that location, then turn it on. |
 | A location's plan cannot be changed | The location is billed on a custom price set up for your account. | Contact 1club to change its plan. |
-| Live card payments to members are rejected, or **Live mode** is greyed out | Live mode on a Stripe account that 1club opened needs a paid plan; Free and trialing organizations cannot turn it on. | Connect your own Stripe account, which goes live on any plan, or move to a paid subscription. See [Stripe](/settings/integrations/stripe). |
+| **Paid by** is not shown | Only one company could pay for this location, or the location is already on a paid plan. | Nothing to choose: the location is billed to the company shown. To move a paid location to another company, see [Moving a location to another company](#moving-a-location-to-another-company). |
+| A location cannot be moved to another company | It is the only location its company pays for, or it is on a custom price. A company that does not pay 1club yet is offered only for its own locations. | Contact 1club. |
+| A location shows **Awaiting payment** | Its company's Stripe Checkout was left without paying. | Click **Plan & add-ons** and buy the plan again, from either company. |
+| Live card payments to members are rejected, or **Live mode** is greyed out | Live mode on a Stripe account that 1club opened needs a paid plan; on Free or during the Grow trial it cannot be turned on. | Connect your own Stripe account, which goes live on any plan, or move to a paid subscription. See [Stripe](/settings/integrations/stripe). |
 | Plan price looks different from a colleague's | Prices are shown in your organization's currency (USD, EUR, or GBP). | Confirm your organization currency under [Organization settings](/settings/organization). |
-| Downgraded but still see a paid add-on charge | Prorated credits and charges settle on the next invoice, not immediately. | Check the upcoming invoice in the billing portal; the credit appears there. |
+| Downgraded but still see a paid add-on charge | Prorated credits and charges settle on the next invoice, not immediately. | Check the next invoice under **Invoices**; the credit appears there. |
 
 ## Related
 

@@ -1,10 +1,10 @@
 ---
 title: Users
-description: Invite admin staff, assign roles per club, reset passwords, and manage invitations from Settings > Organization > Users.
-keywords: [users, staff, invite user, roles, permissions, owner, admin access, password reset, instructor, club access, club roles]
+description: Invite staff, assign roles per gym, reset passwords, and manage invitations from Staff > Team.
+keywords: [users, staff, invite user, roles, permissions, owner, admin access, password reset, instructor, accountant, club access, club roles]
 ---
 
-Users are the people who can sign into your 1club admin, and each one holds a role that decides what they can do once they are in. Administrators reach every gym; everyone else holds a role at each gym they work at, which can differ from gym to gym. Owners and admins invite and manage them here, and managers manage staff from the **Staff** section. A role is a default bundle of permissions, not a hard-coded wall - what an operation allows is decided by the permission it requires, and an admin can fine-tune each role's permissions in the permission editor. See [Roles and permissions](/reference/roles-permissions) for the full model.
+Users are the people who can sign into your 1club admin, and each one holds a role that decides what they can do once they are in. Administrators reach every gym; everyone else holds a role at each gym they work at, which can differ from gym to gym. Owners, admins and managers invite and manage them from **Staff** > **Team**. A role is a default bundle of permissions, not a hard-coded wall - what an operation allows is decided by the permission it requires, and an admin can fine-tune each role's permissions in the permission editor. See [Roles and permissions](/reference/roles-permissions) for the full model.
 
 Staff can sign into the admin dashboard with **Google**, **Apple**, **Facebook**, or an email and password. See [Signing in](/reference/sign-in) for all supported methods and how to add a password to an account that was created with a social provider.
 
@@ -22,107 +22,105 @@ Typical uses:
 
 See [Worked examples](#worked-examples) for the steps behind each of these.
 
-This page sits under **Settings**, so opening it needs organization settings access (`settings.read.organization`), which only admins hold by default. Managers hold staff management (`staff.manage.organization`) instead: they invite and manage admins, managers, and front desk from **Staff** > **Team**, and instructors from **Staff** > **Instructors** (see [Staff](/staff/overview)), within a role hierarchy (see [Who can manage whom](#who-can-manage-whom)).
+This page is **Staff** > **Team**, so opening it needs Staff access (**Staff: View**), which administrators and managers hold by default. People are added and changed with Staff **Create** and **Edit**, and removed with Staff **Delete**, within a role hierarchy (see [Who can manage whom](#who-can-manage-whom)). Instructors are added and edited from **Staff** > **Instructors** (see [Staff](/staff/overview)). The old **Settings** > **Organization** > **Users** address opens this page.
 
 ## The roles
 
-1club ships with six roles. Pick the one closest to what the person actually does day-to-day. Each role is a default set of `${module}.${action}.${scope}` permissions.
+1club has six staff roles and the Member role. Pick the one closest to what the person actually does day-to-day. Each role is a default set of permissions, each named like `members.read.standard`.
 
 | Role           | Typical use                          | What it can do                                                                                                                            |
 | -------------- | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| **Admin** (shown as **Administrator**) | Owner or main administrator | Full management of every module (members, messaging, operations, staff, billing, marketing, analytics, settings, inventory) at organization scope. |
-| **Manager**    | Gym or department manager            | Members full management; operations, marketing, analytics, and inventory full management within a location; staff management; billing read, create, and delete. No settings. |
-| **Front desk** | Receptionist or front-of-house staff | Members read, memberships read and create, messaging full, bookings create, read, and update, check-ins create and read, point of sale, billing read and create, inventory read. No settings, no organization analytics. |
+| **Admin** (shown as **Administrator**) | Owner or main administrator | Every permission at its highest level (members, messaging, operations, staff, billing, marketing, analytics, settings, inventory, and the rest) in every gym. |
+| **Manager**    | Gym or department manager            | Members and memberships, the timetable, bookings (including overriding booking rules), check-ins, assessments, marketing, analytics, inventory, rentals, cash, and the till within a location; staff management. Takes payments, voids charges, and refunds payments, but does not keep the books or configure billing. No settings. |
+| **Front desk** | Receptionist or front-of-house staff | Looks members up, signs them up to a plan, books them in and cancels bookings, checks them in, scores training, runs the till, lends gear, handles the inbox, and records cash. Reads the timetable and catalog without editing them. No staff, marketing or settings access, and no analytics. |
 | **Sales**      | Salesperson or membership advisor    | Works the [pipeline](/members/leads): adds and edits contacts, moves and assigns leads, books trials and moves them when asked, writes to leads, signs them up to a membership and takes its payment as the desk does, and reads the Sales analytics. No billing, point of sale, settings or staff access, and deletes nothing by default. Sales staff are listed first when you assign a lead. |
-| **Instructor** | Coach or teacher                     | Manages only their own bookings, classes, and check-ins. Reads their own earnings, analytics, and messages. Reaches their own profile and notification preferences. |
+| **Accountant** | Bookkeeper or outside accountant     | Reads the books and the reports and changes nothing: billing records, members with contact details, memberships, cash, stock, prices, till orders and Analytics. Its Extended View of Members and Billing lets it export invoices, payments, members and memberships. No schedule, messages, marketing, staff or settings access. Only an administrator or owner assigns it. |
+| **Instructor** | Coach or teacher                     | Runs only their own bookings and check-ins, and reads their own classes. Reads their own earnings and analytics, and sends their own messages. Reaches their own profile and notification preferences. |
 | **Member**     | End member                           | No admin dashboard permissions. Uses the member portal and public apps.                                                                   |
 
-The full module-by-module matrix lives in [Roles and permissions](/reference/roles-permissions). You can also click the **Roles & permissions** help icon (a question mark) in the invite or edit dialog to see the same grid without leaving the page.
+The full module-by-module matrix lives in [Roles and permissions](/reference/roles-permissions). You can also click the **Roles & permissions** help icon (a question mark) next to **Role and access** in the add or edit dialog to see the same grid without leaving the page.
 
 <Note>
-An admin can customise what each role can do in **Settings** > **Organization** > **Permissions** (a per-role permission editor). The six role names are fixed and you cannot add another, but the permissions inside a role are adjustable. The permission editor is admin-only.
+An admin can customise what each role can do in **Settings** > **Organization** > **Permissions** (a per-role permission editor). The role names are fixed and you cannot add another, but the permissions inside a role are adjustable. The permission editor is admin-only.
 </Note>
 
 ### Roles per club
 
-Every role except **Administrator** and **Member** is held per gym. When you invite someone as **Manager**, **Front Desk**, **Sales**, or **Instructor**, you choose the **Clubs** they get that role in, and at least one is required. Afterwards, **Club access** in the row's actions menu sets their role at each gym separately: **Instructor**, **Front Desk**, **Sales**, **Manager**, or **No access**.
+Every role except **Administrator** and **Member** is held per gym. When you add someone as **Manager**, **Front Desk**, **Sales**, or **Accountant**, you choose the **Clubs** they get that role in, and at least one is required. To change their access later, open the person and use **Role and access**: pick the **Role** and the **Clubs** it applies to. If their role differs from gym to gym, choose **Different role per club** and set a role, or **No access**, for each gym; **One role for all clubs** goes back to a single role. The **Clubs** field appears only when more than one gym is available to you; otherwise there is only the role.
 
-- A gym set to **No access** is unavailable to them: it does not appear in their club switcher, and they cannot work in it.
+- A gym set to **No access** is unavailable to them: it does not appear in the gym selector in their breadcrumb, and they cannot work in it.
 - **Administrators** have full access to every current and future gym, so there is nothing to set for them. The same goes for account owners.
 - Member profiles are shared across the organization, but a member's activity (bookings, check-ins, and so on) stays limited to the gyms the staff member can access.
-- Records shared by the whole organization follow the combined permissions of all their roles. Someone who is Manager at one gym and Instructor at another gets the Manager's access to shared records; change every gym to Instructor and that Manager access goes too.
-- When you change an Administrator to another role, the dialog asks which gyms they keep it at.
+- With **All clubs** selected, records shared by the whole organization follow the combined permissions of all their roles; with one gym selected, that gym's role decides. Someone who is Manager at one gym and Instructor at another gets the Manager's access to shared records across **All clubs**; change every gym to Instructor and that Manager access goes too.
+- When you change an Administrator to another role, you choose which gyms they keep it at.
+- In the invitation, **Administrator** and **Accountant** are offered only to administrators and owners. When editing someone, Administrator is offered only to them, and Accountant is greyed out for everyone else.
 
 You cannot change your own roles here. Managers set roles only at the gyms they manage. See [Roles and permissions](/reference/roles-permissions) for how roles at several gyms combine.
 
 ### Owner flag
 
-Owner is a separate flag on the user, not a sixth role. An Admin can be marked as **Account Owner**, and only owners can delete the organization. The **Account Owner** toggle appears only when the role is set to Administrator - switching to any other role clears it. Owners bypass permission gates by design. You cannot remove the last account owner, or take the flag off them; make someone else an owner first.
+Owner is a separate flag on the user, not a role. An Admin can be marked as **Account Owner**, and only owners can delete the organization. The **Account Owner** toggle appears only when the role is set to Administrator - switching to any other role clears it. Only an owner can make someone an owner or take the flag away. Owners bypass permission gates by design. You cannot remove the last account owner, or take the flag off them; make someone else an owner first.
 
 ## The Users page
 
-Open **Settings** > **Organization** > **Users**. The page is a single table of every organization user with these tabs across the top:
-
-- **All** - everyone in the organization.
-- **Administrator**, **Manager**, **Front Desk**, **Sales**, **Instructor**, **Member** - filtered by role. The page opens on **Administrator**.
-
-Each tab shows a badge with the count. The search box filters by name or email and resets pagination.
+Open **Staff** > **Team**. The page is a single table of everyone who can sign into the admin, except instructors, who are listed under **Staff** > **Instructors**.
 
 Each row shows:
 
 - **Contact** - the user's name and avatar.
-- **Role** - a role chip, plus an **Owner** chip if applicable.
-- **Status** - Active, Invited, Pending invite, or Expired.
+- **Phone** - their phone number.
+- **Role** - a role chip, plus an **Owner** chip if applicable. Someone whose role differs from gym to gym shows a **Differs by club** chip, and hovering it lists the role in each gym. With one gym selected in the breadcrumb, the chip shows the role they hold there.
+- **Status** - Active, Pending, Pending invite, Expired, or Invited. See [Statuses](#statuses).
 - **Sign-in methods** - one icon per way the person can sign in: each social provider, a key when the account has an email and password, and a phone when a verified phone number is accepted for sign-in at your gym. Hover an icon to see the address behind it. This helps when an invitation never looks accepted because the person signed in with a different account.
 - **Joined** - the date they joined, or were invited.
 
-Click an active user row to open the edit dialog.
+Click a row to open the edit dialog (you cannot open your own).
 
 ## Inviting a user
 
-Click **Invite** in the top right. The **Add staff member** dialog opens with a role picker and a mode toggle:
+Click the **+** (**Add staff member**) in the top right of **Staff** > **Team**. The **Add staff member** dialog opens with a role picker and a mode toggle:
 
 - **Add new user** - enter first name, last name, and email (plus optional contact details).
 - **Select existing contact** - pick someone who already exists in your contact list.
 
-Then choose a **Role** from the six above. For **Manager**, **Front Desk**, **Sales**, or **Instructor**, also choose the **Clubs** the role applies at; the list shows only gyms where you can manage staff. If you pick **Administrator**, an **Account Owner** toggle appears - turn it on only if this person should be allowed to delete the organization. Click **Send Invitation**, and 1club sends an invitation email. The user appears in the table with status **Invited** until they accept.
+Then choose a **Role**: **Manager**, **Front Desk**, **Sales**, or, for administrators and owners, **Accountant** or **Administrator**. For everything except Administrator, also choose the **Clubs** the role applies at when more than one gym is available to you; the list shows only gyms where you can manage staff. If you pick **Administrator**, an **Account Owner** toggle appears - turn it on only if this person should be allowed to delete the organization. Click **Send Invitation**, and 1club sends an invitation email. The user appears in the table with status **Pending** until they accept.
 
-If you pick **Instructor**, the mode toggle disappears and the dialog shows the instructor fields inline, so the profile is created in the same step. This is so an instructor always has a profile to attach classes, bookings, and schedule slots to. For an instructor you can also toggle **Allow Admin Portal Access** to decide whether they get a login and invitation email (**Create and Invite**) or exist only as a bookable resource (**Create**).
+To add an **Instructor**, use **Staff** > **Instructors** instead. The dialog shows the instructor fields inline, so the profile is created in the same step. This is so an instructor always has a profile to attach classes, bookings, and schedule slots to. For an instructor you can also toggle **Allow Admin Portal Access** to decide whether they get a login and invitation email (**Create and Invite**) or exist only as a bookable resource (**Create**).
 
 ## Editing, resetting, and removing
 
-Click any active user row, or choose edit from the row's actions menu, to open the **Edit User Role** dialog. You can change their role, toggle the owner flag (Administrator only), edit their contact details, or - if they have an instructor profile - edit instructor-specific fields. You cannot edit your own account from this page.
+Click a row, or choose **Edit** from the row's actions menu, to open the **Edit User Role** dialog. Under **Role and access** you can change their role and the gyms it applies to, or give them a different role per gym, as described in [Roles per club](#roles-per-club). You can also toggle the owner flag (Administrator only), edit their contact details, or - if they have an instructor profile - edit instructor-specific fields. You cannot edit your own account from this page.
 
-For any role other than Instructor, the dialog also shows **Can also teach as instructor**. Turn it on to add an instructor profile (sports, hourly rate, schedule) so the person can be assigned to classes and booked, without changing their primary role. Turn it off to deactivate that profile. If you change someone's role to **Instructor** and they have no profile yet, fill in the instructor fields that appear to complete the promotion.
+The dialog also shows **Can also teach as instructor**. Turn it on to add an instructor profile (sports, hourly rate, schedule) so the person can be assigned to classes and booked, without changing their access role. To change or deactivate an instructor profile that already exists, open the person from **Staff** > **Instructors** instead.
 
 From the row's actions menu:
 
-- **Club access** - Set the person's role at each gym, as described in [Roles per club](#roles-per-club). Not shown for administrators, owners, or your own row.
-- **Send Invitation** / **Resend** - **Send Invitation** appears for users in **Pending invite** state (no email sent yet); **Resend** appears for users still **Invited** or **Expired**. Both send a fresh email after you confirm.
-- **Reset password** - Sends a password reset link to another active user, so they can set a new password from it. This does not set a password directly for them, and their current password and sessions keep working until they complete the reset. On this page it is available to admins, for active users other than themselves.
-- **Delete invitation** - Cancels an unaccepted invite.
-- **Remove user** - Removes an active user from the organization. The contact record (if any) stays; only the organization-user link is deleted.
+- **Edit** - Opens the edit dialog.
+- **Send Invitation** / **Resend** - **Send Invitation** appears for users in **Pending invite** state (no email sent yet); **Resend** appears for users still **Pending**, **Invited** or **Expired**. Both send a fresh email after you confirm.
+- **Reset password** - Sends a password reset link to another active user, so they can set a new password from it. This does not set a password directly for them, and their current password and sessions keep working until they complete the reset. It is available for active users other than yourself whom you may manage: administrators and owners for anyone, managers for people below Manager.
+- **Delete** - On a row with an unaccepted invitation it cancels the invite. On an active user it removes them from the organization: the contact record (if any) stays, and only the organization-user link is deleted.
 
 ## Statuses
 
 - **Active** - signed up and using the admin.
-- **Invited** - invitation sent, waiting for the user to accept.
-- **Pending invite** - the invitation has not been sent yet (for example, created from a contact without an email). Use **Send invitation** when ready.
+- **Pending** - invitation sent, waiting for the user to accept.
+- **Invited** - an invitation that is still open without an expiry date.
+- **Pending invite** - the invitation has been written but not sent yet, for example one created by a staff import. Use the row's **Send Invitation**, or **Send invitations (N)** at the top of the page to send every one you may act on.
 - **Expired** - the invitation link expired. Use **Resend** to send a new one.
 
 ## What changing a role does
 
-Roles replace each other - there is no permission delta or stacking. When you move someone from Front desk to Manager, their old permissions are dropped and the Manager set is applied wholesale. The owner flag is preserved across role changes, but the owner flag still requires the Admin role.
+Roles replace each other - there is no permission delta or stacking. When you move someone from Front desk to Manager, their old permissions are dropped and the Manager set is applied wholesale. The owner flag exists only on Administrators: moving an owner to another role removes it, and only an owner can do that.
 
-A role or club access change reaches the person's open sessions within about 15 minutes, when their session next refreshes. There is no force sign-out button - if you need someone out immediately, **Remove user**.
+A role or gym access change reaches the person's open sessions within about 15 minutes, when their session next refreshes. There is no force sign-out button - if you need someone out immediately, **Delete** them from the row's actions menu.
 
 ## Who can manage whom
 
-User management is bounded by a role hierarchy (admin is more senior than manager, which is more senior than front desk, sales and instructor, which are more senior than member):
+User management is bounded by a role hierarchy (admin is more senior than manager, which is more senior than front desk, sales, accountant and instructor, which are more senior than member):
 
-- **Admins and owners** can manage anyone, assign any role, and grant Admin or account ownership.
-- **Managers** can invite, edit, reset the password of, and remove users whose role is **below** manager (front desk, sales, instructor, member), and can promote someone up to manager. Managers cannot modify themselves, an admin, or another manager, and can never grant the Admin role or account ownership. They do this from **Staff** > **Team** and **Staff** > **Instructors**, which only offer the actions and roles they are allowed.
-- **Front desk, sales, instructor, and member** roles cannot manage users at all.
+- **Admins and owners** can manage anyone, assign any role including Accountant, and grant Admin. Only an owner can make someone an owner, take that away, or remove an owner.
+- **Managers**, holding Staff Create, Edit and Delete, can invite, edit, reset the password of, and remove users whose role is **below** manager (front desk, sales, instructor, member), and can promote someone up to manager, in the gyms they manage. Managers cannot modify themselves, an admin, an accountant, or another manager, and can never grant the Admin or Accountant role or account ownership. Acting on a person as a whole, such as removing them or resetting their password, needs the manager to outrank them in every gym they work in. They do this from **Staff** > **Team** and **Staff** > **Instructors**, which only offer the actions and roles they are allowed.
+- **Front desk, sales, accountant, instructor, and member** roles cannot manage users at all, even if you grant them Staff permissions.
 
 The server enforces this hierarchy, so a blocked action fails even if someone reaches it by a direct link.
 
@@ -130,15 +128,15 @@ The server enforces this hierarchy, so a blocked action fails even if someone re
 
 ### Onboarding a receptionist at a climbing gym
 
-You hire a new front-of-house staff member. Click **Invite**, keep **Add new user**, enter their name and email, and choose **Front Desk**. They receive an invitation email and appear as **Invited**. Once they accept, they can take bookings, check climbers in, and run point of sale, but they cannot open organization settings or analytics.
+You hire a new front-of-house staff member. Open **Staff** > **Team**, click **Add staff member**, keep **Add new user**, enter their name and email, and choose **Front Desk**. They receive an invitation email and appear as **Pending**. Once they accept, they can take bookings, check climbers in, and run point of sale, but they cannot open organization settings or analytics.
 
 ### Adding a visiting muay-thai coach as an instructor
 
-A guest coach will run a block of classes. Invite them with the **Instructor** role. Because they have no instructor profile yet, fill in the inline instructor fields (sports, type, bookable). Leave **Allow Admin Portal Access** on if they need to see their own schedule and check-ins in the admin, or turn it off to keep them as a bookable resource only.
+A guest coach will run a block of classes. Add them from **Staff** > **Instructors**. Because they have no instructor profile yet, fill in the inline instructor fields (sports, type, bookable). Leave **Allow Admin Portal Access** on if they need to see their own schedule and check-ins in the admin, or turn it off to keep them as a bookable resource only.
 
 ### A manager promoting a padel front desk lead
 
-A gym manager wants to promote a trusted front desk lead. The manager opens **Staff** > **Team**, opens the user, changes the role from Front Desk to Manager, and saves. The manager can do this because promoting up to manager is allowed. They could not promote the same person to Admin - only an admin or owner can grant Admin.
+A gym manager wants to promote a trusted front desk lead. The manager opens **Staff** > **Team**, opens the user, changes the role from Front Desk to Manager, and saves. The manager can do this because promoting up to manager is allowed. They could not promote the same person to Admin, or give them the Accountant role - only an admin or owner can.
 
 ### Handing over ownership at a yoga studio
 
@@ -150,21 +148,21 @@ The studio founder is stepping back. An admin who is also the owner invites the 
 - **Reserve owner for the few who truly need it.** Only owners can delete the organization, so keep the owner list short.
 - **Use Reset password, not shared logins.** Never share one admin login - invite each person and send a reset if they are locked out.
 - **Clean up invitations.** Delete stale **Pending invite** or **Expired** rows so the table reflects who really has access.
-- **Remove leavers promptly.** There is no force sign-out, so **Remove user** is how you cut access immediately.
+- **Remove leavers promptly.** There is no force sign-out, so **Delete** on their row is how you cut access immediately.
 
 ## Troubleshooting
 
-**Issue**: A manager cannot open **Settings** > **Organization** > **Users**.
+**Issue**: I cannot find **Settings** > **Organization** > **Users**.
 
-**Solution**: This page needs organization settings access, which managers don't hold by default. Managers manage staff from **Staff** > **Team** and **Staff** > **Instructors** instead.
+**Solution**: Staff management moved to **Staff** > **Team**. The old address still opens it. It needs Staff access, which administrators and managers hold by default.
 
-**Issue**: A manager cannot edit or remove another manager or an admin.
+**Issue**: A manager cannot edit or remove another manager or an admin, or give someone the Accountant role.
 
 **Solution**: This is by design. Managers can only manage roles below manager and promote up to manager. Ask an admin or owner to make the change.
 
 **Issue**: A staff member cannot see one of our gyms.
 
-**Solution**: They have **No access** at that gym. Open **Club access** from their row's actions menu and give them a role there.
+**Solution**: They have **No access** at that gym. Open the person from **Staff** > **Team**, and under **Role and access** give them a role there.
 
 **Issue**: The Account Owner toggle disappeared.
 
@@ -172,15 +170,15 @@ The studio founder is stepping back. An admin who is also the owner invites the 
 
 **Issue**: I invited an instructor but they have no schedule to manage.
 
-**Solution**: The instructor needs an instructor profile. Complete the inline instructor fields in the invite or edit dialog so classes, bookings, and slots have a profile to attach to.
+**Solution**: The instructor needs an instructor profile. Add or open them from **Staff** > **Instructors** and complete the instructor fields, so classes, bookings, and slots have a profile to attach to.
 
 **Issue**: A user says they never got their invitation.
 
-**Solution**: Check the status. If it is **Pending invite**, use **Send Invitation**. If it is **Invited** or **Expired**, use **Resend**. Ask them to check spam. Also check **Sign-in methods**: if they signed in with a different account, such as a personal Google address, the invitation to their work address stays unaccepted.
+**Solution**: Check the status. If it is **Pending invite**, use **Send Invitation**. If it is **Pending**, **Invited** or **Expired**, use **Resend**. Ask them to check spam. Also check **Sign-in methods**: if they signed in with a different account, such as a personal Google address, the invitation to their work address stays unaccepted.
 
 **Issue**: I need to change my own role.
 
-**Solution**: You cannot edit your own account here. Ask another admin to update it in **Settings** > **Organization** > **Users**.
+**Solution**: You cannot edit your own account here. Ask another admin to update it in **Staff** > **Team**.
 
 ## Related
 

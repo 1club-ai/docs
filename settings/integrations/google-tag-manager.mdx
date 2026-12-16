@@ -24,7 +24,7 @@ If you want to use Google Analytics 4, configure the GA4 Configuration tag insid
 
 Google Tag Manager is a **paid-plan** feature. On the Free plan and during the trial you can't save a container ID until you upgrade.
 
-Saving the container ID requires the **settings.manage.organization** permission. Viewing it requires **settings.read.organization**.
+Saving the container ID requires the **settings.update.extended** permission. Viewing it requires **settings.read.extended**.
 
 ## Activate Google Tag Manager
 
@@ -42,10 +42,10 @@ To change the container, enter the new ID and click **Save**. If you clear the f
 
 1club injects two things on every public page render:
 
-- The standard GTM script (`https://www.googletagmanager.com/gtm.js?id=GTM-XXXXXXX`), loaded with Next.js `afterInteractive` strategy so it does not block first paint.
+- The standard GTM script (`https://www.googletagmanager.com/gtm.js?id=GTM-XXXXXXX`), loaded after the page becomes interactive so it does not slow down the first view.
 - The noscript iframe fallback for visitors with JavaScript disabled.
 
-Both the member portal (`{org}.portal.1club.ai` or your custom portal domain) and the CMS website (your branded site) read the container ID from your organization settings and load the same container.
+Both the member portal (its 1club address or your custom domain) and the CMS website (your branded site) read the container ID from your organization settings and load the same container.
 
 ## What gets tracked
 
@@ -122,7 +122,7 @@ The GTM snippet stops loading on the next page load. Visitors who already have a
 | --- | --- | --- |
 | Tag not firing at all | The ID format is wrong or the form wasn't saved | Confirm the ID starts with `GTM-` (uppercase, letters and digits only) and that you saved, then check with [Tag Assistant](https://tagassistant.google.com) |
 | Container loads but no events in GA4 | The GA4 tag or its triggers aren't set up, or the workspace wasn't published | Confirm the GA4 tag fires on the right triggers in GTM and that you published the latest version |
-| Tag loads on portal but not website (or vice versa) | The page is serving a cached HTML response or the public org payload wasn't refreshed | Reload the page once to pick up the latest container ID; both surfaces read the same setting |
+| Tag loads on portal but not website (or vice versa) | The page is serving a cached copy from before you saved | Reload the page once to pick up the latest container ID; both surfaces read the same setting |
 | "Enter a container ID like GTM-XXXXXXX." | The container ID doesn't match `GTM-` followed by letters and digits | Copy the exact ID from the GTM workspace overview |
 | Save blocked with a plan message | Your organization is on the Free plan or still in the trial | Upgrade the plan, then save |
 

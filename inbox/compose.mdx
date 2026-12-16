@@ -36,13 +36,13 @@ When you switch channel, contacts who can't be reached on the new channel are re
 
 ## Marketing message
 
-A new message has a **Marketing message** switch under the recipients. It starts on when you send to a segment or to more than one hand-picked recipient, and off for a message to one person. Leave it on for offers, newsletters and announcements. Turn it off only for a service message, such as a timetable change or a closure.
+A new message has a **Marketing message** switch under the recipients. It starts on when you send to a segment or to more than one hand-picked recipient, and off for a message to one person or for **Notify participants** on a class, an event or the schedule. Leave it on for offers, newsletters and announcements. Turn it off only for a service message, such as a timetable change or a closure.
 
-A marketing email or text skips contacts who unsubscribed (a no covers email and texts), and, where your gym needs a yes first, contacts who haven't opted in. When some recipients will be skipped for that, a notice says so before you send, for example "3 recipients haven't opted in and will be skipped." The notice covers email and SMS: WhatsApp has [its own opt-in](/settings/integrations/whatsapp#consent-and-opt-out).
+A marketing email or text skips contacts who unsubscribed (a no covers email and texts) and contacts who haven't opted in. Your existing customers count as opted in until they say no. When some recipients will be skipped for that, a notice says so before you send, for example "3 recipients haven't opted in and will be skipped." The notice covers email and SMS: WhatsApp has [its own opt-in](/settings/integrations/whatsapp#consent-and-opt-out).
 
 A service message reaches contacts whatever their marketing answer, including those who unsubscribed. Replies and messages from the instructor inbox have no switch: they are always service messages. See [Marketing consent](/members/marketing-consent).
 
-When you arrive from a contact's profile, the URL carries `contactId` (one recipient), `contactIds` (a comma-separated list), or `contactType` (pre-select a type filter), and the composer pre-fills the audience from those.
+When you open Compose from a contact's profile or a list, the recipients are filled in for you.
 
 Instructor-only accounts compose to the members they teach: the segment option and template picker are hidden. Staff limited to the `.own` compose scope can message specific contacts they pick, but cannot send to a segment.
 
@@ -50,7 +50,7 @@ Instructor-only accounts compose to the members they teach: the segment option a
 
 A new message starts as **email**. Switch to **SMS** once your gym has set up an [SMS sender](/settings/sms), or to **WhatsApp** once a WhatsApp number is connected; a channel that isn't ready isn't offered. The channel of a reply follows the conversation it belongs to: reply inside a WhatsApp thread and it goes out over WhatsApp. Each channel changes the editor and the payload.
 
-- **Email** uses a block editor: paragraphs, headings, lists, images, embeds, code, and quotes. A **subject** field is required, and the body is stored as block JSON, not HTML. Email supports templates and file attachments.
+- **Email** uses a block editor: paragraphs, headings, lists, images, embeds, code, and quotes. A **subject** field is required. Email supports templates and file attachments.
 - **SMS** uses a plain text area. No subject, no formatting, no attachments. A counter under the text shows how many SMS the message takes. It leaves from your gym's own sender name or toll-free number, and members in a country without a ready sender are skipped. While your home country's sender is still being approved, a banner says those members won't get the text yet. Paid-plan only; see [SMS](/settings/sms).
 - **WhatsApp** is also plain text and requires a connected WhatsApp Business number plus a paid plan.
 
@@ -64,7 +64,7 @@ You can attach files to an email with **Attach files**. The limits: up to **5 fi
 
 ## Templates
 
-If you have access to custom templates (the `messages.read.club` permission, which admins and managers hold), a template picker sits beside the subject on email composes. It lists templates of type `message` (your "Marketing & Updates" templates). Selecting one populates the subject and body in place; edit either afterward without changing the original template.
+If you have access to custom templates (the `messages.read.standard` permission, which admins, managers, front desk, and sales hold), a template picker sits beside the subject on email composes. It lists your **Marketing & Updates** templates. Selecting one populates the subject and body in place; edit either afterward without changing the original template.
 
 Templates carry `{{variable}}` placeholders. For message templates the available variables are `organizationName`, `organizationEmail`, `organizationPhone`, `orgBaseUrl`, `orgLogoUrl`, `contactName`, `contactFirstName`, `contactLastName`, `contactEmail`, `subject`, `senderName`, and `messageDate`. SMS and WhatsApp messages can use variables too, except `subject` and `orgLogoUrl`. Legacy HTML templates predating the block editor are accepted, rendered, and converted to blocks on the next save.
 
@@ -78,10 +78,10 @@ The reply box inside a thread shows a **Generate with AI** button above the edit
 
 The action row at the bottom of the form changes with the mode:
 
-- **Send Message** posts the message immediately (`POST /v1/messages`). Success shows a toast and navigates to the new conversation; errors show as a toast. A successful send invalidates the Inbox list and the billing quota.
-- **Save Draft** posts the same payload with `isDraft: true`. Drafts show in the Inbox with a draft chip and reopen into the composer. (Drafts drop any attachments, as noted above.)
+- **Send Message** sends the message immediately. Success shows a toast and opens the new conversation; errors show as a toast. The new message shows in the Inbox list right away.
+- **Save Draft** saves the message as a draft without sending it. Drafts show in the Inbox with a draft chip and reopen into the composer. (Drafts drop any attachments, as noted above.)
 - On a reopened draft, **Update & Send** sends it, **Update Draft** saves your changes, and **Delete** removes it after a confirmation.
-- **Send Reply**, in the reply box inside a thread, sends with `replyToMessageId` set so the message threads under the original, with the subject pre-filled as `Re: <original subject>`. A reply goes to the contact who wrote the original message, or to its first recipient if your gym sent it. **Save Draft** isn't offered on replies.
+- **Send Reply**, in the reply box inside a thread, sends your reply threaded under the original message, with the subject pre-filled as `Re: <original subject>`. A reply goes to the contact who wrote the original message, or to its first recipient if your gym sent it. **Save Draft** isn't offered on replies.
 
 There is no scheduler in the composer. To schedule a future send, use an [automation](/marketing/automations) with a delay, or save a draft and send it manually when ready.
 
@@ -93,7 +93,7 @@ The form blocks a send until:
 - The body has at least one block (email) or non-whitespace text (SMS and WhatsApp).
 - A reply resolves to at least one recipient.
 
-Both **Send Message** and **Save Draft** are disabled while a request is in flight.
+Both **Send Message** and **Save Draft** are disabled while the message is sending.
 
 ## Worked examples
 
@@ -103,7 +103,7 @@ Both **Send Message** and **Save Draft** are disabled while a request is in flig
 
 **Climbing - lead onboarding.** A climbing gym arrives at the composer from a `lead` contact's profile (`contactId` pre-filled), writes a welcome email with a trial-pass button block, and sends to just that person.
 
-**Pilates/Yoga - filtered win-back with a draft.** A yoga studio switches to **Use segments**, picks the lapsed contact type, drafts a return offer, and saves it as a draft to get a second set of eyes before sending. Because it targets a segment, this needs organization-level compose access.
+**Pilates/Yoga - filtered win-back with a draft.** A yoga studio switches to **Use segments**, picks the lapsed contact type, drafts a return offer, and saves it as a draft to get a second set of eyes before sending. Because it targets a segment, this needs `messages.create.standard`.
 
 ## Tips & best practices
 

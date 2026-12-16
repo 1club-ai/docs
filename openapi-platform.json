@@ -437,6 +437,12 @@
             "type": "boolean",
             "description": "Mark the plan as an intro offer for first-time customers. It is counted in the First visits report."
           },
+          "guestPassAllowance": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "Guest Passes a member on this plan is granted each membership year, to bring a friend who is not a member for one free visit (a class or a day at the club); 0 for none. Members reserve them from the member portal and the app."
+          },
           "chargesPerSession": {
             "type": "boolean",
             "description": "Bill each period for the class bookings the membership covers: the plan price is the price of one session, and every class booking it covers in the period is billed at it. Selling it takes over the class bookings of the member it covers, and their series, from its start. Renews monthly, has no session limit and covers classes only (validFor.scopes includes classes; narrow it with classTypes). A booking cancelled by the club or for injury or illness is not billed."
@@ -639,6 +645,12 @@
           "isIntroOffer": {
             "type": "boolean",
             "description": "Mark the plan as an intro offer for first-time customers. It is counted in the First visits report."
+          },
+          "guestPassAllowance": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "Guest Passes a member on this plan is granted each membership year, to bring a friend who is not a member for one free visit (a class or a day at the club); 0 for none. Members reserve them from the member portal and the app."
           },
           "chargesPerSession": {
             "type": "boolean",
@@ -4711,6 +4723,23 @@
           "totals": {
             "type": "object",
             "properties": {
+              "visitors": {
+                "type": "integer",
+                "description": "Everyone who opened the website or the portal: the first step of `funnel`. Follows `source`, not `eventName`."
+              },
+              "booked": {
+                "type": "integer",
+                "description": "Of them, who booked or paid: the last step of `funnel`."
+              },
+              "conversionRate": {
+                "type": "number",
+                "nullable": true,
+                "description": "`booked` out of `visitors`, in percent to one decimal; null without visitors."
+              },
+              "peopleBookingInApp": {
+                "type": "integer",
+                "description": "The people who booked with the organization in an app (the 1club App, or its own Branded App), each counted once. Bookings, not events: neither `source` nor `eventName` narrows them."
+              },
               "events": {
                 "type": "integer"
               },
@@ -4720,6 +4749,96 @@
               },
               "signedInMembers": {
                 "type": "integer"
+              }
+            }
+          },
+          "comparison": {
+            "type": "object",
+            "nullable": true,
+            "description": "The headline figures of the compared days; null with `compare=none` or while the period's first day is not over.",
+            "properties": {
+              "kind": {
+                "type": "string",
+                "enum": ["previous_period", "previous_year"]
+              },
+              "period": {
+                "type": "object",
+                "description": "The compared days, as `from` / `to` say them too.",
+                "properties": {
+                  "from": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "to": {
+                    "type": "string",
+                    "format": "date"
+                  }
+                }
+              },
+              "from": {
+                "type": "string",
+                "format": "date",
+                "description": "First compared day."
+              },
+              "to": {
+                "type": "string",
+                "format": "date",
+                "description": "Last compared day."
+              },
+              "basis": {
+                "type": "object",
+                "description": "The days of the report's own period the comparison is set against: all of them, or those up to the organization's today for a period still running.",
+                "properties": {
+                  "from": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "to": {
+                    "type": "string",
+                    "format": "date"
+                  }
+                }
+              },
+              "totals": {
+                "type": "object",
+                "properties": {
+                  "visitors": {
+                    "type": "integer"
+                  },
+                  "booked": {
+                    "type": "integer"
+                  },
+                  "conversionRate": {
+                    "type": "number",
+                    "nullable": true
+                  },
+                  "peopleBookingInApp": {
+                    "type": "integer"
+                  }
+                }
+              },
+              "change": {
+                "type": "object",
+                "properties": {
+                  "visitors": {
+                    "$ref": "#/components/schemas/PlatformReportChange"
+                  },
+                  "booked": {
+                    "$ref": "#/components/schemas/PlatformReportChange"
+                  },
+                  "conversionRate": {
+                    "allOf": [
+                      {
+                        "$ref": "#/components/schemas/PlatformReportChange"
+                      }
+                    ],
+                    "nullable": true,
+                    "description": "In percentage points (`percent` is null); null when either period had no visitors."
+                  },
+                  "peopleBookingInApp": {
+                    "$ref": "#/components/schemas/PlatformReportChange"
+                  }
+                }
               }
             }
           },
@@ -4755,6 +4874,51 @@
               }
             }
           },
+          "funnel": {
+            "type": "object",
+            "description": "From visit to booking on the website and portal: each person counted once at every step up to the furthest they reached. Follows `source`, not `eventName`, and is all zeros for `public_app`.",
+            "properties": {
+              "steps": {
+                "type": "array",
+                "description": "Every step, in order, a step nobody reached at zero.",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "step": {
+                      "type": "string",
+                      "enum": ["visitors", "browsed", "signedIn", "booked"],
+                      "description": "`visitors`: opened the website or the portal; `browsed`: looked at what the club offers to book (its schedule, classes, plans, areas or events); `signedIn`: signed in or signed up; `booked`: made a booking or paid."
+                    },
+                    "people": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "byApp": {
+            "type": "array",
+            "description": "The people booking in an app by the app they booked in; someone who used both counts in each. `club` (the organization's own Branded App) only while it has one or someone booked in it.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "app": {
+                  "type": "string",
+                  "enum": ["club", "network"],
+                  "description": "`club`: the organization's own Branded App; `network`: the 1club App."
+                },
+                "name": {
+                  "type": "string",
+                  "nullable": true,
+                  "description": "The Branded App's store name; null for the 1club App, and for a Branded App since retired."
+                },
+                "people": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
           "trend": {
             "type": "object",
             "properties": {
@@ -4776,6 +4940,10 @@
                     },
                     "uniqueVisitors": {
                       "type": "integer"
+                    },
+                    "peopleBookingInApp": {
+                      "type": "integer",
+                      "description": "The people who booked in an app that day, each counted once."
                     }
                   }
                 }
@@ -6095,6 +6263,31 @@
           "createdAt": {
             "type": "string",
             "format": "date-time"
+          },
+          "login": {
+            "type": "object",
+            "nullable": true,
+            "description": "The contact's login with this business: they signed up, or accepted an invitation. Null for a contact who has none, such as one staff added or an import brought in, and while an invitation or an email confirmation is still waiting. Staff have one too, a coach added by a schedule import included: tell them apart by `type`. A family member added during someone's sign-up gets one of their own. When it appears or goes, `contact.updated` names `login` in `changedFields`; a contact created together with their login is reported by `contact.created`, and by `contact.updated` only when one of the organization's endpoints takes that event without `contact.created`.",
+            "properties": {
+              "createdAt": {
+                "type": "string",
+                "format": "date-time",
+                "description": "When the person's login with this business was first made. For a person who was invited, or who had to confirm their email, when that began. Someone who left and came back, or whose duplicate was merged into this contact, keeps the earlier date, so go by the event, not this date, to find new sign-ups."
+              }
+            }
+          },
+          "homeClub": {
+            "type": "object",
+            "nullable": true,
+            "description": "The club the contact belongs to: the club of the membership they hold now, one that is running before a paused one, and a paused one before one that has not started. Null when they hold no current membership, or it has no club. It follows the membership, so it changes with the `membership.*` events, which carry `clubId`; no `contact.updated` reports it. Returned with `contacts:read` alone.",
+            "properties": {
+              "id": {
+                "type": "integer"
+              },
+              "name": {
+                "type": "string"
+              }
+            }
           }
         }
       },
@@ -6188,7 +6381,7 @@
       },
       "PlatformContactCreate": {
         "type": "object",
-        "description": "Fields accepted when creating a contact. At least one of `email` or `phone` is required so the person stays reachable and findable.",
+        "description": "Fields accepted when creating a contact. At least one of `email` or `phone` is required, unless the organization makes both optional for staff.",
         "required": ["firstName"],
         "properties": {
           "firstName": {
@@ -6253,7 +6446,7 @@
       },
       "PlatformContactUpdate": {
         "type": "object",
-        "description": "Fields accepted when updating a contact. Send only what changes; an omitted field is left alone, and `null` clears `lastName`, `email` or `phone`. At least one field is required, and the contact must keep at least one of `email` or `phone`. Clearing the family name stores it as an empty string rather than null, so a cleared `lastName` reads back as `\"\"`.",
+        "description": "Fields accepted when updating a contact. Send only what changes; an omitted field is left alone, and `null` clears `lastName`, `email` or `phone`. At least one field is required, and the contact must keep at least one of `email` or `phone` unless the organization makes both optional for staff. Clearing the family name stores it as an empty string rather than null, so a cleared `lastName` reads back as `\"\"`.",
         "minProperties": 1,
         "properties": {
           "firstName": {
@@ -7620,6 +7813,19 @@
             "type": "string",
             "nullable": true
           },
+          "club": {
+            "type": "object",
+            "nullable": true,
+            "description": "The club they signed up for, when the form names one",
+            "properties": {
+              "id": {
+                "type": "integer"
+              },
+              "name": {
+                "type": "string"
+              }
+            }
+          },
           "status": {
             "type": "string",
             "enum": ["pending", "submitted"]
@@ -8326,6 +8532,10 @@
           "isIntroOffer": {
             "type": "boolean",
             "description": "Whether the plan is an intro offer for first-time customers, as the First visits report counts it."
+          },
+          "guestPassAllowance": {
+            "type": "integer",
+            "description": "Guest Passes a member on this plan is granted each membership year, each one free visit for a friend who is not a member; 0 for none."
           },
           "customPeriod": {
             "type": "integer",
@@ -18602,6 +18812,138 @@
           }
         }
       },
+      "PlatformGuestPass": {
+        "type": "object",
+        "description": "One Guest Pass: a member's entitlement to bring one friend who is not a member for one free visit, a class or a day at the club. It belongs to the member (the contact), not to a membership, so a plan change neither grants nor removes one.",
+        "properties": {
+          "guestPassId": {
+            "type": "integer"
+          },
+          "contactId": {
+            "type": "integer",
+            "description": "The member who holds the pass."
+          },
+          "source": {
+            "type": "string",
+            "enum": ["plan", "staff"],
+            "description": "`plan`: granted by the member's plan, each membership year. `staff`: issued by hand."
+          },
+          "membershipId": {
+            "type": "integer",
+            "nullable": true,
+            "description": "The membership that granted it; null for a pass staff issued."
+          },
+          "status": {
+            "type": "string",
+            "enum": ["available", "reserved", "used", "revoked", "expired"],
+            "description": "`available`: unused and still valid. `reserved`: set aside for a visit; once the visit is over the hourly job records it as used, so a reserved pass can read as such for up to an hour after its visit. `used`: the visit happened (or was missed: a no-show spends the pass). `revoked`: staff took an unused pass back (`revokeReason` says why). `expired`: it ran out unused. An unused pass past `expiresAt` reads as `expired` before the hourly job records it."
+          },
+          "grantedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expiresAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "The exact instant the pass stops being usable: midnight after its last day, on the clock it was granted on. It does not move when the membership does (see `lastDay`)."
+          },
+          "lastDay": {
+            "type": "string",
+            "format": "date",
+            "description": "The last day the pass can be used on (yyyy-MM-dd): the day before the midnight `expiresAt` falls on, read on the clock of the club the granting membership names now, or on the organization's clock for a pass staff issued or one whose membership is gone. Moving the membership to a club in another time zone can move `lastDay` by a day while `expiresAt` stays the same, so an integration that needs the exact instant should use `expiresAt`."
+          },
+          "reservedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "usedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "revokedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "revokeReason": {
+            "type": "string",
+            "nullable": true
+          },
+          "visit": {
+            "type": "object",
+            "nullable": true,
+            "description": "The visit the pass was reserved for; null while it is unused, and kept once the pass is used. A revoked pass keeps the visit it was reserved for, so `status` says whether it happened. A class visit whose booking has been deleted since still names the guest and the club.",
+            "properties": {
+              "type": {
+                "type": "string",
+                "enum": ["class", "day"],
+                "description": "`class`: a booking in the guest's name. `day`: a day at the club, a check-in."
+              },
+              "guestContactId": {
+                "type": "integer",
+                "nullable": true,
+                "description": "The guest, a contact of their own."
+              },
+              "guestName": {
+                "type": "string",
+                "nullable": true
+              },
+              "clubId": {
+                "type": "integer",
+                "nullable": true
+              },
+              "bookingId": {
+                "type": "integer",
+                "nullable": true,
+                "description": "A class visit: the guest's booking. Null for a day visit, or once the booking has been deleted."
+              },
+              "classId": {
+                "type": "integer",
+                "nullable": true
+              },
+              "className": {
+                "type": "string",
+                "nullable": true
+              },
+              "startTime": {
+                "type": "string",
+                "format": "date-time",
+                "nullable": true,
+                "description": "A class visit: when the class starts. Null for a day visit, or once the booking has been deleted."
+              },
+              "visitDate": {
+                "type": "string",
+                "format": "date",
+                "nullable": true,
+                "description": "A day visit: the club's day (yyyy-MM-dd). Null for a class visit."
+              }
+            }
+          }
+        }
+      },
+      "PlatformGuestPassPage": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlatformGuestPass"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "description": "Total guest passes matching the filters, ignoring pagination"
+          },
+          "limit": {
+            "type": "integer"
+          },
+          "offset": {
+            "type": "integer"
+          }
+        }
+      },
       "PlatformExternalProgramEarnings": {
         "type": "object",
         "description": "What the club earns from an external program for one month of visits, per club. Apart from what the program covers for members.",
@@ -26021,6 +26363,91 @@
         }
       }
     },
+    "/v1/platform/contacts/{contactId}/guest-passes": {
+      "get": {
+        "operationId": "listContactGuestPasses",
+        "summary": "List a contact's guest passes",
+        "description": "The Guest Passes a member holds, newest grant first: each is one free visit for a friend who is not a member, a class or a day at the club. A pass carries its status (`available`, `reserved` for a visit, `used`, `revoked` or `expired`), when it was granted and when it expires, whether the member's plan or staff granted it, and, once it is reserved, the visit: the guest, the club, and the class or the day.\n\nA pass belongs to the member, not to a membership, so a plan change neither grants nor removes one. How many a plan grants each membership year is `guestPassAllowance` on the plan. An unused pass past its expiry reads as `expired` at once, before the hourly job records it. To count what a member has left, filter `status=available` and read `total`.\n\n`lastDay` is the last day a pass can be used on, read on the clock of the club the granting membership names now, or on the organization's clock for a pass staff issued or one whose membership is gone. Moving the membership to a club in another time zone can move `lastDay` by a day while `expiresAt` stays the same, so an integration that needs the exact instant should use `expiresAt`. Requires `contacts:read`.\n",
+        "tags": ["Contacts"],
+        "security": [
+          {
+            "customerApiAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "contactId",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string",
+              "enum": ["available", "reserved", "used", "revoked", "expired"]
+            },
+            "description": "Only passes in this status. `available` is unused and not yet expired"
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A page of guest passes, newest grant first",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformGuestPassPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/PlatformBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/PlatformUnauthorized"
+          },
+          "403": {
+            "description": "API key is missing the required `contacts:read` scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformError"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/PlatformNotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/PlatformRateLimited"
+          }
+        }
+      }
+    },
     "/v1/platform/contacts/{contactId}/marketing-touches": {
       "get": {
         "operationId": "listContactMarketingTouches",
@@ -26101,7 +26528,7 @@
       "get": {
         "operationId": "listContactNotes",
         "summary": "List contact notes",
-        "description": "Notes on contacts (an injury, a preference, what was agreed on the phone), newest note date first. A note carries who wrote it, when that is one of the club's staff: a note an API key added names nobody. Notes are personal data and can hold health details: treat them as such.\n\n`search` is full text over the note: every word must appear, accents are ignored and word starts match, so `knee` finds \"knees\" and `pena` finds \"Peña\". Narrow to one person with `contactId`.\n",
+        "description": "Notes on contacts (an injury, a preference, what was agreed on the phone), newest note date first. A note carries who wrote it, when that is one of the club's staff: a note an API key added names nobody. Notes are personal data and can hold health details: treat them as such. Requires `contact-notes:read`.\n\n`search` is full text over the note: every word must appear, accents are ignored and word starts match, so `knee` finds \"knees\" and `pena` finds \"Peña\". Narrow to one person with `contactId`.\n",
         "tags": ["Contact notes"],
         "security": [
           {
@@ -26164,7 +26591,7 @@
             "$ref": "#/components/responses/PlatformUnauthorized"
           },
           "403": {
-            "description": "API key is missing the required `contacts:read` scope",
+            "description": "API key is missing the required `contact-notes:read` scope",
             "content": {
               "application/json": {
                 "schema": {
@@ -26393,7 +26820,7 @@
       "post": {
         "operationId": "createContact",
         "summary": "Create a contact",
-        "description": "Creates a contact in the organization. At least one of `email` or `phone` is required so the person stays reachable and findable. Creating a contact whose email already exists returns 409 (`code` CONFLICT), and so does one whose phone number already belongs to a contact with the same name (`code` CONTACT_EXISTS; a shared number under a different name - a household - is accepted). Both name the existing contact in `details.contactId`. Search first, then reference the existing id. A `phone` is stored in international form (`+359877762016`) when it is a valid number for the organization's country, and as given otherwise. Supports the `Idempotency-Key` header.\n",
+        "description": "Creates a contact in the organization. At least one of `email` or `phone` is required, unless the organization's contact fields (Settings → Contacts) make both optional for staff. Creating a contact whose email already exists returns 409 (`code` CONFLICT), and so does one whose phone number already belongs to a contact with the same name (`code` CONTACT_EXISTS; a shared number under a different name - a household - is accepted). Both name the existing contact in `details.contactId`. Search first, then reference the existing id. A `phone` is stored in international form (`+359877762016`) when it is a valid number for the organization's country, and as given otherwise. Supports the `Idempotency-Key` header.\n",
         "tags": ["Contacts"],
         "security": [
           {
@@ -26461,7 +26888,7 @@
       "get": {
         "operationId": "getContact",
         "summary": "Get a contact",
-        "description": "Returns a single contact by its 1club id. With `include=overview` it also returns the contact's overview as `overview` - what staff see on the contact's profile before serving them: the alerts (an Amount Due, a Wallet below its Required Deposit, gear overdue, a required document unsigned, a required profile field missing, access suspended, archived), the money (Amount Due, Wallet balance, deposit, billed and paid to date), activity counts and the last visit, and the contact details the record lacks.\n\nMoney needs `transactions:read` and gear needs `products:read` on top of `contacts:read`. Without them the rest is still returned, and `withheld` names what was left out and the scope it needs, so a missing alert is never mistaken for nothing to report.\n",
+        "description": "Returns a single contact by its 1club id. With `include=overview` it also returns the contact's overview as `overview` - what staff see on the contact's profile before serving them: the alerts (an Amount Due, a Wallet below its Required Deposit, gear overdue, a required document unsigned, a required profile field missing, access suspended, archived), the money (Amount Due, Wallet balance, deposit, billed and paid to date), activity counts and the last visit, and the contact details the record lacks.\n\nEvery contact carries `login`, set once the person can sign in to the business (they signed up, or accepted an invitation) and null until then, and `homeClub`, the club of the membership they hold now, null when they hold none.\n\nMoney needs `transactions:read` and gear needs `products:read` on top of `contacts:read`. Without them the rest is still returned, and `withheld` names what was left out and the scope it needs, so a missing alert is never mistaken for nothing to report.\n",
         "tags": ["Contacts"],
         "security": [
           {
@@ -26526,7 +26953,7 @@
       "patch": {
         "operationId": "updateContact",
         "summary": "Update a contact",
-        "description": "Edits a contact's name and contact details. Send only what changes - `null` clears `lastName`, `email` or `phone`, and an omitted field is left alone. The display name is always recomputed from `firstName` and `lastName`, the phone is canonicalized, and a contact must keep at least one of `email` or `phone`, so an edit cannot leave the person unreachable. Clearing `lastName` stores an empty string rather than null, so it reads back as `\"\"`.\n\nRefused edits: an `email` already used by another contact in the organization (409); any change to the `email` of a contact whose address is also their 1club login (400) - that address is changed by the person themselves; and clearing a field the organization has marked required for staff (400, naming the `field`). An archived contact cannot be edited. `pipelineStageId` moves the contact in the sales pipeline (from `GET /v1/platform/pipeline-stages`); `null` takes them out of it. A contact who has never been a customer is a Lead while they are in the pipeline, so this can change `type`. Moving them to the Lost stage takes an optional `pipelineLostReason` (and `pipelineLostNote`, required for `other`); a reason sent with any other stage is refused (400). On a contact already in Lost, the reason replaces the recorded one. `sourceId` and `assignedToId` set where they came from and which staff member follows them up.\n",
+        "description": "Edits a contact's name and contact details. Send only what changes - `null` clears `lastName`, `email` or `phone`, and an omitted field is left alone. The display name is always recomputed from `firstName` and `lastName`, the phone is canonicalized, and a contact must keep at least one of `email` or `phone`, unless the organization's contact fields make both optional for staff. Clearing `lastName` stores an empty string rather than null, so it reads back as `\"\"`.\n\nRefused edits: an `email` already used by another contact in the organization (409); any change to the `email` of a contact whose address is also their 1club login (400) - that address is changed by the person themselves; and clearing a field the organization has marked required for staff (400, naming the `field`). An archived contact cannot be edited. `pipelineStageId` moves the contact in the sales pipeline (from `GET /v1/platform/pipeline-stages`); `null` takes them out of it. A contact who has never been a customer is a Lead while they are in the pipeline, so this can change `type`. Moving them to the Lost stage takes an optional `pipelineLostReason` (and `pipelineLostNote`, required for `other`); a reason sent with any other stage is refused (400). On a contact already in Lost, the reason replaces the recorded one. `sourceId` and `assignedToId` set where they came from and which staff member follows them up.\n",
         "tags": ["Contacts"],
         "security": [
           {
@@ -26679,7 +27106,7 @@
       "post": {
         "operationId": "createContactInvitationLink",
         "summary": "Get a member invitation link",
-        "description": "Invites the contact to the club as a member and returns the invitation's link instead of sending it, so you can deliver it in your own emails and flows. 1club sends nothing. The link opens the club's own accept page, where the person sets a password (or signs in, if the email already has a 1club account) and becomes a member. It works once and expires after 7 days.\n\nCalling it again while the link is still live returns the **same** link, so one you have already sent keeps working. Once it has expired, or after the club has sent the person an invitation from 1club, a new link is issued and the earlier one stops working. Each new link counts against the organization's daily invitation limit.\n\nBecause 1club cannot tell where the link went, accepting it proves nothing about the person's email or phone: it sets a password only on an account nobody has signed into yet, and someone who already has a 1club account joins by signing in to it. A contact with no email accepts with a code sent to their phone, which needs phone sign-in to be on for the organization. Member invitations only: staff are invited in 1club.\n",
+        "description": "Invites the contact to the club as a member and returns the invitation's link instead of sending it, so you can deliver it in your own emails and flows. 1club sends nothing. The link opens the club's own accept page, where the person sets a password (or signs in, if the email already has a 1club account) and becomes a member. It works once and expires after 7 days.\n\nCalling it again while the link is still live returns the **same** link, so one you have already sent keeps working. Once it has expired, or after the club has sent the person an invitation from 1club, a new link is issued and the earlier one stops working. Each new link counts against the organization's daily invitation limit.\n\nA contact with **no email** also gets a link, when the organization's contact fields make email optional for staff. The page then asks the person for their email, confirms it with a code, and puts it on this contact before they make their account. If the email already belongs to a contact with the same name (a returning guest), this contact is merged into that one and `contact.merged` is sent. Each call returns a new such link, and none of them counts against the daily limit. The earlier ones keep working until they expire, or until the club invites the contact on their phone. Opened by someone who has made their account, such a link takes them to sign in.\n\nBecause 1club cannot tell where the link went, accepting it proves nothing about the person's email or phone: it sets a password only on an account nobody has signed into yet, and someone who already has a 1club account joins by signing in to it. A contact with a phone and no email accepts with a code sent to that phone, when phone sign-in is on for the organization. Member invitations only: staff are invited in 1club.\n",
         "tags": ["Contacts"],
         "security": [
           {
@@ -26713,7 +27140,7 @@
                       "type": "string",
                       "format": "uri",
                       "description": "The link to send. It accepts the invitation, so treat it as a secret.",
-                      "example": "https://yourclub.portal.1club.ai/accept-invitation?token=4f1c..."
+                      "example": "https://yourclub.1club.me/accept-invitation?token=4f1c..."
                     },
                     "expiresAt": {
                       "type": "string",
@@ -26725,7 +27152,7 @@
             }
           },
           "400": {
-            "description": "The contact cannot be reached (`CONTACT_NOT_REACHABLE`): it has neither an email nor a phone, or only a phone while phone sign-in is off for the organization.\n",
+            "description": "The contact cannot be reached (`CONTACT_NOT_REACHABLE`): the contact has no email, and their phone cannot be used because they have none or phone sign-in is off. Where the organization makes email optional, this happens only to a contact who already has a login without an email, such as one invited on their phone.\n",
             "content": {
               "application/json": {
                 "schema": {
@@ -29516,7 +29943,7 @@
       "get": {
         "operationId": "listFormSubmissions",
         "summary": "List form submissions",
-        "description": "What people answered on the organization's forms, answered ones first and newest first, then invitations nobody has filled in yet (`status: pending`). Each submission's `answers` lists every question with its answer in the order the form asked it: the built-in fields (by key, such as `firstName`), then custom fields (by name), then the form's own questions (by their label). Read only. Answers are personal data and can hold health declarations: treat them as such.\n\n`contactId` matches the contact a submission was filed against and the lead a visitor's answers created. `search` is full text over the answers: every word must appear, accents are ignored and word starts match, so `knee` finds \"knees\" and `pena` finds \"Peña\".\n",
+        "description": "What people answered on the organization's forms, answered ones first and newest first, then invitations nobody has filled in yet (`status: pending`). Each submission's `answers` lists every question with its answer in the order the form asked it: the built-in fields (by key, such as `firstName`), then custom fields (by name), then the form's own questions (by their label). Read only. Answers are personal data and can hold health declarations: treat them as such. Requires `form-submissions:read`.\n\n`contactId` matches the contact a submission was filed against and the lead a visitor's answers created. `search` is full text over the answers: every word must appear, accents are ignored and word starts match, so `knee` finds \"knees\" and `pena` finds \"Peña\".\n",
         "tags": ["Form submissions"],
         "security": [
           {
@@ -29596,7 +30023,7 @@
             "$ref": "#/components/responses/PlatformUnauthorized"
           },
           "403": {
-            "description": "API key is missing the required `contacts:read` scope",
+            "description": "API key is missing the required `form-submissions:read` scope",
             "content": {
               "application/json": {
                 "schema": {
@@ -40140,7 +40567,7 @@
       "get": {
         "operationId": "getWebTrafficReport",
         "summary": "Website and member portal traffic for a period",
-        "description": "The admin's Website and Apps › Web Traffic report: what members and visitors did on the club's website and member portal over a period (the 1club App's activity is mostly not tied to a club yet, so `public_app` is usually empty). `totals` holds the events recorded, the unique visitors (a signed-in member, or an anonymous browser, counted once across every source) and the signed-in members among them. `bySource` splits the events and unique visitors by where they happened (`website`, `portal`, `public_app`), `byEvent` counts each kind of event (a page view, a login, a booking started), and `trend` gives each day's events and unique visitors. Days are the organization's own calendar days.\n\nReadable with `analytics:read`. The members who were most active (`rows`, the first `topMembers`, most events first) need `contacts:read` as well: without it `rows` is null and the figures come alone; `rowsScope` names the scope. A period may span at most 366 days. Reports have their own limit of 20 requests a minute, on top of the platform's.\n",
+        "description": "The admin's Website and Apps report: what members and visitors did on the club's website and member portal over a period, and who booked in an app. `totals` leads with the page's four headline figures: the website and portal's `visitors`, of them who `booked` or paid, the `conversionRate` between the two (in percent), and `peopleBookingInApp`, the people who booked with the organization in an app (the 1club App, or its own Branded App), each counted once. `comparison` holds the same four for the neighbouring period of the same shape (`compare=previous_period`, the default) or the same dates a year earlier, with how each moved, the conversion rate in percentage points; a period still running is compared with the same elapsed part of the other, and nothing is compared while its first day is not over (`comparison` is null). `totals` also holds the events recorded, the unique visitors (a signed-in member, or an anonymous browser, counted once across every source) and the signed-in members among them. `funnel.steps` follows the visitors to a booking: who looked at what to book, signed in or signed up, and booked or paid, each person counted once at every step up to the furthest they reached. `bySource` splits the events and unique visitors by where they happened (`website`, `portal`, `public_app`; the 1club App's events are mostly not tied to a club yet, so `public_app` is usually empty), `byEvent` counts each kind of event (a page view, a login, a booking started), and `byApp` the people booking in each app. `trend` gives each day's events, unique visitors and people booking in an app. The funnel and the headline figures follow `source` but not `eventName`; the people booking in an app are bookings, not events, so neither narrows them. Days are the organization's own calendar days.\n\nReadable with `analytics:read`. The members who were most active (`rows`, the first `topMembers`, most events first) need `contacts:read` as well: without it `rows` is null and the figures come alone; `rowsScope` names the scope. A period may span at most 366 days. Reports have their own limit of 20 requests a minute, on top of the platform's.\n",
         "tags": ["Reports"],
         "security": [
           {
@@ -40170,6 +40597,16 @@
           },
           {
             "in": "query",
+            "name": "compare",
+            "schema": {
+              "type": "string",
+              "enum": ["previous_period", "previous_year", "none"],
+              "default": "previous_period"
+            },
+            "description": "What to compare the headline figures with."
+          },
+          {
+            "in": "query",
             "name": "source",
             "schema": {
               "type": "string",
@@ -40183,7 +40620,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Only the events of this name, as `byEvent` lists them."
+            "description": "Only the events of this name, as `byEvent` lists them. It narrows neither the funnel nor the headline figures."
           },
           {
             "in": "query",
@@ -40204,7 +40641,7 @@
               "enum": ["none", "summary", "all"],
               "default": "none"
             },
-            "description": "Whether the answer carries pictures, as `chart` (and `moreCharts`) beside its figures - none (the default), the day-by-day unique visitors and events, or every one (adding the headline figures and the unique visitors of each source)."
+            "description": "Whether the answer carries pictures, as `chart` (and `moreCharts`) beside its figures - none (the default), each day's unique visitors and people booking in an app, or every one (adding the headline figures with their change, the funnel, the unique visitors of each source and the people booking in each app)."
           },
           {
             "in": "header",

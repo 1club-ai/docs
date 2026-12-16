@@ -29,6 +29,8 @@ keywords:
     ecr,
     pairing code,
     not responding,
+    registration number,
+    device not added,
   ]
 ---
 
@@ -63,7 +65,7 @@ Typical uses:
 ## Before you start
 
 - myPOS is a **paid-plan** integration. On the Free plan and during the free trial, **Activate** is greyed out until you upgrade.
-- Configuring myPOS requires the **settings.manage.organization** permission. Viewing its settings requires **settings.read.organization**.
+- Configuring myPOS requires the **settings.update.extended** permission. Viewing its settings requires **settings.read.extended**.
 - **Test** mode needs no credentials. 1club ships shared sandbox credentials, so you can run the full hosted checkout with myPOS test cards before signing up for anything.
 - **Live** hosted checkout needs a myPOS merchant account with an **Online (Checkout) Store**. You configure 1club with credentials from that store. See [Where to get your myPOS credentials](#where-to-get-your-mypos-credentials) below.
 - Each company takes online card payments through one provider at a time: Stripe, myPOS, or DatecsPay. If another one already takes them, turn its online payments off first, or use myPOS for terminals only. See [One online card provider per company](#one-online-card-provider-per-company).
@@ -238,12 +240,48 @@ A cabled device has no connection to 1club of its own. The **myPOS Connector** a
 
 ## Install the myPOS Connector app
 
-Install the app on the computer your Go 2 or Carbon Fiscal is plugged into, usually the reception computer. It runs on Windows 10 or 11, macOS 12 or later, and Linux (beta), and installs without an administrator password.
+Install the app on the computer your Go 2 or Carbon Fiscal is plugged into, usually the reception computer. It runs on Windows 10 or 11, macOS 12 or later, and Linux (beta), and installs without an administrator password. It takes about five minutes.
 
-1. In 1club, go to **Settings** > **Sales** > **Payment terminals**, click **Add payment terminal**, choose **myPOS terminal** and the **Club**, choose **Cabled terminal** if 1club asks how it connects, then click **Get a pairing code**. Keep the dialog open: it has the download links for each computer, and the code.
-2. Download and install the app for your computer. It opens on **Connect this computer to 1club**.
-3. Type the pairing code under **Pairing code** and press **Connect**. The code works once, until the time shown.
-4. On **Connect your myPOS device**, the app lists the devices it finds on USB. Check that it is the device on your desk and press **Use this device**. If it finds nothing, see [Set up a Go 2](#set-up-a-go-2) or [Set up a Carbon Fiscal](#set-up-a-carbon-fiscal), then press **Search again**.
+<Steps>
+  <Step title="Download the myPOS Connector">
+    Download the installer for the reception computer. Each link always gives the newest version.
+
+    | Computer | Download |
+    | --- | --- |
+    | Windows (most PCs) | [myPOS Connector for Windows](https://downloads.1club.ai/payment-bridge/mypos/1club-payment-bridge-mypos-windows-x64-setup.exe) |
+    | Windows on Arm (Surface Pro X, Copilot+ PCs with Snapdragon) | [myPOS Connector for Windows on Arm](https://downloads.1club.ai/payment-bridge/mypos/1club-payment-bridge-mypos-windows-arm64-setup.exe) |
+    | Mac with Apple silicon (M1 or later) | [myPOS Connector for Mac, Apple silicon](https://downloads.1club.ai/payment-bridge/mypos/1club-payment-bridge-mypos-macos-arm64.pkg) |
+    | Mac with Intel | [myPOS Connector for Mac, Intel](https://downloads.1club.ai/payment-bridge/mypos/1club-payment-bridge-mypos-macos-x64.pkg) |
+    | Linux, 64-bit PC (beta) | [myPOS Connector for Linux](https://downloads.1club.ai/payment-bridge/mypos/1club-payment-bridge-mypos-linux-x64-beta.AppImage) |
+
+    Not sure which Mac you have? Open the Apple menu > **About This Mac**: **Chip** means Apple silicon, **Processor** means Intel. The pairing dialog in 1club (next steps) offers the same downloads too.
+
+  </Step>
+  <Step title="Install it">
+    <Warning>
+      The installers aren't signed yet, so the computer warns you before it installs them. The app is safe to install.
+      - **Windows** shows **Windows protected your PC**: click **More info**, then **Run anyway**.
+      - **Mac** says the installer can't be opened: click **Done**, open **System Settings** > **Privacy & Security**, and click **Open Anyway** next to the message about the installer.
+    </Warning>
+
+    - **Windows** - double-click the downloaded `-setup.exe` file. It installs for the logged-in user and opens the app when it is done.
+    - **Mac** - double-click the downloaded `.pkg` file and choose **Continue**, then **Install**. To install without an administrator password, choose **Install for me only** when the installer asks where.
+    - **Linux** - make the `.AppImage` file executable (right-click it, **Properties** > **Permissions** > **Allow executing file as program**) and double-click it. To reach a device on a USB cable, your user must be in the `dialout` group: run `sudo usermod -aG dialout $USER`, then log out and back in.
+
+    The app opens on **Connect this computer to 1club**.
+  </Step>
+  <Step title="Get a pairing code in 1club">
+    Tick **Terminal** under [Capabilities](#capabilities) first, for the company that bills for the gym. A cabled device needs no terminal credentials.
+
+    In 1club, go to **Settings** > **Sales** > **Payment terminals**, click **Add payment terminal**, choose **myPOS terminal** and the **Club**, choose **Cabled terminal** if 1club asks how it connects, then click **Get a pairing code**. Keep the dialog open until the device is in the list: if 1club does not add the device, the dialog says why.
+  </Step>
+  <Step title="Connect the app to 1club">
+    In the app, type the pairing code under **Pairing code** and press **Connect**. The code works once, until the time shown, 10 minutes after you get it. The time limit is only for typing the code: once the app is connected, you can choose the device later.
+  </Step>
+  <Step title="Choose your device">
+    On **Connect your myPOS device**, the app lists the devices it finds on USB. Check that it is the device on your desk and press **Use this device**. If it finds nothing, see [Set up a Go 2](#set-up-a-go-2) or [Set up a Carbon Fiscal](#set-up-a-carbon-fiscal), then press **Search again**.
+  </Step>
+</Steps>
 
 The window then shows the device and its parts, the **POS terminal** and, on a Carbon Fiscal, the **Fiscal device**, each **Connected** or **Not responding**, and the **1club connection**. While the window is open on the devices, the app checks every second that each idle device still answers, so a device that is unplugged or switched off shows **Not responding** within a few seconds.
 
@@ -289,12 +327,14 @@ The Carbon Fiscal is a card terminal and a fiscal device in one box, for gyms in
 
 On the Carbon Fiscal, open the **AndroidFiscalService** app. Each mode there is a button that switches the mode on or off:
 
-- Switch **USB Принтер** (USB Printer) **on**. The device answers the computer only while it is on.
-- Switch **WiFi Принтер** (WiFi Printer) **off**. While it is on, the device offers no USB connection at all, even with USB Printer on, and the app cannot find it. Its Wi-Fi mode has no password either, so anything on your network could send it receipts or payments.
+- Switch **USB Printer** to **on**. The device answers the computer only while it is on.
+- Switch **WiFi Printer** to **off**. While it is on, the device offers no USB connection at all, even with USB Printer on, and the app cannot find it. Its Wi-Fi mode has no password either, so anything on your network could send it receipts or payments.
 
 Connect it to the computer with a USB data cable, straight into the computer rather than through a hub or dock. Then add it in the myPOS Connector app, where it is listed as **myPOS Carbon Fiscal** and its device number, and press **Use this device**.
 
-1club checks that the device belongs to your company: the company number it reports must match the **registration number** of the [billing entity](/settings/billing-entities) that bills for the gym. If the billing entity has no registration number yet, 1club asks you to confirm the one the device reports, under **Confirm the billing entity**, and saves it. A device registered to another company is not added.
+1club checks that the device belongs to your company: the company number it reports must match the **registration number** of the [billing entity](/settings/billing-entities) that bills for the gym. If the billing entity has no registration number yet, 1club asks you to confirm the one the device reports, under **Confirm the billing entity**, and saves it. A device registered to another company is not added, and the pairing dialog shows the company number it reported.
+
+Keep the registration number as it is afterwards. If it stops matching, the Carbon Fiscal goes offline in 1club and takes no payments or receipts until the numbers match again.
 
 ### Take cards on it
 
@@ -318,15 +358,38 @@ The Carbon Fiscal keeps no operators of its own, so there is nothing to check on
 
 ### When it stops answering
 
-The Carbon Fiscal sometimes stops answering over USB while its cable is still in: after the cable is pulled out and plugged back in, and sometimes after a card payment fails. myPOS knows the problem. Nothing the computer sends brings it back, so the myPOS Connector app shows it as **Not responding**.
+The Carbon Fiscal sometimes stops answering over USB while its cable is still in: after the cable is pulled out and plugged back in, and sometimes after a card payment fails. Nothing the computer sends brings it back, so the myPOS Connector app shows it as **Not responding**.
 
-To bring it back, open **AndroidFiscalService** on the device and switch **USB Принтер** off and on. The app finds it again within a few seconds.
+To bring it back, open **AndroidFiscalService** on the device and switch **USB Printer** off and on. The app finds it again within a few seconds.
 
 ### Cancelling a payment
 
 The Carbon Fiscal has no way for the till to stop a payment once it has started. While a payment is on the device, the till shows no **Cancel** and says to cancel it on the terminal. Press **X** on the device: the payment ends as not charged, and the sale stays open for another payment.
 
 Any error the device answers with ends the payment as not charged, whether the customer cancelled, the bank declined, or the device refused it. Only a payment the device never answered, for example because the cable came out mid-payment, needs a person to check it (see [Payments that did not finish](#payments-that-did-not-finish)).
+
+## When a connected device is missing from 1club
+
+**Connected** and **Online** in the myPOS Connector app mean that the device answers and the computer is paired. They do not mean that 1club added the device. If it is not under **Settings** > **Sales** > **Payment terminals**, find your case here:
+
+| What you see | Why | What to do |
+| --- | --- | --- |
+| The pairing code expired and the app still asks for one | The code was not typed in time. | Get a new code. |
+| The pairing code expired, but the app shows **Online** | The code did its job and the computer is paired. The device is missing for another reason. | Check the other rows. You don't need a new code for this. |
+| A Go 2 is missing | It waits for you to confirm it. | Click **Add payment terminal** and confirm it under **Waiting to be added**. |
+| The pairing dialog says **Paired**, but the device is missing | **Terminal** is off in myPOS for the company that bills for the gym. | Tick **Terminal** under [Capabilities](#capabilities) and save, then restart the app. |
+| The pairing dialog says the device is registered to another company number | The Carbon Fiscal's company number is not the **Registration Number** of the [billing entity](/settings/billing-entities). | If the number in 1club is wrong, correct it, then restart the app. If it is right, the device is registered to another company: contact myPOS. |
+| The pairing dialog says the company has no registration number, or you closed it before confirming | 1club has nothing to check the Carbon Fiscal against. | Fill in the **Registration Number** of the billing entity, then restart the app. |
+| A Carbon Fiscal is only under **Fiscal** | Its pairing code came from **Add fiscal device**. | Click **Add payment terminal** and choose the fiscal device under **Add**. |
+| A Go 2 is not under **Waiting to be added** either | Its pairing code came from **Add fiscal device**, or **Terminal** is off. | Tick **Terminal** if it is off, then restart the app. Otherwise pair again with a code from **Payment terminals**. |
+
+To restart the app, choose **Quit** in its system tray menu (the menu bar on a Mac) and open it again. Closing the window is not enough, because the app keeps running. 1club checks the devices again when the app starts. Then close the pairing dialog and reload **Payment terminals**.
+
+If you still can't tell why, pair again and watch the dialog:
+
+1. In the app, open **1club connection** and check that it shows the right gym.
+2. Press **Disconnect from 1club**. This removes every device the computer runs from 1club.
+3. Get a new code and connect again, with the dialog open (see [Install the myPOS Connector app](#install-the-mypos-connector-app)).
 
 ## Remove a device and add it back
 
@@ -383,7 +446,7 @@ For an outstanding charge, you can send the member a link to pay through myPOS i
 2. From its actions, choose **Send myPOS payment link**. This is available only while myPOS is active and the charge is still payable (pending, overdue, or partially paid).
 3. Check the amount and the member's name and email, then click **Send link**.
 
-The member receives an email with a link that opens myPOS hosted checkout for the exact amount due. Each link is valid for **7 days**. Sending payment links requires the **billing.manage.organization** permission.
+The member receives an email with a link that opens myPOS hosted checkout for the exact amount due. Each link is valid for **7 days**. Sending payment links requires the **billing.create.extended** permission.
 
 ## What syncs
 
@@ -417,12 +480,13 @@ You stay on the myPOS page afterwards, with the form reset. Your saved credentia
 - **myPOS refused the terminal credentials and 1club stopped trying** - see [Terminal credential lockout](#terminal-credential-lockout). Fix the client ID or secret, and use **Allow another attempt** only after myPOS confirms your account is not locked.
 - **Save or Deactivate is refused because a payment is in progress on a card reader** - finish or cancel that payment on the reader, then try again.
 - **Live payments fail but test mode works** - double-check you are in **Live** mode and that you entered live credentials (a Configuration Pack from your real store, not the sandbox).
-- **The myPOS Connector app finds no device** - check that the cable is a data cable and goes straight into the computer. On a Go 2, check **Change Profile**, **Host Type**, and **myPOS host connection** (see [Set up a Go 2](#set-up-a-go-2)). On a Carbon Fiscal, check that **USB Принтер** is on and **WiFi Принтер** is off. Then press **Search again**.
-- **A Carbon Fiscal shows Not responding although it is on and plugged in** - switch **USB Принтер** off and on in **AndroidFiscalService**. See [When it stops answering](#when-it-stops-answering).
+- **The myPOS Connector app finds no device** - check that the cable is a data cable and goes straight into the computer. On a Go 2, check **Change Profile**, **Host Type**, and **myPOS host connection** (see [Set up a Go 2](#set-up-a-go-2)). On a Carbon Fiscal, check that **USB Printer** is on and **WiFi Printer** is off. Then press **Search again**.
+- **A Carbon Fiscal shows Not responding although it is on and plugged in** - switch **USB Printer** off and on in **AndroidFiscalService**. See [When it stops answering](#when-it-stops-answering).
 - **A Go 2 shows Not responding** - check that it is on, that its cable is in, and that it is still in the **ECR/ERP** profile with **Host Type** set to **USB cable**.
 - **The till says the terminal is waiting on an earlier payment** - an earlier payment on it never finished. See [Payments that did not finish](#payments-that-did-not-finish).
 - **A Carbon Fiscal prints no fiscal receipts** - an earlier card payment on it has not been decided yet, so it holds every other receipt. Decide that payment first (see [Payments that did not finish](#payments-that-did-not-finish)).
 - **A Go 2 is not under Payment terminals** - it waits to be confirmed. Click **Add payment terminal** and confirm it under **Waiting to be added**.
+- **The app shows a device as Connected, but it is not in 1club** - 1club has not added it, for example because the company number does not match. See [When a connected device is missing from 1club](#when-a-connected-device-is-missing-from-1club).
 
 ## Worked examples
 

@@ -48,7 +48,9 @@ Response:
       "pipelineStageId": null,
       "sourceId": null,
       "assignedToId": null,
-      "createdAt": "2026-07-01T09:12:00.000Z"
+      "createdAt": "2026-07-01T09:12:00.000Z",
+      "login": { "createdAt": "2026-07-01T09:12:00.000Z" },
+      "homeClub": { "id": 12, "name": "South Yarra" }
     }
   ],
   "total": 1,
@@ -63,6 +65,29 @@ tell whether more pages exist. Results are ordered by name.
 - `uuid` - a stable, unguessable identifier. Prefer it over `id` when you store a reference.
 - `type` - the derived contact type, for example `contact`, `member`, or `lead`. `archived` marks a retired contact.
 - `pipelineStageId`, `sourceId`, `assignedToId` - the sales pipeline stage the contact is in, where they came from, and the staff member following them up. See [Pipeline stages and contact sources](#pipeline-stages-and-contact-sources).
+- `login` - the contact's login with the gym, as `{ "createdAt": ... }`. See [Login and home gym](#login-and-home-gym).
+- `homeClub` - the gym the contact belongs to, as `{ "id": ..., "name": ... }`. See [Login and home gym](#login-and-home-gym).
+
+### Login and home gym
+
+Not every contact signed up. Staff add people by hand, and imports bring them in.
+`login` tells the two apart:
+
+- It is set once the person has a login with the gym: they signed up, or accepted an invitation. `createdAt` is when the login was first made. For someone who was invited, or who had to confirm their email, it is when that began. Someone who left and came back, or whose duplicate was merged into this contact, keeps the earlier date, so use the event below, not this date, to find new sign-ups.
+- It is `null` for a contact with no login, and while an invitation or an email confirmation is still waiting.
+- Staff have a login too. A coach added by a schedule import has one before they sign in for the first time. Tell them apart by `type`, which is `staff`.
+- A family member added during someone's sign-up gets a login of their own.
+
+When a contact you already know signs up, `contact.updated` arrives with `login` in
+`changedFields`. It arrives when the login goes too, so read the contact to see which.
+Someone new who signs up sends `contact.created`, and the contact already has `login`
+when you read it.
+
+`homeClub` is the gym of the membership the person holds now. A running membership comes
+before a paused one, and a paused one before one that has not started. It is `null` when
+they hold no current membership, so someone who has only signed up has no home gym yet.
+It follows the membership, so there is no contact event for it: watch the `membership.*`
+events, which carry `clubId`. A key with only `contacts:read` can read it.
 
 ### Matching is case-insensitive and cross-script
 
@@ -120,13 +145,18 @@ Body fields:
 - `firstName` (required)
 - `lastName` (optional)
 - `email` (optional)
-- `phone` (optional) - stored in international form (for example `+359877762016`) when it is a valid number for the organization's country, and as given otherwise
+- `phone` (optional) - stored in international form (for example `+359888123456`) when it is a valid number for the organization's country, and as given otherwise
 - `pipelineStageId` (optional) - put the contact in the sales pipeline at this stage
 - `sourceId` (optional) - where the contact came from
 - `assignedToId` (optional) - the staff member following them up
 
-At least one of `email` or `phone` is required, so the person stays reachable and
-findable. Email is normalized to lower case.
+Whether you must send an `email` or a `phone` follows the organization's
+[contact fields](/settings/contacts#standard-fields), in the **Admin** column of the gym's settings:
+
+- **Email or phone is required for staff** - send at least one of the two. Either one is enough. This is the default, because email starts out required.
+- **Both are optional for staff** - you can create a contact with neither. Use this for guests whose details you don't have, such as reservations from a booking site that hides them. Leave `email` out rather than sending a made-up address.
+
+Email is normalized to lower case.
 
 Response (`201 Created`) is the created contact.
 
@@ -156,7 +186,7 @@ curl -X PATCH "https://api.1club.ai/v1/platform/contacts/300" \
 Returns the updated contact.
 
 - The display `name` is always recomputed from `firstName` and `lastName`, and the phone is canonicalized as on create.
-- A contact must keep at least one of `email` or `phone`.
+- A contact must keep at least one of `email` or `phone` when the organization's [contact fields](/settings/contacts#standard-fields) mark either one as required for staff. Where both are optional, you can clear both.
 - An `email` already used by another contact in the organization is a `409`.
 - The `email` of a contact whose address is also their 1club login cannot be changed (`400`). The person changes it themselves.
 - Clearing a field the organization marks as required for staff is a `400` naming the field.
@@ -194,7 +224,7 @@ Response:
 ```json
 {
   "contactId": 300,
-  "url": "https://yourgym.portal.1club.ai/accept-invitation?token=4f1c...",
+  "url": "https://yourgym.1club.me/accept-invitation?token=4f1c...",
   "expiresAt": "2026-12-02T12:57:00.965Z"
 }
 ```
@@ -213,6 +243,8 @@ Calling again while the link is still live returns the same link and expiry, so 
 
 A new link is issued when the earlier one has expired, or when the gym has since sent the person an invitation from 1club. The earlier link then stops working. Each new link counts against the organization's daily invitation limit.
 
+A [link that asks for an email](#contacts-with-no-email) is different. Each call returns a new link, and none of them counts against the daily invitation limit. The earlier ones keep working until they expire, or until the gym invites the contact on their phone. If the person has already made their account, opening such a link takes them to sign in.
+
 ### What the person sees
 
 1club can't tell where you sent the link, so opening it proves nothing about who the person is. Their path depends on whether they already have a 1club account:
@@ -220,14 +252,33 @@ A new link is issued when the earlier one has expired, or when the gym has since
 - **New to 1club** - they set a password on the gym's page and become a member.
 - **Already has a 1club account** - they sign in to it, with their password or the Google or Apple account they use. The link never opens an existing account on its own.
 - **A phone number but no email** - they accept with a code sent to that phone. This needs phone sign-in to be on for the gym.
+- **No email, and no phone they can sign in with** - the page asks for their email first. See [Contacts with no email](#contacts-with-no-email).
 
 Only members can be invited this way. Staff are invited in 1club.
+
+When the person accepts the invitation, the **Account activated** [automation trigger](/marketing/automations#contact-lifecycle) fires. Use it to send a welcome message or start an onboarding flow.
+
+### Contacts with no email
+
+You can get a link for a contact with no email or phone when the organization's [contact fields](/settings/contacts#standard-fields) leave email optional for staff. The same goes for a contact with only a phone while phone sign-in is off.
+
+1. The person opens the link and enters their email.
+2. 1club emails them a code, and they type it on the page.
+3. The confirmed email is saved on that same contact, so their bookings and memberships stay in one place.
+4. They finish creating their account.
+
+If the email already belongs to another contact in the gym, the names decide what happens:
+
+- **Same name** - this is a returning guest. The contact you invited is merged into the one that already has the email, and the [`contact.merged`](/api-reference/channel-integration/webhooks#event-types) webhook event is sent. Use `data.mergedIntoId` as their `contactId` from then on. If they already have an account at the gym, they sign in instead of creating one.
+- **Different name** - the email is refused, and the person is asked to use another one or contact the gym.
+
+Where email is required for staff, the call answers `CONTACT_NOT_REACHABLE` for such a contact. Where email is optional, it does so only when the contact already has a login without an email, such as one the gym invited on their phone.
 
 ### Errors
 
 | Status | `code` | Meaning |
 | --- | --- | --- |
-| `400` | `CONTACT_NOT_REACHABLE` | The contact has no email or phone, or only a phone while phone sign-in is off. Add an email first. |
+| `400` | `CONTACT_NOT_REACHABLE` | The contact has no email, and their phone cannot be used because they have none or phone sign-in is off. Where the organization makes email optional, this happens only to a contact who already has a login without an email, such as one invited on their phone. Add an email first. |
 | `404` | `NOT_FOUND` | No contact with that id exists in your organization. |
 | `409` | `NOT_INVITABLE` | The contact is archived, already a member or staff, or their 1club account belongs to another contact in the gym. |
 | `409` | `PHONE_NOT_VERIFIED_ON_ACCOUNT` | The contact has only a phone, and it is not the number verified on their existing 1club account. Add their email first. |
@@ -245,9 +296,9 @@ Every contact carries `marketingConsent`: whether they agreed to the gym's marke
 }
 ```
 
-- `status` - `granted` (they said yes), `refused` (they said no) or `unanswered`. Where the gym needs a yes first (in the EU, the EEA, the UK and Switzerland), an `unanswered` contact gets no marketing. Elsewhere they get it until they say no. A `refused` contact gets no marketing email or texts.
+- `status` - `granted` (they said yes, or they are an existing customer of the gym who hasn't said no), `refused` (they said no) or `unanswered`. Only a `granted` contact gets marketing email or texts, in every country.
 - `answeredAt` - when they gave the current answer, or `null`.
-- `source` - where the current answer came from: `signup`, `portal`, `email_settings_link`, `unsubscribe_link`, `newsletter`, `form`, `document`, `staff`, `api`, `account_deletion`, `existing_contact` (a contact the gym already had when opt-in began, or imported) or `migration`. It is `null` when unanswered, or when the answer predates the history.
+- `source` - where the current answer came from: `signup`, `portal`, `email_settings_link`, `unsubscribe_link`, `newsletter`, `form`, `document`, `staff`, `api`, `account_deletion`, `existing_customer` (a customer of the gym, with a membership or a paid purchase, carried over when marketing consent began, at their first purchase or when imported; not a yes) or `migration`. It is `null` when unanswered, or when the answer predates the history.
 
 A STOP reply is separate: it blocks every text, whatever the answer, and is not shown here. See [Marketing consent](/members/marketing-consent) for how answers are collected.
 
@@ -298,9 +349,28 @@ The usual paging applies (`limit`, `offset`). A contact that is not in the gym i
   `membership.created` event arrives, rather than only when the contact is created.
 </Note>
 
+## Guest passes
+
+Requires the `contacts:read` scope. Lists the guest passes a member holds, newest grant first. A guest pass lets a member bring a friend who is not a member for one free visit, a class or a day at the gym. A pass belongs to the member, not to a membership, so a change of plan neither grants nor removes one. How many a plan grants each year is `guestPassAllowance` on the [plan](/api-reference/channel-integration/plans#what-the-fields-mean-for-a-sale).
+
+```bash
+curl "https://api.1club.ai/v1/platform/contacts/300/guest-passes?status=available" \
+  -H "Authorization: Bearer 1club_sk_live_..."
+```
+
+Each pass has:
+
+- `guestPassId`, `contactId`, `source` and `membershipId` - the pass, the member who holds it, whether the `plan` or `staff` granted it, and the membership that granted it (`null` for a pass staff issued).
+- `status` - `available`, `reserved`, `used`, `revoked` or `expired`. An unused pass past its `expiresAt` reads as `expired` at once.
+- `grantedAt`, `expiresAt` and `lastDay` - when it was granted, when it stops being usable, and the last day it can be used on (`yyyy-MM-dd`).
+- `reservedAt`, `usedAt`, `revokedAt` and `revokeReason` - when each happened, `null` until it does.
+- `visit` - once the pass is reserved, the guest (`guestContactId`, `guestName`), the `clubId` and either the class (`bookingId`, `classId`, `className`, `startTime`) or the day (`visitDate`). It stays after the visit and is `null` while the pass is unused.
+
+Filter with `status`. `status=available` with the response's `total` is how many passes a member has left. The usual paging applies (`limit`, `offset`). A contact of another organization, or one that does not exist, is a `404`.
+
 ## Notes
 
-Requires the `contacts:read` scope to list and `contacts:write` to add. Notes are what the gym's team writes about a person: an injury, a preference, what was agreed on the phone. They are personal data and can hold health details.
+Requires the `contact-notes:read` scope to list and `contacts:write` to add. `contacts:read` used to include notes and no longer does: add the scope to a key that reads them, or the request returns a 403. Notes are what the gym's team writes about a person: an injury, a preference, what was agreed on the phone. They are personal data and can hold health details.
 
 ```bash
 curl "https://api.1club.ai/v1/platform/contact-notes?contactId=300" \
@@ -347,7 +417,8 @@ curl "https://api.1club.ai/v1/platform/pipeline-stages" \
     means they are new.
   </Step>
   <Step title="Create when new">
-    Call **Create a contact** with at least an email or a phone.
+    Call **Create a contact** with an email or a phone. Where the organization
+    makes both optional for staff, you can create the contact with neither.
   </Step>
   <Step title="Book with the id">
     Pass the resolved `contactId` on [Create a

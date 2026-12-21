@@ -8,19 +8,20 @@ This integration loads a Google Tag Manager (GTM) container on your 1club public
 
 ## When to use it
 
-Use it when you want your own analytics and ad tags on the pages where members sign up, book, and pay. 1club pushes standard events (page views, sign-up, login, booking, payment, form submit) to the dataLayer, so you can wire them to GA4 or any tag without a redeploy. Consent stays in your hands too: the container works with Google Consent Mode configured in GTM.
+Use it when you want your own analytics and ad tags on the pages where members sign up, book, and pay. 1club pushes standard events (page views, sign-up, login, booking, form submit) and GA4's own ecommerce events for joining a plan (`view_item`, `begin_checkout`, `add_payment_info`, `purchase`) to the dataLayer, so you can wire them to GA4 or any tag without a redeploy. Consent stays in your hands too: the container works with Google Consent Mode configured in GTM.
 
 Typical uses:
 
 - **Measuring which ads produce bookings** - forward the `booking_created` event to GA4 and the Meta Pixel, so booking conversions are attributed to campaign and surface.
 - **Separating website leads from portal sign-ups** - trigger on `sign_up`, remap `form_submitted` to GA4's `generate_lead`, and split the reports with `event_source`.
-- **Reporting portal purchases as revenue** - forward `payment_success` to GA4's `purchase` with `transaction_id`, `value`, and `currency`, so checkout revenue appears in GA4's monetization reports.
+- **Reporting purchases as revenue** - 1club pushes GA4's `purchase` event itself, with `transaction_id`, `value`, `currency`, `tax`, and the items bought, so checkout revenue appears in GA4's monetization reports as soon as a GA4 tag in your container reads it.
+- **Sending members to your own thank-you page** - use [Redirect after purchase](#redirect-after-purchase) to send members to a page on your website after they buy a plan online, so your own tags can report the sale there.
 
 ## Before you start
 
 You need a GTM container ID in the format `GTM-XXXXXXX`. Find it on the workspace overview screen in [tagmanager.google.com](https://tagmanager.google.com), next to your container name.
 
-If you want to use Google Analytics 4, configure the GA4 Configuration tag inside your GTM container. 1club does not accept a standalone GA4 measurement ID - everything goes through GTM.
+If you want to use Google Analytics 4, configure the GA4 Configuration tag inside your GTM container. This integration does not take a GA4 measurement ID - everything goes through GTM. (You can also connect a Google Analytics property directly under **Settings** > **Integrations** > **Google Analytics**; 1club then sends the same ecommerce events to it without a container.)
 
 Google Tag Manager is a **paid-plan** feature. On the Free plan and during the trial you can't save a container ID until you upgrade.
 
@@ -37,6 +38,62 @@ A "Google Tag Manager settings saved." message confirms it, and Google Tag Manag
 The container ID is stored on your organization. The next page load on your member portal and CMS website includes the GTM snippet. No redeploy is required.
 
 To change the container, enter the new ID and click **Save**. If you clear the field and save, the snippet stops loading and Google Tag Manager returns to the available integrations.
+
+## Redirect after purchase
+
+**Redirect after purchase** sends a member to a page of your own, such as a thank-you page on your website, right after they buy a plan online. Use it when your own tags should see the sale on a page you control, or when you want members to land on your website instead of the member area. Left empty, members stay in the member area as before.
+
+### Set it up
+
+1. Open **Settings** > **Integrations** > **Google Tag Manager**.
+2. Enter the page in **Redirect after purchase**, for example `https://www.example.com/thank-you`. The field appears once a container ID is entered or Google Analytics is connected, and it sits under the container settings.
+3. Choose who reports the sale under **Purchase reported by** (see below).
+4. Click **Save**.
+
+To use a different page for one plan, open the plan under **Sales** > **Plans**, expand its **Payment** section, and fill in **Redirect after purchase** there. A plan's own page wins over the one on this page.
+
+### Which addresses are accepted
+
+- It must start with `https://`, with no port and no username or password.
+- Its host must be one of your verified website domains, or share their main domain. If `join.example.com` is verified, `www.example.com` is accepted.
+- It can never be a 1club address.
+
+If an address is refused, the field shows why. The address is checked again at the time of each sale, so a domain you later remove stops being used and the member stays in the member area. If a plan's own page no longer passes, 1club uses the one on this page instead.
+
+### What the address carries
+
+1club adds these to your address, after anything it already has:
+
+| Parameter | What it is |
+| --- | --- |
+| `plan_id` | The plan that was bought |
+| `club_id` | The gym the plan belongs to |
+| `transaction_id` | The sale's id, such as `membership-123`. Use it as the event ID of your own Meta Purchase |
+| `value` | What the member paid today, without tax |
+| `annual_value` | The sale's annual value without tax. Use it as the value of your Meta Purchase, so Meta counts it together with the sale 1club reports itself |
+| `currency` | The sale's currency, such as `USD` |
+| `tax` | The tax charged on the sale |
+
+It never carries anything about the member: no name, email, or phone number. A sale paid only in a payment provider's test mode is not a purchase, so its address carries only `plan_id` and `club_id`. This lets you try your page before going live.
+
+### Purchase reported by
+
+- **1club** (the default) - 1club's own confirmation reports the sale to your container, to Google Analytics if connected, and to the Meta pixel, then sends the member on. Your page does not need to report anything.
+- **The page I redirect to** - your page reports the sale, and 1club's confirmation doesn't, so it is never counted twice. Choose this only if your page's own tags report the purchase, using the parameters above. If they don't, the sale is not counted anywhere.
+
+With **1club**, the redirect waits up to 2 seconds for your tags to send the sale before it leaves the page.
+
+### When it is not used
+
+The redirect only follows a sale a member made online on your member portal or website. It is never used for:
+
+- the 1club app and the 1club.me network, where the sale stays where it was made.
+- the steps of a sign-up form, and Season Plans.
+- sales staff make for a member, and sales that are not settled online (for example a membership left to pay at the gym).
+
+### Remove it
+
+If you uninstall Google Tag Manager, or clear its container ID, and no Google Analytics property is connected, **Redirect after purchase** and **Purchase reported by** are cleared too, since nothing is left to report the purchase. A plan's own page stays.
 
 ## Where the tag loads
 
@@ -67,18 +124,34 @@ The member portal and CMS website push a small set of standard events to `window
 | `sign_up_pending_confirmation` | A member signs up on the portal and still has to confirm their email | `event_source` |
 | `sign_out` | A member logs out of the portal | `event_source` |
 | `booking_created` | A booking is confirmed | `booking_id`, `event_source` |
-| `payment_success` | An online payment returns to the payment success page | `booking_id` (if any), `invoice_id` (if any), `event_source` |
+| `view_item` | A member opens a plan's details, or picks a plan in the join flow | `ecommerce`, `event_source` |
+| `begin_checkout` | The checkout for a plan opens | `ecommerce`, `event_source` |
+| `add_payment_info` | A member submits their payment details for a plan (once per checkout) | `ecommerce`, `event_source` |
+| `purchase` | A sale is confirmed and counts as a purchase | `ecommerce` (with `transaction_id`), `event_source` |
+| `payment_success` | An online payment returns to the payment success page (for example from a payment link) | `booking_id` (if any), `invoice_id` (if any), `event_source` |
 | `form_submitted` | The contact form on a CMS site submits successfully | `form_type` (always `contact` for the contact form), `form_category` (the category the visitor picked, if any), `form_location` (the page path the form was on), `event_source` |
 | `app_download_click` | A visitor clicks an app store badge in the website footer | `store`, `placement`, `event_source` |
 
 All non-`page_view` events also carry `event_source` so you can split GA4 reports by surface.
+
+The four ecommerce events follow GA4's recommended shape. Each carries an `ecommerce` object with:
+
+- `transaction_id` - on `purchase` only: the sale's id, for example `membership-123`.
+- `value` - the amount **without tax**, as GA4 expects, and `currency` as a three-letter code.
+- `tax` - the tax charged on top, when there is any.
+- `items` - one line per item bought, with `item_id` (the plan's id), `item_name`, `item_variant` (the plan's term), `item_brand` (the gym the plan is sold at, else your organization), `price` (without tax) and `quantity`.
+
+`purchase` comes from what the server confirmed, so it is what the member was charged. It is pushed once per sale: a reload or the back button doesn't repeat it, and a sale paid only in a payment provider's test mode is not a purchase, so it is not pushed. None of these events carries anything about the member. If you turn on **Google enhanced conversions** on this page, `purchase` also carries hashed contact details beside `ecommerce`, never inside it.
+
+If you set [Redirect after purchase](#redirect-after-purchase) and choose **The page I redirect to** under **Purchase reported by**, 1club's own confirmation page does not push `purchase`: your page reports it instead.
 
 ### Suggested GA4 mapping
 
 For drop-in GA4 coverage, map the events above to GA4's recommended names where they line up, and pass them through as-is otherwise:
 
 - `sign_up` and `login` already match GA4's recommended events - forward with **Event Name** `{{Event}}` and GA4 surfaces them in the standard user-engagement reports.
-- `payment_success` maps to GA4's `purchase` if you also pass `transaction_id`, `value`, and `currency`. If you don't have those yet, forward as `payment_success` and report on it as a custom event.
+- `view_item`, `begin_checkout`, `add_payment_info`, and `purchase` already use GA4's recommended names and `ecommerce` shape. Trigger on each with a **Custom Event** trigger and send it from a GA4 Event tag with **Send Ecommerce data** turned on, reading the data layer.
+- `payment_success` has no amount or items, so don't map it to `purchase` - the real `purchase` is pushed separately and mapping both counts a sale twice. Forward it as a custom event if you want to count payment-page returns.
 - `form_submitted` is a good fit for GA4's recommended `generate_lead` event. Either forward as `form_submitted` or remap to `generate_lead` in your GA4 Event tag - whichever you prefer for reporting.
 
 ## Cookie consent
@@ -97,7 +170,7 @@ A yoga studio's goal is portal sign-ups from its website. In GTM, add a trigger 
 
 ### Gym reporting membership purchases as revenue
 
-A fitness gym forwards `payment_success` to GA4's `purchase`, adding `transaction_id`, `value`, and `currency` in the GA4 Event tag. Revenue from portal checkout then shows up in GA4's monetization reports alongside the `invoice_id` 1club already passes.
+A fitness gym adds a **Custom Event** trigger on `purchase` and a GA4 Event tag with **Send Ecommerce data** turned on. 1club already pushes the `transaction_id`, the amount without tax, the currency, the tax and the plan as the item, so revenue from portal checkout shows up in GA4's monetization reports with no further mapping.
 
 ## Tips and best practices
 
@@ -125,6 +198,10 @@ The GTM snippet stops loading on the next page load. Visitors who already have a
 | Tag loads on portal but not website (or vice versa) | The page is serving a cached copy from before you saved | Reload the page once to pick up the latest container ID; both surfaces read the same setting |
 | "Enter a container ID like GTM-XXXXXXX." | The container ID doesn't match `GTM-` followed by letters and digits | Copy the exact ID from the GTM workspace overview |
 | Save blocked with a plan message | Your organization is on the Free plan or still in the trial | Upgrade the plan, then save |
+| **Redirect after purchase** is not on the page | No container ID is saved and Google Analytics isn't connected | Save a container ID or connect Google Analytics first |
+| **Redirect after purchase** address refused | It isn't `https`, has a port, or isn't on one of your verified domains | Use an `https` address on your verified website domain |
+| Members aren't sent to the page | The sale was made in the app, on 1club.me, by staff, or isn't settled online | The redirect only follows an online sale on your portal or website |
+| Sales not counted after choosing **The page I redirect to** | Your page's tags don't report the purchase | Report it from your page with `transaction_id` and `annual_value`, or switch **Purchase reported by** back to **1club** |
 
 ## Related
 

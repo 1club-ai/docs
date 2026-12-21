@@ -62,17 +62,17 @@ If an address is refused, the field shows why. The address is checked again at t
 
 ### What the address carries
 
-1club adds these to your address, after anything it already has:
+1club adds these to your address, after anything it already has (a parameter of the same name already on your address is replaced):
 
 | Parameter | What it is |
 | --- | --- |
 | `plan_id` | The plan that was bought |
-| `club_id` | The gym the plan belongs to |
+| `club_id` | The club the membership was sold at. Left out when the membership has none |
 | `transaction_id` | The sale's id, such as `membership-123`. Use it as the event ID of your own Meta Purchase |
 | `value` | What the member paid today, without tax |
 | `annual_value` | The sale's annual value without tax. Use it as the value of your Meta Purchase, so Meta counts it together with the sale 1club reports itself |
 | `currency` | The sale's currency, such as `USD` |
-| `tax` | The tax charged on the sale |
+| `tax` | The tax contained in the price. Left out when there is none |
 
 It never carries anything about the member: no name, email, or phone number. A sale paid only in a payment provider's test mode is not a purchase, so its address carries only `plan_id` and `club_id`. This lets you try your page before going live.
 
@@ -80,6 +80,8 @@ It never carries anything about the member: no name, email, or phone number. A s
 
 - **1club** (the default) - 1club's own confirmation reports the sale to your container, to Google Analytics if connected, and to the Meta pixel, then sends the member on. Your page does not need to report anything.
 - **The page I redirect to** - your page reports the sale, and 1club's confirmation doesn't, so it is never counted twice. Choose this only if your page's own tags report the purchase, using the parameters above. If they don't, the sale is not counted anywhere.
+
+This choice is set once for your whole organization. It applies to a plan's own address too.
 
 With **1club**, the redirect waits up to 2 seconds for your tags to send the sale before it leaves the page.
 
@@ -89,6 +91,7 @@ The redirect only follows a sale a member made online on your member portal or w
 
 - the 1club app and the 1club.me network, where the sale stays where it was made.
 - the steps of a sign-up form, and Season Plans.
+- a portal or checkout embedded in a frame on another site. The member stays where they are, and 1club reports the purchase itself, whatever **Purchase reported by** says.
 - sales staff make for a member, and sales that are not settled online (for example a membership left to pay at the gym).
 
 ### Remove it
@@ -138,8 +141,8 @@ The four ecommerce events follow GA4's recommended shape. Each carries an `ecomm
 
 - `transaction_id` - on `purchase` only: the sale's id, for example `membership-123`.
 - `value` - the amount **without tax**, as GA4 expects, and `currency` as a three-letter code.
-- `tax` - the tax charged on top, when there is any.
-- `items` - one line per item bought, with `item_id` (the plan's id), `item_name`, `item_variant` (the plan's term), `item_brand` (the gym the plan is sold at, else your organization), `price` (without tax) and `quantity`.
+- `tax` - the tax contained in the price. Left out when there is none.
+- `items` - one line per item bought, with `item_id` (the plan's id), `item_name`, `item_variant` (the plan's term), `item_brand` (the club the plan is sold at, else your organization), `price` (without tax) and `quantity`.
 
 `purchase` comes from what the server confirmed, so it is what the member was charged. It is pushed once per sale: a reload or the back button doesn't repeat it, and a sale paid only in a payment provider's test mode is not a purchase, so it is not pushed. None of these events carries anything about the member. If you turn on **Google enhanced conversions** on this page, `purchase` also carries hashed contact details beside `ecommerce`, never inside it.
 
@@ -198,9 +201,9 @@ The GTM snippet stops loading on the next page load. Visitors who already have a
 | Tag loads on portal but not website (or vice versa) | The page is serving a cached copy from before you saved | Reload the page once to pick up the latest container ID; both surfaces read the same setting |
 | "Enter a container ID like GTM-XXXXXXX." | The container ID doesn't match `GTM-` followed by letters and digits | Copy the exact ID from the GTM workspace overview |
 | Save blocked with a plan message | Your organization is on the Free plan or still in the trial | Upgrade the plan, then save |
-| **Redirect after purchase** is not on the page | No container ID is saved and Google Analytics isn't connected | Save a container ID or connect Google Analytics first |
+| **Redirect after purchase** is not on the page | No container ID is entered and Google Analytics isn't connected | Enter a container ID or connect Google Analytics first |
 | **Redirect after purchase** address refused | It isn't `https`, has a port, or isn't on one of your verified domains | Use an `https` address on your verified website domain |
-| Members aren't sent to the page | The sale was made in the app, on 1club.me, by staff, or isn't settled online | The redirect only follows an online sale on your portal or website |
+| Members aren't sent to the page | The sale was made in the app, on 1club.me, by staff, inside a frame on another site, or isn't settled online | The redirect only follows an online sale on your portal or website, opened as its own page |
 | Sales not counted after choosing **The page I redirect to** | Your page's tags don't report the purchase | Report it from your page with `transaction_id` and `annual_value`, or switch **Purchase reported by** back to **1club** |
 
 ## Related

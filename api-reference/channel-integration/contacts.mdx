@@ -1,7 +1,7 @@
 ---
 title: "Contacts"
-description: "Search, open, create, update, and archive the customers your bookings belong to, and get a member invitation link to send yourself."
-keywords: [contacts, customers, crm, search, contactId, platform api, invitation, invite link, onboarding]
+description: "Search, open, create, update, and archive the customers your bookings belong to, and get a member invitation link or a guest sign-in link to send yourself."
+keywords: [contacts, customers, crm, search, contactId, platform api, invitation, invite link, sign-in link, guest access, onboarding]
 ---
 
 Every booking belongs to a **contact** in the gym's 1club CRM. Use these endpoints to
@@ -283,6 +283,69 @@ Where email is required for staff, the call answers `CONTACT_NOT_REACHABLE` for 
 | `409` | `NOT_INVITABLE` | The contact is archived, already a member or staff, or their 1club account belongs to another contact in the gym. |
 | `409` | `PHONE_NOT_VERIFIED_ON_ACCOUNT` | The contact has only a phone, and it is not the number verified on their existing 1club account. Add their email first. |
 | `429` | `INVITE_LIMIT_REACHED` | The organization's daily invitation limit is reached. Try again tomorrow. |
+
+## Create a sign-in link
+
+Requires the `sign-in-links:write` scope. `contacts:write` does not include it.
+
+Creates a link that signs a guest in to the gym's website or member portal with no email address, phone number, or password. Use it for someone the gym can't reach directly, such as a guest whose stay was booked on a holiday rental site. 1club sends nothing: put the link in the messages of the site they booked on. See [Sign-in links](/members/sign-in-links) for what the guest can do.
+
+Send exactly one of:
+
+- `until` - the last day the link works, as `YYYY-MM-DD` on the organization's clock, at most 30 days ahead.
+- `membershipId` - a membership of the contact, or of the household they act for. The link works until the membership ends and follows a changed end date or a cancellation. It never runs past 30 days from the membership's start.
+
+```bash
+curl -X POST "https://api.1club.ai/v1/platform/contacts/300/sign-in-link" \
+  -H "Authorization: Bearer 1club_sk_live_..." \
+  -H "Content-Type: application/json" \
+  -d '{ "membershipId": 812 }'
+```
+
+Response:
+
+```json
+{
+  "contactId": 300,
+  "url": "https://yourgym.1club.me/sign-in-link?token=01965b1e...",
+  "endsAt": "2027-04-08T20:59:59.999Z",
+  "active": true
+}
+```
+
+- `url` - the link to send. It works on several devices until it ends.
+- `endsAt` - when the link and everyone signed in with it stop. With `membershipId` it moves with the membership.
+- `active` - whether the link works now.
+
+<Warning>
+  Whoever has the link is signed in as the contact, and sees the gym codes of the
+  contact and their household. Treat it like a password: send it only to the person
+  it is for, and keep it out of logs.
+</Warning>
+
+A contact has one link at a time. Calling again creates a new link, stops the earlier one, and signs its devices out, so keep the `url` you received instead of asking for it again.
+
+A guest may add their email address in their profile. They then have an ordinary account, the link stops working, and a new one is refused with `CONTACT_HAS_ACCOUNT`.
+
+### Stop a sign-in link
+
+```bash
+curl -X DELETE "https://api.1club.ai/v1/platform/contacts/300/sign-in-link" \
+  -H "Authorization: Bearer 1club_sk_live_..."
+```
+
+Stops the link before it ends and signs out every device that opened it. The contact, their membership, and their bookings stay as they are. The response is the stopped link, with `active: false` and `url: null`.
+
+### Sign-in link errors
+
+| Status | `code` | Meaning |
+| --- | --- | --- |
+| `400` | `INVALID_DATE`, `DATE_IN_PAST`, `DATE_TOO_FAR` | `until` is not a calendar day, is over, or is more than 30 days ahead. |
+| `400` | `MEMBERSHIP_ENDED` | The membership has ended, or its 30 days are over. |
+| `400` | `CONTACT_ARCHIVED` | The contact is archived. |
+| `400` | `NO_MEMBER_SITE` | The organization has no published website or member portal for the link to open. |
+| `404` | `NOT_FOUND` | No such contact or membership in your organization or, when stopping, no link to stop. |
+| `409` | `CONTACT_HAS_ACCOUNT` | The person has an account of their own, or an invitation to make one. |
 
 ## Marketing consent
 

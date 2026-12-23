@@ -142,7 +142,7 @@ You don't need to name operations yourself. Ask for what you want, such as "exte
 | --- | --- | --- |
 | `list_bookings` | Lists bookings in a date window, across every channel | `bookings:read` |
 | `get_booking` | Opens one booking by id | `bookings:read` |
-| `create_booking` | Creates a booking, optionally with a coach, or with several coaches on one area | `bookings:write` |
+| `create_booking` | Creates a booking, optionally with a coach, or with several coaches on one area, or books a service with one of its instructors | `bookings:write` |
 | `update_booking` | Reschedules a booking, moves its area, changes its coach or coaches, contact, notes, or price | `bookings:write` |
 | `cancel_booking` | Cancels a booking | `bookings:write` |
 | `delete_booking` | Permanently deletes a booking entered by mistake, with its unpaid charges; for staff, needs the Extended level of booking delete, which only admins hold by default | `bookings:delete` |
@@ -311,6 +311,23 @@ You don't need to name operations yourself. Ask for what you want, such as "exte
 | `create_product_category` | Adds a product category | `products:write` |
 | `update_product_category` | Renames a category or moves it in the display order | `products:write` |
 
+### Services
+
+[Services](/sales/services) such as massages and consultations. Book one with `create_booking`.
+
+| Tool | What it does | Scope required |
+| --- | --- | --- |
+| `list_services` | Lists and searches your services, with their lengths, prices, and instructors | `services:read` |
+| `get_service` | Opens one service by id | `services:read` |
+| `create_service` | Adds a service with its lengths and prices, and who provides it | `services:write` |
+| `update_service` | Changes a service, its prices, or its instructors, or stops offering it | `services:write` |
+| `get_service_availability` | Reads the free times for a service, with who is free and in which area | `services:read` |
+| `list_service_categories` | Lists the service categories, in display order | `services:read` |
+| `create_service_category` | Adds a service category | `services:write` |
+| `update_service_category` | Renames a category | `services:write` |
+
+An assistant connected before these tools existed has to be reconnected once to grant the two services scopes.
+
 ### Charges, payments, and invoices
 
 | Tool | What it does | Scope required |
@@ -334,7 +351,7 @@ You don't need to name operations yourself. Ask for what you want, such as "exte
 | `get_invoice_summary` | Totals what was invoiced over a range of days, today by default | `invoices:read` |
 | `list_invoices` | Lists the invoices issued over a range of days, newest first | `invoices:read` |
 | `get_invoice` | Opens one invoice with its line items and payments | `invoices:read` |
-| `list_revenue_accounts` | Lists your revenue accounts | Any plans, products, classes, areas, or instructors scope, `transactions:read`, or `revenue-accounts:write` |
+| `list_revenue_accounts` | Lists your revenue accounts | Any plans, products, services, classes, areas, or instructors scope, `transactions:read`, or `revenue-accounts:write` |
 | `get_revenue_account` | Opens one revenue account by id | Same as `list_revenue_accounts` |
 | `create_revenue_account` | Adds a revenue account | `revenue-accounts:write` |
 | `update_revenue_account` | Renames, recodes, or retires a revenue account, or makes it the default | `revenue-accounts:write` |
@@ -431,7 +448,7 @@ Email addresses on a gift card also need `contacts:read`. Over OAuth, reading gi
 | --- | --- | --- |
 | `list_forms` | Lists your forms, newest first | `forms:read` |
 | `get_form` | Opens one form with its questions | `forms:read` |
-| `create_form` | Creates a form, live as soon as it is created | `forms:write` |
+| `create_form` | Creates a form, live as soon as it is created, optionally offering services to book | `forms:write` |
 | `update_form` | Edits a form | `forms:write` |
 | `set_form_questions` | Sets the questions a fill-in form asks, in order | `forms:write` |
 | `list_form_submissions` | Lists the answers people gave on your forms, each labelled with the question they read, by form, by contact, or by searching the answers | `form-submissions:read` |
@@ -700,5 +717,7 @@ Some areas are covered only in part:
 Media can be registered but not uploaded: `create_media` records a file that is already hosted, so putting a new image online still happens in 1club or through your own hosting.
 
 Products and product categories can be created, edited, and retired, but not deleted - deleting a product destroys its sales history. Stock is read-only: `get_product_availability` reports how many are left to sell, while booking a delivery in, correcting a count after a stocktake, and writing off damaged stock stay in the 1club dashboard. See [Products](/api-reference/channel-integration/products).
+
+Services can be created, edited, and retired, but not deleted, and the order of services and their categories is changed in the 1club dashboard.
 
 If you need one of these, the [Platform API](/api-reference/introduction) is where coverage grows first, and MCP follows it.

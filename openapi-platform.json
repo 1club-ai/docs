@@ -2777,6 +2777,21 @@
             "nullable": true,
             "description": "The event ticket the seat was sold on, when the event sells tickets"
           },
+          "service": {
+            "type": "object",
+            "nullable": true,
+            "description": "The service the booking is for (a massage, assisted stretching), when it is a service booking: `instructorId` provides it and `areaId` is where, when it takes place in one. Null for any other booking. Carried by the answer to an edit and by every read; absent on the answer to creating a booking other than a service.",
+            "properties": {
+              "id": {
+                "type": "integer",
+                "description": "Service id"
+              },
+              "name": {
+                "type": "string",
+                "description": "Service name"
+              }
+            }
+          },
           "orderId": {
             "type": "integer",
             "nullable": true,
@@ -2985,6 +3000,10 @@
                     "amount": {
                       "type": "number"
                     },
+                    "surchargeAmount": {
+                      "type": "number",
+                      "description": "The Card Surcharge inside `amount`: what the card paid on top of the charges. 0 when there was none."
+                    },
                     "status": {
                       "type": "string"
                     },
@@ -3032,7 +3051,7 @@
                     },
                     "destination": {
                       "type": "string",
-                      "enum": ["stripe", "wallet", "cash", "manual"]
+                      "enum": ["stripe", "datecspay", "wallet", "cash", "manual"]
                     },
                     "reason": {
                       "type": "string",
@@ -3097,7 +3116,7 @@
                     "type": "string",
                     "format": "date-time",
                     "nullable": true,
-                    "description": "The last moment a cancellation refunds in full; `null` when no band does."
+                    "description": "The last moment a cancellation refunds in full, by a full-refund band or the Free Cancellation Window after booking; `null` when neither applies."
                   },
                   "cancellationCutoffAt": {
                     "type": "string",
@@ -6990,7 +7009,7 @@
               "type": "string",
               "maxLength": 200
             },
-            "description": "Required for `select`. Not translatable: the choice is also the stored answer."
+            "description": "Required for `select`. A choice is also the stored answer, so it never changes with the language: its wording per language goes under `options.<choice>` in `translations`."
           },
           "contactCustomFieldId": {
             "type": "integer",
@@ -7006,7 +7025,7 @@
                 "type": "string"
               }
             },
-            "description": "Per-locale wording. Translatable fields: label, placeholder, helpText, sectionHeading."
+            "description": "Per-locale wording. Translatable: label, placeholder, helpText, sectionHeading, and each choice as `options.<choice>`. A question saved to a profile field shows that field's own choice translations."
           }
         }
       },
@@ -7119,6 +7138,21 @@
             "maxItems": 100,
             "description": "Sign-up forms only. Products the form sells, from GET /v1/platform/products. Each must be active, publicly visible and sold as a product (`FORM_PRODUCT_NOT_SELLABLE`)."
           },
+          "serviceIds": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "description": "Services the form books."
+          },
+          "clubIds": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "maxItems": 100,
+            "description": "The clubs the form is for, from GET /v1/platform/clubs. One club: every submission is recorded for it. Several: the person must choose one. Empty, the default: no club is recorded. The club is kept on the submission, its managers get the staff alert, and it is the starting home club when a membership is sold to the person. Only active clubs are accepted (`FORM_CLUB_NOT_FOUND`)."
+          },
           "registrationFor": {
             "type": "string",
             "enum": ["individual", "child", "both"],
@@ -7143,15 +7177,15 @@
           },
           "sections": {
             "type": "array",
-            "maxItems": 8,
-            "description": "The form's sections in order, and where each step starts. Each section appears once. `program` is what a new student joins and sells nothing; `plans` and `packages` (with the extra products) are what the form sells, and come first, with only the program allowed before them (`FORM_SECTION_ORDER`). `giftCard` sells the club's gift cards. The program, plans, packages and gift card are on a sign-up form only. The old `choice` is still accepted and stands for the program, plans and packages on one step; it is never returned. A section the form does not have (a video with no videoUrl) is ignored, and one it has but the list leaves out goes to its default place. Left out on create, the form gets the default order, each section on a step of its own.",
+            "maxItems": 9,
+            "description": "The form's sections in order, and where each step starts. Each section appears once. `program` is what a new student joins and sells nothing; `plans`, `packages` (with the extra products) and `services` (a service with its provider and time) are what the form sells, and come first, with only the program allowed before them (`FORM_SECTION_ORDER`). `giftCard` sells the club's gift cards. The program, plans, packages, services and gift card are on a sign-up form only. The old `choice` is still accepted and stands for the program, plans and packages on one step; it is never returned. A section the form does not have (a video with no videoUrl) is ignored, and one it has but the list leaves out goes to its default place. Left out on create, the form gets the default order, each section on a step of its own.",
             "items": {
               "type": "object",
               "required": ["type", "newStep"],
               "properties": {
                 "type": {
                   "type": "string",
-                  "enum": ["program", "plans", "packages", "giftCard", "details", "questions", "documents", "video", "choice"]
+                  "enum": ["program", "plans", "packages", "services", "giftCard", "details", "questions", "documents", "video", "choice"]
                 },
                 "newStep": {
                   "type": "boolean",
@@ -7365,6 +7399,22 @@
             "maxItems": 100,
             "description": "Sign-up forms only. Products the form sells, from GET /v1/platform/products. Each must be active, publicly visible and sold as a product (`FORM_PRODUCT_NOT_SELLABLE`)."
           },
+          "serviceIds": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "maxItems": 100,
+            "description": "Sign-up forms only. Services the form books, from GET /v1/platform/services: the person picks one, then who provides it and when. Each must be on offer and have somebody who provides it (`FORM_SERVICE_NOT_BOOKABLE`)."
+          },
+          "clubIds": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "maxItems": 100,
+            "description": "The clubs the form is for, from GET /v1/platform/clubs. One club: every submission is recorded for it. Several: the person must choose one. Empty, the default: no club is recorded. The club is kept on the submission, its managers get the staff alert, and it is the starting home club when a membership is sold to the person. Only active clubs are accepted (`FORM_CLUB_NOT_FOUND`)."
+          },
           "registrationFor": {
             "type": "string",
             "enum": ["individual", "child", "both"],
@@ -7389,15 +7439,15 @@
           },
           "sections": {
             "type": "array",
-            "maxItems": 8,
-            "description": "The form's sections in order, and where each step starts. Each section appears once. `program` is what a new student joins and sells nothing; `plans` and `packages` (with the extra products) are what the form sells, and come first, with only the program allowed before them (`FORM_SECTION_ORDER`). `giftCard` sells the club's gift cards. The program, plans, packages and gift card are on a sign-up form only. The old `choice` is still accepted and stands for the program, plans and packages on one step; it is never returned. A section the form does not have (a video with no videoUrl) is ignored, and one it has but the list leaves out goes to its default place. Left out on create, the form gets the default order, each section on a step of its own.",
+            "maxItems": 9,
+            "description": "The form's sections in order, and where each step starts. Each section appears once. `program` is what a new student joins and sells nothing; `plans`, `packages` (with the extra products) and `services` (a service with its provider and time) are what the form sells, and come first, with only the program allowed before them (`FORM_SECTION_ORDER`). `giftCard` sells the club's gift cards. The program, plans, packages, services and gift card are on a sign-up form only. The old `choice` is still accepted and stands for the program, plans and packages on one step; it is never returned. A section the form does not have (a video with no videoUrl) is ignored, and one it has but the list leaves out goes to its default place. Left out on create, the form gets the default order, each section on a step of its own.",
             "items": {
               "type": "object",
               "required": ["type", "newStep"],
               "properties": {
                 "type": {
                   "type": "string",
-                  "enum": ["program", "plans", "packages", "giftCard", "details", "questions", "documents", "video", "choice"]
+                  "enum": ["program", "plans", "packages", "services", "giftCard", "details", "questions", "documents", "video", "choice"]
                 },
                 "newStep": {
                   "type": "boolean",
@@ -7575,6 +7625,22 @@
             "maxItems": 100,
             "description": "Sign-up forms only. Products the form sells, from GET /v1/platform/products. Each must be active, publicly visible and sold as a product (`FORM_PRODUCT_NOT_SELLABLE`)."
           },
+          "serviceIds": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "maxItems": 100,
+            "description": "Sign-up forms only. Services the form books, from GET /v1/platform/services: the person picks one, then who provides it and when. Each must be on offer and have somebody who provides it (`FORM_SERVICE_NOT_BOOKABLE`)."
+          },
+          "clubIds": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "maxItems": 100,
+            "description": "The clubs the form is for, from GET /v1/platform/clubs. One club: every submission is recorded for it. Several: the person must choose one. Empty, the default: no club is recorded. The club is kept on the submission, its managers get the staff alert, and it is the starting home club when a membership is sold to the person. Only active clubs are accepted (`FORM_CLUB_NOT_FOUND`)."
+          },
           "registrationFor": {
             "type": "string",
             "enum": ["individual", "child", "both"],
@@ -7599,15 +7665,15 @@
           },
           "sections": {
             "type": "array",
-            "maxItems": 8,
-            "description": "The form's sections in order, and where each step starts. Each section appears once. `program` is what a new student joins and sells nothing; `plans` and `packages` (with the extra products) are what the form sells, and come first, with only the program allowed before them (`FORM_SECTION_ORDER`). `giftCard` sells the club's gift cards. The program, plans, packages and gift card are on a sign-up form only. The old `choice` is still accepted and stands for the program, plans and packages on one step; it is never returned. A section the form does not have (a video with no videoUrl) is ignored, and one it has but the list leaves out goes to its default place. Left out on create, the form gets the default order, each section on a step of its own.",
+            "maxItems": 9,
+            "description": "The form's sections in order, and where each step starts. Each section appears once. `program` is what a new student joins and sells nothing; `plans`, `packages` (with the extra products) and `services` (a service with its provider and time) are what the form sells, and come first, with only the program allowed before them (`FORM_SECTION_ORDER`). `giftCard` sells the club's gift cards. The program, plans, packages, services and gift card are on a sign-up form only. The old `choice` is still accepted and stands for the program, plans and packages on one step; it is never returned. A section the form does not have (a video with no videoUrl) is ignored, and one it has but the list leaves out goes to its default place. Left out on create, the form gets the default order, each section on a step of its own.",
             "items": {
               "type": "object",
               "required": ["type", "newStep"],
               "properties": {
                 "type": {
                   "type": "string",
-                  "enum": ["program", "plans", "packages", "giftCard", "details", "questions", "documents", "video", "choice"]
+                  "enum": ["program", "plans", "packages", "services", "giftCard", "details", "questions", "documents", "video", "choice"]
                 },
                 "newStep": {
                   "type": "boolean",
@@ -20493,6 +20559,384 @@
             }
           }
         }
+      },
+      "PlatformService": {
+        "type": "object",
+        "description": "A service one instructor does for one client, such as a massage, booked by the time.",
+        "properties": {
+          "serviceId": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
+          },
+          "images": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "categoryId": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Service category it is listed under."
+          },
+          "treatment": {
+            "type": "string",
+            "nullable": true,
+            "enum": ["massage", "physiotherapy", "assisted-stretching", "osteopathy", "acupuncture", "recovery-therapy", "facials", "nutrition-consultation", null],
+            "description": "What kind of service it is. The network search finds the club by it."
+          },
+          "revenueAccountId": {
+            "type": "integer",
+            "nullable": true
+          },
+          "isActive": {
+            "type": "boolean",
+            "description": "False for a service no longer offered."
+          },
+          "variants": {
+            "type": "array",
+            "description": "The lengths it is sold in, in display order.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "serviceVariantId": {
+                  "type": "integer",
+                  "description": "What POST /v1/platform/bookings books."
+                },
+                "name": {
+                  "type": "string",
+                  "nullable": true,
+                  "description": "Null when the length says it all."
+                },
+                "durationMinutes": {
+                  "type": "integer"
+                },
+                "price": {
+                  "type": "number",
+                  "description": "In the organization currency."
+                }
+              }
+            }
+          },
+          "instructorIds": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "description": "Who provides it. A service with nobody cannot be booked."
+          },
+          "areaIds": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "description": "Where it can take place; empty when it needs no area."
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "PlatformServicePage": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlatformService"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "description": "Total services matching the filters, ignoring pagination"
+          },
+          "limit": {
+            "type": "integer"
+          },
+          "offset": {
+            "type": "integer"
+          }
+        }
+      },
+      "PlatformServiceCreate": {
+        "type": "object",
+        "description": "Fields accepted when creating a service. `name` and at least one variant are required.",
+        "required": ["name", "variants"],
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 5000,
+            "nullable": true
+          },
+          "images": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "type": "string",
+              "format": "uri"
+            },
+            "description": "Replaces the whole list. Use already-hosted URLs; the first is shown."
+          },
+          "categoryId": {
+            "type": "integer",
+            "nullable": true,
+            "description": "From GET /v1/platform/service-categories"
+          },
+          "treatment": {
+            "type": "string",
+            "nullable": true,
+            "enum": ["massage", "physiotherapy", "assisted-stretching", "osteopathy", "acupuncture", "recovery-therapy", "facials", "nutrition-consultation", null],
+            "description": "What kind of service it is. The network search finds the club by it."
+          },
+          "revenueAccountId": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Where its sales post; null is the organization's default account."
+          },
+          "isActive": {
+            "type": "boolean",
+            "description": "False stops offering it everywhere. Bookings already made are kept."
+          },
+          "instructorIds": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "description": "Everyone who provides it. Replaces the whole list. An instructor nobody may book is refused (`INSTRUCTOR_NOT_BOOKABLE`)."
+          },
+          "areaIds": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "description": "Where it can take place. Replaces the whole list; empty when it needs no area."
+          },
+          "variants": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 50,
+            "items": {
+              "type": "object",
+              "required": ["durationMinutes", "price"],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "maxLength": 120,
+                  "nullable": true,
+                  "description": "Only when the length alone does not tell two variants apart."
+                },
+                "durationMinutes": {
+                  "type": "integer",
+                  "minimum": 5,
+                  "maximum": 1440
+                },
+                "price": {
+                  "type": "number",
+                  "minimum": 0,
+                  "description": "In the organization currency."
+                }
+              }
+            }
+          }
+        }
+      },
+      "PlatformServiceUpdate": {
+        "type": "object",
+        "description": "Fields accepted when updating a service. Send only what changes; `null` clears a nullable field. At least one field is required.",
+        "minProperties": 1,
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 5000,
+            "nullable": true
+          },
+          "images": {
+            "type": "array",
+            "maxItems": 20,
+            "items": {
+              "type": "string",
+              "format": "uri"
+            },
+            "description": "Replaces the whole list. Use already-hosted URLs; the first is shown."
+          },
+          "categoryId": {
+            "type": "integer",
+            "nullable": true,
+            "description": "From GET /v1/platform/service-categories"
+          },
+          "treatment": {
+            "type": "string",
+            "nullable": true,
+            "enum": ["massage", "physiotherapy", "assisted-stretching", "osteopathy", "acupuncture", "recovery-therapy", "facials", "nutrition-consultation", null],
+            "description": "What kind of service it is. The network search finds the club by it."
+          },
+          "revenueAccountId": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Where its sales post; null is the organization's default account."
+          },
+          "isActive": {
+            "type": "boolean",
+            "description": "False stops offering it everywhere. Bookings already made are kept."
+          },
+          "instructorIds": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "description": "Everyone who provides it. Replaces the whole list. An instructor nobody may book is refused (`INSTRUCTOR_NOT_BOOKABLE`)."
+          },
+          "areaIds": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "description": "Where it can take place. Replaces the whole list; empty when it needs no area."
+          },
+          "variants": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 50,
+            "description": "Variants to change, each with its `serviceVariantId`, or to add, without one and with `durationMinutes` and `price` (`SERVICE_VARIANT_INCOMPLETE`). Variants you do not mention are left alone.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "serviceVariantId": {
+                  "type": "integer"
+                },
+                "name": {
+                  "type": "string",
+                  "maxLength": 120,
+                  "nullable": true,
+                  "description": "Only when the length alone does not tell two variants apart."
+                },
+                "durationMinutes": {
+                  "type": "integer",
+                  "minimum": 5,
+                  "maximum": 1440
+                },
+                "price": {
+                  "type": "number",
+                  "minimum": 0,
+                  "description": "In the organization currency."
+                }
+              }
+            }
+          },
+          "removeVariantIds": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "description": "Variants to stop selling. At least one must be left (`SERVICE_VARIANT_REQUIRED`)."
+          }
+        }
+      },
+      "PlatformServiceAvailability": {
+        "type": "object",
+        "properties": {
+          "serviceId": {
+            "type": "integer"
+          },
+          "serviceVariantId": {
+            "type": "integer"
+          },
+          "durationMinutes": {
+            "type": "integer"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "date": {
+                  "type": "string",
+                  "format": "date",
+                  "description": "The day where the service takes place."
+                },
+                "time": {
+                  "type": "string",
+                  "description": "`HH:mm` where the service takes place."
+                },
+                "startTime": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "endTime": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "instructors": {
+                  "type": "array",
+                  "description": "Everyone free to provide it then, each with where to book them.",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "instructorId": {
+                        "type": "integer"
+                      },
+                      "areaId": {
+                        "type": "integer",
+                        "nullable": true,
+                        "description": "An area of the service free then. `null` when the service needs none."
+                      },
+                      "clubId": {
+                        "type": "integer",
+                        "nullable": true,
+                        "description": "The club it takes place at. `null` when the instructor works at every club, no area is needed and the request named no `clubId`: with several clubs, choose one and send it when booking (`CLUB_REQUIRED`)."
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "PlatformServiceCategory": {
+        "type": "object",
+        "description": "How services are grouped.",
+        "properties": {
+          "categoryId": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "sortOrder": {
+            "type": "integer",
+            "description": "Ascending display order."
+          }
+        }
+      },
+      "PlatformServiceCategoryWrite": {
+        "type": "object",
+        "required": ["name"],
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 255
+          }
+        }
       }
     },
     "responses": {
@@ -22780,7 +23224,7 @@
       "post": {
         "operationId": "createBooking",
         "summary": "Create a booking",
-        "description": "Creates a booking on an area (e.g. a padel court), optionally with an instructor leading the session, or with an instructor alone and no area (a private lesson where no court is booked) - send `areaId`, `instructorId`, or both. A booking with no area is placed at the instructor's club; for an instructor who works across clubs, name it with `clubId` (it can be left out when the organization has one club, and is refused with `CLUB_REQUIRED` when it has several). Identify the customer with `contactId` (resolve it via GET /v1/platform/contacts) or, for callers that do not track 1club ids, with an inline `customer` matched to a contact by email (or, with no email, by name) and created if new - exactly one of the two.\n\nA booking transaction is recorded so the booking counts for revenue: `paid` marks it settled against a payment method named after your API key (no gateway call), so the club can see and reconcile what you collected separately from every other channel; `unpaid` leaves it outstanding. `amount` is the price the customer paid for the booking, before any fee you kept, and defaults to the computed price for the slot - the area's price, plus the instructor's hourly rate when one is attached. With `unpaid` and no `amount`, the booking is paid for the way the club's own staff would default it: a membership of the customer's that covers it is used (one session is spent and nothing is owed), and otherwise the price is recorded as owed. With an API key that needs the customer named by `contactId`: an inline `customer` is matched by an email anyone can type, so it never spends a membership and the price is recorded as owed. Send your own payment id as `payment.reference` and your commission as `payment.fee`: the sale is recorded at `amount`, and the fee is what the club reconciles against your payout statement.\n\nThis API assumes the calling system enforces its own booking rules, so 1club's member-facing policy (minimum notice, maximum days in advance, operating-hours envelope, slots that have already ended, instructor availability) is not applied - which is what lets an existing schedule be recorded as-is.\n\nWhat the club physically has is never overridden, and a booking that breaks one of these is refused with `400` and a populated `details.conflicts[]`: the area's concurrency capacity (`AREA_AT_CAPACITY`), a court the club has blocked for maintenance or a private hire (`AREA_BLOCKED`), the instructor already booked or teaching (`INSTRUCTOR_AT_CAPACITY`, `INSTRUCTOR_TEACHING_CLASS`), the minutes an earlier booking keeps its area or instructor unavailable to reset (`BOOKING_RESET_TIME`, set on the booking policy), whether an instructor takes one-on-one bookings, and the slot alignment the area requires. A live event on the court or run by the instructor takes one of their places, so it counts toward `AREA_AT_CAPACITY` and `INSTRUCTOR_AT_CAPACITY` and is listed in `details.conflicts[]` with `subject: event`. There is no override parameter: a conflict is a refusal, not a warning.\n\nRecurring bookings. `recurrence` books the same slot repeatedly for the customer, starting at `startTime`: weekly on `daysOfWeek`, every `interval` days, weeks or months, until `ends` says stop. The first session is checked as above; a later date whose court or coach is taken or closed is skipped, so the response lists the sessions actually booked in `occurrences`, with the series' `recurrenceId`. Each session is billed as it comes due, or drawn from a covering membership, so a series needs `payment.status: unpaid` (`SERIES_PAYMENT_NOT_SUPPORTED`). A membership of the customer's that covers a session still covers it, even when `amount` is sent: `amount` is the price of each session no membership covers, as in the admin portal's series. A booking an API key creates cannot recur (`RECURRENCE_NOT_AVAILABLE_TO_MANAGING_KEY`): 1club would be creating bookings the key never made, so send each session as its own booking. Change or end a series with PATCH and `scope=all_future`.\n",
+        "description": "Creates a booking on an area (e.g. a padel court), optionally with an instructor leading the session, or with an instructor alone and no area (a private lesson where no court is booked) - send `areaId`, `instructorId`, or both. A booking with no area is placed at the instructor's club; for an instructor who works across clubs, name it with `clubId` (it can be left out when the organization has one club, and is refused with `CLUB_REQUIRED` when it has several). Identify the customer with `contactId` (resolve it via GET /v1/platform/contacts) or, for callers that do not track 1club ids, with an inline `customer` matched to a contact by email (or, with no email, by name) and created if new - exactly one of the two.\n\nA booking transaction is recorded so the booking counts for revenue: `paid` marks it settled against a payment method named after your API key (no gateway call), so the club can see and reconcile what you collected separately from every other channel; `unpaid` leaves it outstanding. `amount` is the price the customer paid for the booking, before any fee you kept, and defaults to the computed price for the slot - the area's price, plus the instructor's hourly rate when one is attached. With `unpaid` and no `amount`, the booking is paid for the way the club's own staff would default it: a membership of the customer's that covers it is used (one session is spent and nothing is owed), and otherwise the price is recorded as owed. With an API key that needs the customer named by `contactId`: an inline `customer` is matched by an email anyone can type, so it never spends a membership and the price is recorded as owed. Send your own payment id as `payment.reference` and your commission as `payment.fee`: the sale is recorded at `amount`, and the fee is what the club reconciles against your payout statement.\n\nThis API assumes the calling system enforces its own booking rules, so 1club's member-facing policy (minimum notice, maximum days in advance, operating-hours envelope, slots that have already ended, instructor availability) is not applied - which is what lets an existing schedule be recorded as-is.\n\nWhat the club physically has is never overridden, and a booking that breaks one of these is refused with `400` and a populated `details.conflicts[]`: the area's concurrency capacity (`AREA_AT_CAPACITY`), a court the club has blocked for maintenance or a private hire (`AREA_BLOCKED`), the instructor already booked or teaching (`INSTRUCTOR_AT_CAPACITY`, `INSTRUCTOR_TEACHING_CLASS`), the minutes an earlier booking keeps its area or instructor unavailable to reset (`BOOKING_RESET_TIME`, set on the booking policy), whether an instructor takes one-on-one bookings, and the slot alignment the area requires. A live event on the court or run by the instructor takes one of their places, so it counts toward `AREA_AT_CAPACITY` and `INSTRUCTOR_AT_CAPACITY` and is listed in `details.conflicts[]` with `subject: event`. There is no override parameter: a conflict is a refusal, not a warning.\n\nRecurring bookings. `recurrence` books the same slot repeatedly for the customer, starting at `startTime`: weekly on `daysOfWeek`, every `interval` days, weeks or months, until `ends` says stop. The first session is checked as above; a later date whose court or coach is taken or closed is skipped, so the response lists the sessions actually booked in `occurrences`, with the series' `recurrenceId`. Each session is billed as it comes due, or drawn from a covering membership, so a series needs `payment.status: unpaid` (`SERIES_PAYMENT_NOT_SUPPORTED`). A membership of the customer's that covers a session still covers it, even when `amount` is sent: `amount` is the price of each session no membership covers, as in the admin portal's series. A booking an API key creates cannot recur (`RECURRENCE_NOT_AVAILABLE_TO_MANAGING_KEY`): 1club would be creating bookings the key never made, so send each session as its own booking. Change or end a series with PATCH and `scope=all_future`.\n\nServices. `serviceVariantId` books a service, such as a massage, from GET /v1/platform/services; its free times are on GET /v1/platform/services/{id}/availability. Send `startTime` and the `instructorId` of somebody who provides it (`SERVICE_INSTRUCTOR_REQUIRED`, `SERVICE_INSTRUCTOR_MISMATCH`). The service sets its own length, so `endTime` can be left out (`SERVICE_DURATION_MISMATCH` when it differs), and its own price, which `amount` replaces. `areaId` is optional and must be one of the service's areas (`SERVICE_AREA_MISMATCH`); left out, no area is held. The booking comes back with its `service` and the `orderId` it was sold on.\n",
         "tags": ["Bookings"],
         "security": [
           {
@@ -22804,7 +23248,7 @@
             "application/json": {
               "schema": {
                 "type": "object",
-                "required": ["startTime", "endTime", "payment"],
+                "required": ["startTime", "payment"],
                 "properties": {
                   "areaId": {
                     "type": "integer",
@@ -22820,7 +23264,12 @@
                   },
                   "endTime": {
                     "type": "string",
-                    "format": "date-time"
+                    "format": "date-time",
+                    "description": "Required, except with `serviceVariantId`."
+                  },
+                  "serviceVariantId": {
+                    "type": "integer",
+                    "description": "Book a service: a variant id from GET /v1/platform/services. Needs `instructorId`. Not accepted with `instructorIds`, `instructorLocationId`, `serviceAddress` or `recurrence`.\n"
                   },
                   "contactId": {
                     "type": "integer",
@@ -48015,6 +48464,580 @@
                 }
               }
             }
+          },
+          "429": {
+            "$ref": "#/components/responses/PlatformRateLimited"
+          }
+        }
+      }
+    },
+    "/v1/platform/service-categories": {
+      "get": {
+        "operationId": "listServiceCategories",
+        "summary": "List service categories",
+        "description": "Returns every service category in display order - the headings services are grouped under. There is no paging: an organization has a handful of these.\n",
+        "tags": ["Service Categories"],
+        "security": [
+          {
+            "customerApiAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The categories",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/PlatformServiceCategory"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/PlatformBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/PlatformUnauthorized"
+          },
+          "403": {
+            "description": "API key is missing the required `services:read` scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformError"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/PlatformRateLimited"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createServiceCategory",
+        "summary": "Create a service category",
+        "description": "Adds a category at the end of the list. Supports the `Idempotency-Key` header.\n",
+        "tags": ["Service Categories"],
+        "security": [
+          {
+            "customerApiAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "schema": {
+              "type": "string",
+              "maxLength": 255
+            },
+            "description": "Retry-safe key; a repeat of the same request replays the first response"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlatformServiceCategoryWrite"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The created category",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformServiceCategory"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/PlatformBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/PlatformUnauthorized"
+          },
+          "403": {
+            "description": "API key is missing the required `services:write` scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformError"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/PlatformRateLimited"
+          }
+        }
+      }
+    },
+    "/v1/platform/service-categories/{id}": {
+      "patch": {
+        "operationId": "updateServiceCategory",
+        "summary": "Rename a service category",
+        "description": "Renames a category. The services in it are unaffected.\n",
+        "tags": ["Service Categories"],
+        "security": [
+          {
+            "customerApiAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlatformServiceCategoryWrite"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The updated category",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformServiceCategory"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/PlatformBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/PlatformUnauthorized"
+          },
+          "403": {
+            "description": "API key is missing the required `services:write` scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformError"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/PlatformNotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/PlatformRateLimited"
+          }
+        }
+      }
+    },
+    "/v1/platform/services": {
+      "get": {
+        "operationId": "listServices",
+        "summary": "List and search services",
+        "description": "Returns the organization's services - a massage, physiotherapy, assisted stretching: something one instructor does for one client, booked by the time. Each has one or more variants (a length and its price), the instructors who provide it and the areas it can take place in.\n\nServices that are switched off are returned too. Filter with `isActive=true` for what is on offer now.\n",
+        "tags": ["Services"],
+        "security": [
+          {
+            "customerApiAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "type": "string",
+              "maxLength": 120
+            },
+            "description": "Substring of the name or description"
+          },
+          {
+            "in": "query",
+            "name": "isActive",
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "Only services that are (or are not) on offer"
+          },
+          {
+            "in": "query",
+            "name": "categoryId",
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Only services in this service category"
+          },
+          {
+            "in": "query",
+            "name": "treatment",
+            "schema": {
+              "type": "string",
+              "enum": ["massage", "physiotherapy", "assisted-stretching", "osteopathy", "acupuncture", "recovery-therapy", "facials", "nutrition-consultation"]
+            },
+            "description": "Only services of this kind"
+          },
+          {
+            "in": "query",
+            "name": "instructorId",
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Only services this instructor provides"
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 25
+            }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Page of services",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformServicePage"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/PlatformBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/PlatformUnauthorized"
+          },
+          "403": {
+            "description": "API key is missing the required `services:read` scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformError"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/PlatformRateLimited"
+          }
+        }
+      },
+      "post": {
+        "operationId": "createService",
+        "summary": "Create a service",
+        "description": "Adds a service. `name` and at least one variant are required. Nobody can book it until `instructorIds` names somebody who provides it.\n\nIt is offered at once wherever the organization's services are already shown. A form offers it only once it is in the form's `serviceIds`. A `categoryId`, `revenueAccountId`, instructor or area of another organization is a `400`. Supports the `Idempotency-Key` header.\n",
+        "tags": ["Services"],
+        "security": [
+          {
+            "customerApiAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "schema": {
+              "type": "string",
+              "maxLength": 255
+            },
+            "description": "Retry-safe key; a repeat of the same request replays the first response"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlatformServiceCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "The created service",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformService"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/PlatformBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/PlatformUnauthorized"
+          },
+          "403": {
+            "description": "API key is missing the required `services:write` scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformError"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/PlatformRateLimited"
+          }
+        }
+      }
+    },
+    "/v1/platform/services/{id}": {
+      "get": {
+        "operationId": "getService",
+        "summary": "Get a service",
+        "description": "Returns a single service with its variants and prices, who provides it and where.\n",
+        "tags": ["Services"],
+        "security": [
+          {
+            "customerApiAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The service",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformService"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/PlatformBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/PlatformUnauthorized"
+          },
+          "403": {
+            "description": "API key is missing the required `services:read` scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformError"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/PlatformNotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/PlatformRateLimited"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateService",
+        "summary": "Update a service",
+        "description": "Changes the fields you send and leaves the rest. `instructorIds` and `areaIds` replace the whole list.\n\n`variants` does not: an entry with a `serviceVariantId` changes that variant, one without adds a variant, and variants you do not mention stay as they are. Remove one with `removeVariantIds`; bookings of it keep it. A new price applies to later bookings only.\n\nThere is no delete: send `isActive: false` to stop offering a service. Its bookings are kept.\n",
+        "tags": ["Services"],
+        "security": [
+          {
+            "customerApiAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlatformServiceUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The updated service",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformService"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/PlatformBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/PlatformUnauthorized"
+          },
+          "403": {
+            "description": "API key is missing the required `services:write` scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformError"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/PlatformNotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/PlatformRateLimited"
+          }
+        }
+      }
+    },
+    "/v1/platform/services/{id}/availability": {
+      "get": {
+        "operationId": "getServiceAvailability",
+        "summary": "Get when a service is free",
+        "description": "Returns every start a client could book online between two days, each with the instructors free to provide the service then and the `areaId` and `clubId` to book each of them at. Opening hours, instructors' shifts, the booking policy and everything already booked are applied; for a service with areas, one of them must be free too.\n\nBook one with POST /v1/platform/bookings, sending `serviceVariantId`, the slot's `startTime`, and the `instructorId`, `areaId` and `clubId` of one of its `instructors` (a `null` `areaId` is left out). A `null` `clubId` means the instructor works at every club: with several clubs, choose one and send it (`CLUB_REQUIRED`). Without the `areaId` the area is not held, so somebody else can take it. At most 14 days per request (`SLOT_RANGE_TOO_LONG`).\n",
+        "tags": ["Services"],
+        "security": [
+          {
+            "customerApiAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "serviceVariantId",
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Which variant. Required when the service has several (`SERVICE_VARIANT_REQUIRED`)."
+          },
+          {
+            "in": "query",
+            "name": "from",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "First day, `YYYY-MM-DD`, on the calendar of the club"
+          },
+          {
+            "in": "query",
+            "name": "to",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "description": "Last day, included. Defaults to `from`."
+          },
+          {
+            "in": "query",
+            "name": "instructorId",
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Only this instructor's times"
+          },
+          {
+            "in": "query",
+            "name": "clubId",
+            "schema": {
+              "type": "integer"
+            },
+            "description": "Only times at this club, which each instructor then carries as `clubId`"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The free starts, in time order",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformServiceAvailability"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/PlatformBadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/PlatformUnauthorized"
+          },
+          "403": {
+            "description": "API key is missing the required `services:read` scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformError"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/PlatformNotFound"
           },
           "429": {
             "$ref": "#/components/responses/PlatformRateLimited"

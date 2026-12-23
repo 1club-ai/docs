@@ -1,0 +1,147 @@
+---
+title: "Services"
+description: "List, create, and update the services a gym sells by appointment, read when one is free and with whom, and book it."
+keywords:
+  [
+    services,
+    service categories,
+    massage,
+    treatment,
+    serviceId,
+    serviceVariantId,
+    availability,
+    services write,
+    platform api,
+  ]
+---
+
+A **service** is something one instructor does for one client, booked by the time: a massage, an assisted stretch, a consultation. Its **variants** are the lengths it is sold in, each with its own price. See [Services](/sales/services) for how gyms use them.
+
+Read operations require `services:read`. Create and update operations require `services:write`. Booking one requires `bookings:write`.
+
+## List services
+
+```bash
+curl "https://api.1club.ai/v1/platform/services?search=massage&isActive=true" \
+  -H "Authorization: Bearer 1club_sk_live_..."
+```
+
+`GET /v1/platform/services/{id}` returns one of them.
+
+Response:
+
+```json
+{
+  "data": [
+    {
+      "serviceId": 12,
+      "name": "Deep tissue massage",
+      "description": null,
+      "images": [],
+      "categoryId": 4,
+      "treatment": "massage",
+      "revenueAccountId": null,
+      "isActive": true,
+      "variants": [
+        { "serviceVariantId": 31, "name": null, "durationMinutes": 60, "price": 69 },
+        { "serviceVariantId": 32, "name": null, "durationMinutes": 90, "price": 95 }
+      ],
+      "instructorIds": [42, 43],
+      "areaIds": [],
+      "createdAt": "2026-12-23T12:49:29.973Z",
+      "updatedAt": "2026-12-23T12:49:29.973Z"
+    }
+  ],
+  "total": 1,
+  "limit": 25,
+  "offset": 0
+}
+```
+
+An empty `areaIds` means the service needs only the instructor.
+
+## Create a service
+
+```bash
+curl -X POST "https://api.1club.ai/v1/platform/services" \
+  -H "Authorization: Bearer 1club_sk_live_..." \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Deep tissue massage",
+    "treatment": "massage",
+    "variants": [
+      { "durationMinutes": 60, "price": 69 },
+      { "durationMinutes": 90, "price": 95 }
+    ],
+    "instructorIds": [42, 43]
+  }'
+```
+
+A service needs at least one variant, and nobody can book it until it has an instructor.
+
+## Update a service
+
+`PATCH /v1/platform/services/{id}` changes only what you send.
+
+- **Variants** are matched by `serviceVariantId`. Send `{ "serviceVariantId": 31, "price": 72 }` to reprice one and leave the others alone. A variant without an id is added. List ids in `removeVariantIds` to stop selling them.
+- **`instructorIds` and `areaIds`** replace the whole list.
+- **`isActive: false`** retires the service. Its bookings are kept. There is no delete operation.
+
+Bookings already made keep the price they were sold at.
+
+## Read free times
+
+```bash
+curl "https://api.1club.ai/v1/platform/services/12/availability?serviceVariantId=31&from=2026-12-28" \
+  -H "Authorization: Bearer 1club_sk_live_..."
+```
+
+Response:
+
+```json
+{
+  "serviceId": 12,
+  "serviceVariantId": 31,
+  "durationMinutes": 60,
+  "data": [
+    {
+      "date": "2026-12-28",
+      "time": "09:00",
+      "startTime": "2026-12-28T09:00:00.000Z",
+      "endTime": "2026-12-28T10:00:00.000Z",
+      "instructors": [
+        { "instructorId": 42, "areaId": 7, "clubId": 3 },
+        { "instructorId": 43, "areaId": 7, "clubId": 3 }
+      ]
+    }
+  ]
+}
+```
+
+Each time lists who is free to provide the service then, with the area and gym to book them at. `areaId` is `null` when the service needs no area. `clubId` is `null` when it needs no area, the instructor works at every gym, and you didn't ask for one gym's times with `clubId`. One request covers up to 14 days.
+
+## Book a service
+
+Send `serviceVariantId` to [Create a booking](/api-reference/channel-integration/bookings#create-a-booking), with one of the instructors free at that time:
+
+```json
+{
+  "serviceVariantId": 31,
+  "instructorId": 42,
+  "areaId": 7,
+  "clubId": 3,
+  "startTime": "2026-12-28T09:00:00Z",
+  "contactId": 300,
+  "payment": { "status": "unpaid" }
+}
+```
+
+- `instructorId` is required, and must be someone who provides the service.
+- `areaId` is optional, and must be one of the service's areas. Send the one the free time names: without it no area is held, so another client can be booked into the same room.
+- `clubId` comes from the free time too. When it's `null` and the organization has several gyms, choose one and send it. Without it the booking is refused with `CLUB_REQUIRED`.
+- Leave `endTime` out. It follows from the variant's length.
+- Leave `payment.amount` out to charge the variant's price.
+
+## Service categories
+
+`GET` and `POST /v1/platform/service-categories`, and `PATCH /v1/platform/service-categories/{id}`, list, create, and rename the headings services are grouped under. Their order is changed in the admin.

@@ -60,6 +60,7 @@
               "contacts:write": "Create and update contacts, tag them and add notes to them, and maintain your tags, smart tag rules and contact custom fields",
               "signed-documents:read": "View the documents your members signed (waivers, membership agreements, consents) and download a copy of each, which holds the signature and what the member entered",
               "contacts:delete": "Archive contacts, which cancels their active memberships and all their future bookings. Separate from creating and updating because those cancellations are not undone by restoring the contact.",
+              "sign-in-links:write": "Create and stop sign-in links, each of which signs its holder in to a contact's bookings, membership and gym code",
               "instructors:read": "View instructors, their availability, the staff roster and their time off",
               "instructors:write": "Create and update instructors (coaches) and the instructor types they are grouped by, including what members pay for a one-to-one session and how you pay the coach, and manage the staff roster (shifts, rotations) and their time off. Does not grant admin-portal access: an instructor created this way has no login and is never invited to your staff portal.",
               "plans:read": "View plans and pricing",
@@ -2357,6 +2358,30 @@
           "createdAt": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "PlatformSignInLink": {
+        "type": "object",
+        "required": ["contactId", "url", "endsAt", "active"],
+        "properties": {
+          "contactId": {
+            "type": "integer"
+          },
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "nullable": true,
+            "description": "The link to send. It signs its holder in, so treat it as a secret. Null once the link no longer works.",
+            "example": "https://yourclub.1club.me/sign-in-link?token=01965b1e..."
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the link and every session opened with it end."
+          },
+          "active": {
+            "type": "boolean"
           }
         }
       },
@@ -27196,6 +27221,160 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/v1/platform/contacts/{id}/sign-in-link": {
+      "post": {
+        "operationId": "createContactSignInLink",
+        "summary": "Create a sign-in link",
+        "description": "Creates a link that signs the contact in to the club's website or member portal. It is for a guest whose email the club does not have, such as one whose stay was booked on a holiday rental site: 1club sends nothing, and you paste the link in the messages of the site they booked on.\n\nWhoever holds the link is signed in as the contact, on several devices, and can do what a member can, so treat it as a secret. A plan that renews is the exception: the guest needs an email first. When the guest adds an email in their profile, the link stops and the account is theirs.\n\nA contact has one link at a time: a new one stops the one before it and signs its devices out. For a contact with an email, use `POST /v1/platform/contacts/{id}/invitation-link`.\n",
+        "tags": ["Contacts"],
+        "security": [
+          {
+            "customerApiAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "1club contact id"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["until"],
+                "properties": {
+                  "until": {
+                    "type": "string",
+                    "format": "date",
+                    "description": "The last day the link works, on the organization's clock. At most 90 days ahead.",
+                    "example": "2027-04-08"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The sign-in link",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformSignInLink"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The input is invalid, or the link cannot be made: `INVALID_DATE`, `DATE_IN_PAST`, `DATE_TOO_FAR`, `CONTACT_ARCHIVED`, or `NO_MEMBER_SITE` when the organization has no website or member portal for the link to open.\n",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformError"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/PlatformUnauthorized"
+          },
+          "403": {
+            "description": "API key is missing the required `sign-in-links:write` scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformError"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/PlatformNotFound"
+          },
+          "409": {
+            "description": "`CONTACT_HAS_ACCOUNT`: the person already has an account, or an invitation to make one. `CONTACT_HAS_EMAIL`: the contact has an email, so invite them.\n",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformError"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/PlatformRateLimited"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "deleteContactSignInLink",
+        "summary": "Stop a sign-in link",
+        "description": "Stops the contact's sign-in link before it ends and signs out the devices that opened it, within 15 minutes. The contact, their membership and their bookings stay as they are.\n",
+        "tags": ["Contacts"],
+        "security": [
+          {
+            "customerApiAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "1club contact id"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The stopped link",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformSignInLink"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/PlatformUnauthorized"
+          },
+          "403": {
+            "description": "API key is missing the required `sign-in-links:write` scope",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The contact does not exist, or has no link to stop",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformError"
+                }
+              }
+            }
+          },
+          "429": {
+            "$ref": "#/components/responses/PlatformRateLimited"
           }
         }
       }

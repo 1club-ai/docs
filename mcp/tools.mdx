@@ -656,7 +656,7 @@ Each admin tool is a thin wrapper over the documented Platform API, so the reque
 | `find_availability`    | Free, priced times across the 1club network in one call, each with a link that opens the booking |
 | `search_clubs`         | Finds gyms by name, sport, location, distance, price, rating, amenities, date, the age group and level of their classes, and what verified reviewers say |
 | `get_club`             | One gym's profile and what it sells - areas by the hour, classes, instructors, passes, services - and, given a date, that day's bookable classes, with who teaches them, their level and ages, and free times |
-| `search_professionals` | Finds personal trainers, coaches, and teachers, at a gym or working for themselves, by sport, place, or name |
+| `search_professionals` | Finds personal trainers, coaches, and teachers, at a gym or working for themselves, by sport, job title, or place |
 | `get_professional`     | One independent professional's profile, places, rate, and next classes, and, given a date, their free times |
 | `search_events`        | Finds upcoming events near a place or at one gym, with prices, tickets, and a link to register |
 
@@ -665,7 +665,7 @@ Each admin tool is a thin wrapper over the documented Platform API, so the reque
 | Tool                | What it does                                                                           |
 | ------------------- | -------------------------------------------------------------------------------------- |
 | `list_my_bookings`  | The signed-in person's own bookings at every gym on 1club, upcoming by default          |
-| `preview_booking`   | What a booking would cost, the ways to pay for it, and what cancelling it would cost, before anything is booked |
+| `preview_booking`   | Who sells a booking, what it would cost, the ways to pay for it, and what cancelling it would cost, before anything is booked |
 | `book_area`         | Books an area at one of its free times                                                 |
 | `book_class`        | Books a place in a class                                                               |
 | `book_instructor`   | Books a private session with an instructor or an independent professional, with an area when the session needs one |
@@ -673,7 +673,9 @@ Each admin tool is a thin wrapper over the documented Platform API, so the reque
 | `leave_waitlist`    | Takes the person off a class waitlist                                                  |
 | `cancel_booking`    | Cancels one of the person's own bookings under the gym's cancellation policy          |
 
-Each booking is made exactly as on 1club.me: a membership of theirs that covers it is used, and otherwise it is paid at the gym. To pay another way, such as with a MultiSport or CoolFit card the gym takes, the assistant passes the `payWith` value `preview_booking` lists. A gym that requires paying online when booking cannot be booked this way: `preview_booking` says so, and the assistant hands the person the 1club.me link instead. The assistant should preview every booking, and book only after the person agrees to what, when, the price, and the cancellation terms.
+Each booking is made exactly as on 1club.me: a membership of theirs that covers it is used, and otherwise it is paid at the gym. To pay another way, such as with a MultiSport or CoolFit card the gym takes, the assistant passes the `payWith` value `preview_booking` lists. A gym that requires paying online when booking cannot be booked this way: `preview_booking` says so, and the assistant hands the person the 1club.me link instead. The assistant should preview every booking, and book only after the person agrees to what, when, who sells it, the price, and the cancellation terms.
+
+The total the person agreed to goes with the booking as `agreedTotal`, the membership that pays for it as `payWith`, and what the other players on a court owe at the gym, when `preview_booking` gives it, as `agreedOthersPayAtClub`. If the price has changed since the preview, or cannot be checked, nothing is booked: the assistant previews it again and asks the person before booking at the new price.
 
 Events and services such as a massage are booked on the page their answer links to, not by a tool.
 

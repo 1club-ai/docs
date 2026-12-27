@@ -77,9 +77,7 @@ Screenshots help readers find their way on screen. Search engines and AI assista
 
 The product code lives in a sibling repo at `../1club` (GitHub: `1club-ai/1club`). When a PR in `1club` ships user-visible behavior - a new feature, renamed/removed menu item, changed setting, new permission, new field, new admin/user/cms route - the corresponding page in this repo must be created or updated.
 
-`../1club/.agents/docs-map.yml` is the authoritative mapping from source-tree paths to pages in this repo. Read it before deciding whether a code change has a docs counterpart, and which page to update. The map's `gaps:` section lists features that exist in code but are not documented here yet - that's where new pages typically go.
-
-When code introduces a new concept that doesn't fit any existing page, add the page, add the nav entry in `docs.json`, and add the new mapping to `../1club/.agents/docs-map.yml` so future changes route to it.
+When code introduces a new concept that doesn't fit any existing page, add the page and add the nav entry in `docs.json`.
 
 `llms.txt` at the repo root is hand-curated: it replaces the file Mintlify would generate (which grew past 70,000 characters, over the 30,000 an agent index should stay under). When you add, move or retitle a page that belongs among the most important ones, update its line in `llms.txt` too, and keep the file under 30,000 characters. Everything else is reached through the generated `llms-full.txt`.
 

@@ -40,7 +40,8 @@ Returns a page in the usual shape, newest signature first. An unrecognised `stat
       "membershipId": 7412,
       "signedAt": "2027-01-02T10:00:00.000Z",
       "status": "counted",
-      "signedByContactId": null
+      "signedByContactId": null,
+      "signedByName": null
     }
   ],
   "total": 1,
@@ -53,7 +54,8 @@ Returns a page in the usual shape, newest signature first. An unrecognised `stat
 - `contactId` - the person the document is about.
 - `documentId`, `documentName` and `documentVersion` - what was signed, and which version of it. `documentName` is the title the document had when it was signed, which is what the PDF shows, even if the document was retitled since.
 - `membershipId` - the membership a contract was signed for, or `null` for a document signed once per person. A gym that asks for a contract for each membership has one signature per membership.
-- `signedByContactId` - the contact who applied the signature when that was not the customer, such as a parent signing for a child. It is `null` when they signed it themselves.
+- `signedByContactId` - the contact who applied the signature when that was not the customer, such as a parent signing for a child. It is `null` when they signed it themselves, or when `signedByName` says who did.
+- `signedByName` - the parent or guardian who signed on paper for the customer, as staff recorded the name. They need not be a contact in the gym. It is `null` for every other signature.
 - `status` - where the signature stands:
 
 | Status | Meaning |
@@ -86,6 +88,8 @@ Answers the file, not JSON: `Content-Type: application/pdf` with a `Content-Disp
 
 For a signature with status `counted`, it is the same copy the customer receives by email and can download from their account. A `withdrawn` or `lapsed` signature still has a copy, but it is history: the record of what was signed, not a signature that holds, so check `status` before relying on it. A signature that is `awaiting_approval` has no copy yet. It records that somebody signed, not who, so the call answers `409` with the code `SIGNATURE_AWAITING_APPROVAL`. Fetch it once staff approve it.
 
+A document signed on paper has no PDF either: the gym holds only a scan, which stays with its staff. The call answers `409` with the code `SIGNED_ON_PAPER`. The signature itself is listed like any other.
+
 Rendering a PDF is heavier than a read, so it is limited to 30 downloads a minute for the whole organization, across all its gyms and all its keys. Only a download that was served counts: a call that answers `403`, `404` or `409` does not use any of the 30. Past the limit the call answers `429`.
 
 ## Contracts accepted at checkout
@@ -110,5 +114,5 @@ The event carries `clubId`, the gym of the membership, so an endpoint limited to
 
 ## What this API does not do
 
-- **No signing.** Customers sign in the 1club app, the member portal or at the gym. You cannot sign on their behalf.
+- **No signing.** Customers sign in the 1club app, the member portal or at the gym, and staff record a paper signature in 1club. You cannot sign on their behalf.
 - **No withdrawing or approving.** Both are done in 1club.

@@ -18779,7 +18779,12 @@
           "signedByContactId": {
             "type": "integer",
             "nullable": true,
-            "description": "The contact who applied the signature when that was not `contactId` (a guardian signing for a child); null when they signed it themselves."
+            "description": "The contact who applied the signature when that was not `contactId` (a guardian signing for a child); null when they signed it themselves, or when `signedByName` says who did."
+          },
+          "signedByName": {
+            "type": "string",
+            "nullable": true,
+            "description": "The parent or guardian who signed for the contact on paper, as staff recorded the name: they need not be a contact, so `signedByContactId` is null. Null for every other signature."
           }
         }
       },
@@ -42976,7 +42981,7 @@
       "get": {
         "operationId": "getSignedDocumentPdf",
         "summary": "Download a signed document",
-        "description": "The Signed Copy of one signature as a PDF: the document as it was signed, with the signature, who signed and when, as the member's own download shows it. Only that signature, never the rest of the household's. It is served for a signature whose `status` is `counted`, and also for one that is `withdrawn` or has `lapsed`: those are history, the record of what was signed but not a signature that holds, so check `status` before relying on the copy. Only a signature that is `awaiting_approval` answers `409` with the code `SIGNATURE_AWAITING_APPROVAL`, because it records that somebody signed, not who. The answer is the file, not JSON. Rate limited to 30 downloads a minute for the organization, across all its keys; only a download that was served counts. Requires `signed-documents:read`.\n",
+        "description": "The Signed Copy of one signature as a PDF: the document as it was signed, with the signature, who signed and when, as the member's own download shows it. Only that signature, never the rest of the household's. It is served for a signature whose `status` is `counted`, and also for one that is `withdrawn` or has `lapsed`: those are history, the record of what was signed but not a signature that holds, so check `status` before relying on the copy. A signature that is `awaiting_approval` answers `409` with the code `SIGNATURE_AWAITING_APPROVAL`, because it records that somebody signed, not who, and one made on paper answers `409` with the code `SIGNED_ON_PAPER`, because the club holds only a scan of it. The answer is the file, not JSON. Rate limited to 30 downloads a minute for the organization, across all its keys; only a download that was served counts. Requires `signed-documents:read`.\n",
         "tags": ["Signed documents"],
         "security": [
           {
@@ -43026,7 +43031,7 @@
             "$ref": "#/components/responses/PlatformNotFound"
           },
           "409": {
-            "description": "The signature is awaiting approval (`SIGNATURE_AWAITING_APPROVAL`)",
+            "description": "The signature is awaiting approval (`SIGNATURE_AWAITING_APPROVAL`) or was made on paper (`SIGNED_ON_PAPER`)",
             "content": {
               "application/json": {
                 "schema": {

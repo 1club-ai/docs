@@ -41,7 +41,8 @@ Returns a page in the usual shape, newest signature first. An unrecognised `stat
       "signedAt": "2027-01-02T10:00:00.000Z",
       "status": "counted",
       "signedByContactId": null,
-      "signedByName": null
+      "signedByName": null,
+      "onPaper": false
     }
   ],
   "total": 1,
@@ -56,6 +57,7 @@ Returns a page in the usual shape, newest signature first. An unrecognised `stat
 - `membershipId` - the membership a contract was signed for, or `null` for a document signed once per person. A gym that asks for a contract for each membership has one signature per membership.
 - `signedByContactId` - the contact who applied the signature when that was not the customer, such as a parent signing for a child. It is `null` when they signed it themselves, or when `signedByName` says who did.
 - `signedByName` - the parent or guardian who signed on paper for the customer, as staff recorded the name. They need not be a contact in the gym. It is `null` for every other signature.
+- `onPaper` - `true` when the customer signed on paper and staff keep the scan. Such a signature has no PDF.
 - `status` - where the signature stands:
 
 | Status | Meaning |
@@ -91,6 +93,55 @@ For a signature with status `counted`, it is the same copy the customer receives
 A document signed on paper has no PDF either: the gym holds only a scan, which stays with its staff. The call answers `409` with the code `SIGNED_ON_PAPER`. The signature itself is listed like any other.
 
 Rendering a PDF is heavier than a read, so it is limited to 30 downloads a minute for the whole organization, across all its gyms and all its keys. Only a download that was served counts: a call that answers `403`, `404` or `409` does not use any of the 30. Past the limit the call answers `429`.
+
+## Record a document signed on paper
+
+When a customer signed a required document on paper, such as a waiver, send its scan and the document counts as signed everywhere, check-in included. This needs the `contact-files:write` scope and takes two calls. First ask for an upload:
+
+```bash
+curl -X POST "https://api.1club.ai/v1/platform/contacts/300/paper-signatures/uploads" \
+  -H "Authorization: Bearer 1club_sk_live_..." \
+  -H "Content-Type: application/json" \
+  -d '{ "documentId": 41, "signedOn": "2027-01-02" }'
+```
+
+- `documentId` (required) - a required document this customer has not signed yet
+- `signedOn` (required) - the date on the paper, today or earlier
+- `signerName` - the parent or guardian who signed. Required when the customer is under 18, refused when they are an adult
+
+```json
+{
+  "uploadUrl": "https://api.1club.ai/v1/platform/contact-file-uploads",
+  "headers": { "Authorization": "Bearer ..." },
+  "fileField": "file",
+  "accepts": ".pdf,.jpg,.jpeg,.png,.webp,.heic",
+  "maxBytes": 26214400,
+  "expiresAt": "2027-01-04T10:15:00.000Z",
+  "curl": "curl -sS -X POST ..."
+}
+```
+
+Then send the scan to `uploadUrl` as `multipart/form-data`, in the `file` field, with the `headers` from the answer. Do not send your API key:
+
+```bash
+curl -X POST "https://api.1club.ai/v1/platform/contact-file-uploads" \
+  -H "Authorization: Bearer <from headers>" \
+  -F "file=@waiver.pdf"
+```
+
+It answers `201` with the `signatureId`. Nothing is recorded before that. An upload takes one file, works for 15 minutes, and is used up by the attempt even when the file is refused, so ask for a new one to try again. It also stops working when the key that asked for it is revoked. A PDF can be up to 25 MB and an image up to 10 MB.
+
+| Code | Status | Meaning |
+| --- | --- | --- |
+| `DOCUMENT_NOT_OWED` | `409` | The customer does not owe this document. The message lists what they owe. |
+| `GUARDIAN_REQUIRED` | `400` | The customer is a child and no parent is named. |
+| `SUBJECT_MUST_SIGN` | `400` | The customer is an adult and must sign for themselves. |
+| `INVALID_SIGNED_ON` | `400` | The date is in the future. |
+| `FILE_TYPE_NOT_ALLOWED` | `400` | The content is not one of the types in `accepts`. |
+| `FILE_TOO_LARGE` | `413` | The file is over the limit for its type. |
+| `UPLOAD_EXPIRED` | `401` | The upload has expired or was already used. |
+
+To keep a file on a customer's profile without marking anything as signed, ask for the upload at `POST /v1/platform/contacts/{contactId}/files/uploads` instead. `GET /v1/platform/contacts/{contactId}/files` lists the files of a customer, with the `contact-files:read` scope. Files are for staff, so the API returns their names and dates and never the content: open them on the customer's profile in the admin.
 
 ## Contracts accepted at checkout
 

@@ -70,7 +70,7 @@ Each row shows:
 - **Date** of the charge, with "Due {date}" underneath when it falls due on another day (for example a season pass sold ahead).
 - **Contact** the charge is against.
 - **Amount** - the total, with its tax underneath when it is taxed, and "{amount} still owed" on a partly paid charge.
-- **Status**: **Unpaid** (`pending`), **Paid**, **Partially paid**, **Overdue**, **Failed**, **Void**, **Settled**, **Refunded**, or **Cancelled**.
+- **Status**: **Unpaid** (`pending`), **Paid**, **Partially paid**, **Overdue**, **Failed**, **Void**, **Settled**, **Partially refunded**, **Refunded**, or **Cancelled**. **Partially refunded** means the charge was paid in full and part of the money went back. Nothing more is owed on it.
 - **Reference** - what was charged for, with the type underneath. It is named from what the charge links to, so it always matches the record: the court or the coach a booking's charge pays for (a court booked with a coach is two charges, each named for its own part) and the session's time, the plan and the period a membership charge pays for, the product, the check-in. A reversal reads **Reversal:** before the name, with the share it gives back. A charge you add by hand shows the description you typed.
 - **Created At**.
 
@@ -216,13 +216,15 @@ For the link to generate, the charge must be payable (not paid or void), have a 
 
 When a payment is recorded, its outcome determines the charge's new status:
 
-| Payment outcome      | Charge status    |
-| -------------------- | ---------------- |
-| `succeeded`          | `paid`           |
-| `failed`             | `pending`        |
-| `cancelled`          | `pending`        |
-| `refunded`           | `refunded`       |
-| `partially_refunded` | `partially_paid` |
+| Payment outcome      | Charge status                           |
+| -------------------- | --------------------------------------- |
+| `succeeded`          | `paid`                                  |
+| `failed`             | `pending`                               |
+| `cancelled`          | `pending`                               |
+| `refunded`           | `refunded`                              |
+| `partially_refunded` | `paid`, shown as **Partially refunded** |
+
+A part refund never makes a paid charge owed again. If the charge was only partly paid before the refund, it stays `partially_paid`.
 
 A successful payment also flips any pending booking on that charge to `confirmed`.
 
